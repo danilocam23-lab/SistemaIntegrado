@@ -3,6 +3,7 @@
 
 """Punto de entrada de la API FastAPI."""
 import logging
+import mimetypes
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -25,6 +26,19 @@ from app.services.scheduler import detener_scheduler, iniciar_scheduler
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("app.errores")
 settings = get_settings()
+
+# En Windows, `mimetypes` lee el registro, que puede mapear .js a text/plain y el navegador
+# rechaza los módulos. Se fijan los tipos de forma explícita, sin depender del registro.
+for _ext, _tipo in (
+    (".js", "text/javascript"),
+    (".mjs", "text/javascript"),
+    (".css", "text/css"),
+    (".svg", "image/svg+xml"),
+    (".json", "application/json"),
+    (".wasm", "application/wasm"),
+    (".webmanifest", "application/manifest+json"),
+):
+    mimetypes.add_type(_tipo, _ext)
 
 # Frontend compilado (web/dist), si existe.
 _DIST = Path(__file__).resolve().parents[2] / "web" / "dist"

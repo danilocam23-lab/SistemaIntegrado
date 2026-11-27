@@ -65,15 +65,32 @@ echo.
 REM -- 1. Verificar Python --------------------------------------------
 echo  [1/8] Verificando Python...
 set "BASE_PYTHON="
+REM IIS necesita un Python fuera de C:\Users. Si falta, se instala ahi (ya somos admin).
+REM Nota: al elevar, la consola puede correr con OTRA cuenta (p. ej. "intune"), que no
+REM ve el Python instalado solo para el usuario normal.
+if not exist "%IIS_PYTHON_BASE%\python.exe" (
+    echo         No existe %IIS_PYTHON_BASE%\python.exe. Instalando Python 3.13 para todos los usuarios...
+    set "PY_INST=%TEMP%\python-3.13-iis.exe"
+    powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.exe' -OutFile '!PY_INST!'"
+    if exist "!PY_INST!" (
+        "!PY_INST!" /quiet InstallAllUsers=1 TargetDir="%IIS_PYTHON_BASE%" PrependPath=0 Include_test=0 Include_launcher=0 Shortcuts=0
+        del "!PY_INST!" >nul 2>&1
+    )
+)
 if exist "%IIS_PYTHON_BASE%\python.exe" (
     set "BASE_PYTHON=%IIS_PYTHON_BASE%\python.exe"
     echo         Usando Python IIS-accesible: %IIS_PYTHON_BASE%
 ) else (
+    REM Respaldo: Python del PATH, ignorando el acceso directo de la Microsoft Store
     for /f "tokens=*" %%p in ('where python 2^>nul') do (
-        if not defined BASE_PYTHON set "BASE_PYTHON=%%p"
+        if not defined BASE_PYTHON (
+            echo %%p | find /i "WindowsApps" >nul
+            if !errorlevel! neq 0 set "BASE_PYTHON=%%p"
+        )
     )
     if not defined BASE_PYTHON (
-        echo  [ERROR] Python no encontrado. Instala Python 3.11+ en %IIS_PYTHON_BASE%.
+        echo  [ERROR] Python no encontrado y no se pudo instalar en %IIS_PYTHON_BASE%.
+        echo          Instala Python 3.11+ "para todos los usuarios" en esa carpeta.
         pause & exit /b 1
     )
     echo  [AVISO] Python en: !BASE_PYTHON!  ^(si esta en C:\Users IIS no tendra acceso^)
@@ -83,17 +100,30 @@ REM -- 2. Verificar Node, IIS y HttpPlatformHandler -------------------
 echo  [2/8] Verificando Node.js, IIS y HttpPlatformHandler...
 where npm >nul 2>&1 || (echo  [ERROR] Node.js/npm no encontrado. & pause & exit /b 1)
 if not exist "%APPCMD%" (echo  [ERROR] IIS no detectado. & pause & exit /b 1)
-"%APPCMD%" list modules /name:httpPlatformHandler >nul 2>&1
-if %errorlevel% neq 0 (
+set "HPH_OK=0"
+"%APPCMD%" list modules /name:httpPlatformHandler >nul 2>&1 && set "HPH_OK=1"
+if "!HPH_OK!"=="0" (
     where choco >nul 2>&1
     if !errorlevel! equ 0 (
         echo         HttpPlatformHandler no esta instalado. Instalando con Chocolatey...
         choco install httpplatformhandler --yes
         iisreset >nul 2>&1
-        "%APPCMD%" list modules /name:httpPlatformHandler >nul 2>&1
+        "%APPCMD%" list modules /name:httpPlatformHandler >nul 2>&1 && set "HPH_OK=1"
     )
 )
-if %errorlevel% neq 0 (
+if "!HPH_OK!"=="0" (
+    REM Sin Chocolatey: MSI oficial v1.2 x64 (enlace de iis.net, redirige a download.microsoft.com)
+    echo         HttpPlatformHandler no esta instalado. Descargando el instalador oficial...
+    set "HPH_MSI=%TEMP%\httpPlatformHandler_amd64.msi"
+    powershell -NoProfile -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://go.microsoft.com/fwlink/?LinkId=690721' -OutFile '!HPH_MSI!'"
+    if exist "!HPH_MSI!" (
+        msiexec /i "!HPH_MSI!" /qn /norestart
+        del "!HPH_MSI!" >nul 2>&1
+        iisreset >nul 2>&1
+        "%APPCMD%" list modules /name:httpPlatformHandler >nul 2>&1 && set "HPH_OK=1"
+    )
+)
+if "!HPH_OK!"=="0" (
     echo  [ERROR] El modulo HttpPlatformHandler NO esta instalado en IIS.
     echo          Sin el, IIS responde "HTTP 500.19" al leer web.config.
     echo          Instalalo ^(choco install httpplatformhandler --yes^) o desde
@@ -106,6 +136,20 @@ echo         OK
 REM -- 3. Compilar el frontend ----------------------------------------
 echo  [3/8] Compilando el frontend (Vite)...
 pushd "%SOURCE_DIR%\web"
+REM OneDrive puede dejar archivos de node_modules "solo en la nube". La consola de
+REM administrador (otra cuenta) no puede descargarlos y vite falla con
+REM "UNKNOWN: unknown error, read". Si los hay, se reinstala node_modules en local.
+set "NUBE=0"
+if exist node_modules (
+    for /f %%n in ('powershell -NoProfile -Command "(Get-ChildItem node_modules -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band 0x441000 }).Count"') do set "NUBE=%%n"
+)
+if not "!NUBE!"=="0" (
+    echo         node_modules tiene !NUBE! archivos solo en la nube ^(OneDrive^). Reinstalando...
+    rmdir /s /q node_modules
+    mkdir node_modules
+    attrib +P -U node_modules >nul 2>&1
+    call npm ci --silent
+)
 call npm install --silent
 if %errorlevel% neq 0 (echo  [ERROR] npm install fallo. & popd & pause & exit /b 1)
 set "VITE_APP_BASE=/%APP_NAME%/"
