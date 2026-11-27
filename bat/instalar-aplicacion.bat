@@ -32,13 +32,21 @@ echo.
 
 REM -- 1. Verificar herramientas ---------------------------------------
 echo  [1/5] Verificando herramientas...
-where python >nul 2>&1 || (echo  [ERROR] Python no encontrado. Ejecuta instalar-requisitos.bat y abre una consola nueva. & goto :FALLO)
+python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1 || (echo  [ERROR] Python 3.11+ no encontrado. Ejecuta instalar-requisitos.bat y abre una consola nueva. & goto :FALLO)
 where npm >nul 2>&1 || (echo  [ERROR] Node.js/npm no encontrado. Ejecuta instalar-requisitos.bat y abre una consola nueva. & goto :FALLO)
 for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo         %%v
 for /f "tokens=*" %%v in ('node --version 2^>^&1') do echo         Node %%v
 
 REM -- 2. Backend ------------------------------------------------------
 echo  [2/5] Backend: entorno virtual y dependencias...
+REM Un venv copiado de otra maquina/usuario apunta a un Python que ya no existe: se recrea.
+if exist "%PYTHON_VENV%" (
+    "%PYTHON_VENV%" -c "import sys" >nul 2>&1
+    if errorlevel 1 (
+        echo         Entorno virtual roto ^(creado en otra maquina^). Recreando...
+        rmdir /s /q "%API_DIR%\.venv"
+    )
+)
 if not exist "%PYTHON_VENV%" (
     echo         Creando entorno virtual...
     python -m venv "%API_DIR%\.venv"

@@ -57,7 +57,8 @@ if not exist "%DESCARGAS%" mkdir "%DESCARGAS%"
 
 REM -- 1. Python -------------------------------------------------------
 echo  [1/4] Python 3.11+...
-where python >nul 2>&1
+REM "where python" no basta: encuentra el acceso directo de la Microsoft Store.
+python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1
 if %errorlevel% equ 0 (
     for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo         %%v ya instalado
 ) else (

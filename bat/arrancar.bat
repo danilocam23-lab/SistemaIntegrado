@@ -21,7 +21,8 @@ set "FRONTEND_PORT=5173"
 
 REM -- 1. Verificar Python y Node -------------------------------------
 echo  [1/7] Verificando requisitos...
-where python >nul 2>&1 || (echo  [ERROR] Python no encontrado. Instala Python 3.11+ & pause & exit /b 1)
+REM "where python" no basta: encuentra el acceso directo de la Microsoft Store.
+python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" >nul 2>&1 || (echo  [ERROR] Python 3.11+ no encontrado. Ejecuta bat\instalar-todo.bat & pause & exit /b 1)
 where npm >nul 2>&1 || (echo  [ERROR] Node.js/npm no encontrado. Instala Node 18+ & pause & exit /b 1)
 
 REM Verificar versiones
@@ -31,6 +32,14 @@ for /f "tokens=*" %%v in ('npm --version 2^>^&1') do echo         npm %%v detect
 
 REM -- 2. Backend: entorno virtual + dependencias ---------------------
 echo  [2/7] Preparando el backend...
+REM Un venv copiado de otra maquina/usuario apunta a un Python que ya no existe: se recrea.
+if exist "%PYTHON_VENV%" (
+    "%PYTHON_VENV%" -c "import sys" >nul 2>&1
+    if errorlevel 1 (
+        echo         Entorno virtual roto ^(creado en otra maquina^). Recreando...
+        rmdir /s /q "%API_DIR%\.venv"
+    )
+)
 if not exist "%PYTHON_VENV%" (
     echo         Creando entorno virtual ^(primera vez^)...
     python -m venv "%API_DIR%\.venv"
