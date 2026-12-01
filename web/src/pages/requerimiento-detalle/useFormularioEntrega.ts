@@ -17,6 +17,7 @@ export interface ValoresEntrega {
   tipificacion: string
   garantia: boolean
   numeroGarantia: number | null
+  noFacturable: boolean
 }
 
 const VALORES_VACIOS: Omit<ValoresEntrega, 'estado'> = {
@@ -30,6 +31,7 @@ const VALORES_VACIOS: Omit<ValoresEntrega, 'estado'> = {
   tipificacion: '',
   garantia: false,
   numeroGarantia: null,
+  noFacturable: false,
 }
 
 /** Cuerpo del POST de entrega a partir de los valores del formulario (mismo payload de siempre). */
@@ -47,6 +49,7 @@ export function construirCuerpoEntrega(valores: ValoresEntrega): Record<string, 
     tipificacion: valores.tipificacion || null,
     garantia: valores.garantia,
     numero_garantia: valores.garantia ? (valores.numeroGarantia ?? 1) : null,
+    no_facturable: valores.noFacturable,
   }
 }
 
@@ -100,6 +103,7 @@ export function useFormularioEntrega(estadosEnt: string[]) {
       tipificacion: en.tipificacion ?? '',
       garantia: en.garantia ?? false,
       numeroGarantia: en.numero_garantia ?? (en.garantia ? 1 : null),
+      noFacturable: en.no_facturable ?? false,
     })
     setEditando(true)
   }, [estadosEnt])

@@ -12,6 +12,7 @@ export interface EntregaMes {
   numero: number
   estado: string
   horas: number
+  noFacturable: boolean
   fechaComprometida: string | null
   fechaAprobacion: string | null
 }
@@ -27,6 +28,11 @@ export interface FilaMesAprobacion {
 
 const quitarTildes = (texto: string) =>
   texto.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/** Horas que se cobran de una entrega: las `no_facturable` valen 0 (igual que en la liquidación). */
+export function horasFacturables(entrega: { horas?: unknown; no_facturable?: boolean | null }): number {
+  return entrega.no_facturable ? 0 : horasSeguras(entrega.horas)
+}
 
 /** Convierte a número finito; cualquier valor no numérico (NaN, texto, null) cuenta como 0. */
 export function horasSeguras(valor: unknown): number {
@@ -116,7 +122,7 @@ export function agruparPorMesAprobacion(
         clave, ano, mes, entregas: [], horas: 0, orden,
         valorHora: tarifasFabrica.get(tieneAno ? ano : anoActual) ?? null,
       }
-      const horas = horasSeguras(entrega.horas)
+      const horas = horasFacturables(entrega)
       fila.entregas.push({
         requerimientoId: requerimiento.id,
         codigoReq: requerimiento.codigo_req,
@@ -124,6 +130,7 @@ export function agruparPorMesAprobacion(
         numero: entrega.numero,
         estado: entrega.estado ?? '',
         horas,
+        noFacturable: entrega.no_facturable ?? false,
         fechaComprometida: entrega.fecha_comprometida,
         fechaAprobacion: entrega.fecha_aprobacion,
       })

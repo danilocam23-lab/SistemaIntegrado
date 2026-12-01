@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
-import { Kpi } from '../../components/ui/primitivos'
+import { Chip, Kpi } from '../../components/ui/primitivos'
 import type { Liquidacion } from '../../types'
 
 interface Props {
@@ -24,7 +24,10 @@ export default function SeccionLiquidacion({ liquidacion }: Props) {
                 {le.error ? (
                   <span className="text-amber-600">{le.error}</span>
                 ) : (
-                  <span className="tabular-nums font-medium text-slate-800">{le.valor?.toLocaleString()}</span>
+                  <span className="flex items-center gap-2">
+                    {le.no_facturable && <Chip tono="neutro">No facturable</Chip>}
+                    <span className="tabular-nums font-medium text-slate-800">{le.valor?.toLocaleString()}</span>
+                  </span>
                 )}
               </div>
             ))}

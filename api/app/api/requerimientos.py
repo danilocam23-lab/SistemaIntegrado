@@ -852,6 +852,9 @@ async def guardar_entrega(
         # EntregaIn no trae estos campos: se conservan los de la entrega reemplazada.
         payload_entrega["se_levanto_ans"] = entrega_anterior.se_levanto_ans
         payload_entrega["observaciones_ans"] = entrega_anterior.observaciones_ans
+        # Si el cliente no envía `no_facturable`, no se resetea en silencio.
+        if "no_facturable" not in datos.model_fields_set:
+            payload_entrega["no_facturable"] = entrega_anterior.no_facturable
     nueva = Entrega(**payload_entrega)
 
     # Calcular ANS: si hay fecha_recepcion, comparar con fecha_comprometida
@@ -961,9 +964,21 @@ async def liquidacion(
         try:
             valor = await LiquidacionService.valor_entrega(req, entrega)
         except ValueError as exc:
-            detalle.append({"numero": entrega.numero, "error": str(exc)})
+            detalle.append(
+                {
+                    "numero": entrega.numero,
+                    "error": str(exc),
+                    "no_facturable": entrega.no_facturable,
+                }
+            )
             continue
-        detalle.append({"numero": entrega.numero, "valor": float(valor)})
+        detalle.append(
+            {
+                "numero": entrega.numero,
+                "valor": float(valor),
+                "no_facturable": entrega.no_facturable,
+            }
+        )
         total += valor
     return {"codigo_req": req.codigo_req, "total": float(total), "entregas": detalle}
 

@@ -4,7 +4,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import Modal from '../../components/Modal'
-import { TablaScroll } from '../../components/ui'
+import { Chip, TablaScroll } from '../../components/ui'
 import { ordenarEntregasDetalle, type FilaMesAprobacion } from './agruparPorMesAprobacion'
 
 interface Props {
@@ -52,7 +52,7 @@ export default function ModalEntregasMes({ fila, onCerrar, formatoMoneda }: Prop
                   {e.nombreReq && <span className="ml-2 text-slate-500">{e.nombreReq}</span>}
                 </td>
                 <td>{e.numero}</td>
-                <td>{e.estado || '—'}</td>
+                <td>{e.estado || '—'}{e.noFacturable && <span className="ml-1"><Chip tono="neutro">No facturable</Chip></span>}</td>
                 <td>{e.horas.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                 <td>{formatoFecha(e.fechaComprometida)}</td>
                 <td>{formatoFecha(e.fechaAprobacion)}</td>

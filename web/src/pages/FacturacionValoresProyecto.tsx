@@ -8,7 +8,7 @@ import type { Requerimiento, Tarifa } from '../types'
 import { Aviso, EncabezadoPagina, Icono, Kpi, TablaScroll } from '../components/ui'
 import {
   agruparPorMesAprobacion,
-  horasSeguras,
+  horasFacturables,
   mapaTarifasPorRamificacion,
   tarifasDuplicadasConflicto,
   type FilaMesAprobacion,
@@ -92,7 +92,7 @@ export default function FacturacionValoresProyecto() {
           valorHora: tarifasFabrica.get(tieneAno ? ano : anoActual) ?? null,
         }
         fila.entregas += 1
-        fila.horas += horasSeguras(entrega.horas)
+        fila.horas += horasFacturables(entrega)
         agrupadas.set(ano, fila)
       })
     })
@@ -129,7 +129,7 @@ export default function FacturacionValoresProyecto() {
           valorHora: tarifasFabrica.get(tieneAno ? ano : anoActual) ?? null,
         }
         fila.entregas += 1
-        fila.horas += horasSeguras(entrega.horas)
+        fila.horas += horasFacturables(entrega)
         agrupadas.set(clave, fila)
       })
     })

@@ -93,6 +93,8 @@ export interface Entrega {
   observaciones_ans?: string | null
   garantia: boolean
   numero_garantia: number | null
+  /** Trabajo que no se cobra: la liquidación y la facturación lo valoran en 0. */
+  no_facturable?: boolean
   facturacion?: Facturacion | null
 }
 
@@ -176,6 +178,7 @@ export interface Orden {
 export interface LiquidacionEntrega {
   numero: number
   valor?: number
+  no_facturable?: boolean
   error?: string
 }
 

@@ -67,8 +67,12 @@ class Entrega(BaseModel):
     ans_entrega: AnsResultado | None = None
     se_levanto_ans: bool | None = None
     observaciones_ans: str | None = None
+    # `garantia` / `numero_garantia` cuentan las vueltas de rechazo/reentrega previas a la
+    # aprobación; NO afectan la facturación (una entrega rechazada y luego aprobada se factura).
     garantia: bool = False
     numero_garantia: int | None = None
+    # Trabajo realmente no facturable (p. ej. garantía correctiva posterior a la aprobación).
+    no_facturable: bool = False
     acta_trabajo_id: str | None = None
     orden_compra_id: str | None = None
     facturacion: Facturacion | None = None

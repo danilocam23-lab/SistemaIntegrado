@@ -30,10 +30,22 @@ def _requerimiento(aplicacion_id: str, tipo_costo: TipoCosto, monto_pactado=None
     )
 
 
-async def test_una_entrega_en_garantia_no_se_factura(fabrica_aplicacion):
+async def test_una_entrega_en_garantia_si_se_factura(fabrica_aplicacion):
+    """`garantia` solo cuenta rechazos previos a la aprobación: se liquida normal."""
+    app = await fabrica_aplicacion()
+    await Tarifa(aplicacion_id=app.codigo, anio=2105, valor_hora=Decimal("100")).insert()
+    req = _requerimiento(app.codigo, TipoCosto.TYM)
+    entrega = Entrega(
+        numero=1, horas=Decimal("10"), garantia=True, numero_garantia=3,
+        fecha_aprobacion=datetime(2105, 2, 1),
+    )
+    assert await LiquidacionService.valor_entrega(req, entrega) == Decimal("1000.00")
+
+
+async def test_una_entrega_no_facturable_liquida_cero(fabrica_aplicacion):
     app = await fabrica_aplicacion()
     req = _requerimiento(app.codigo, TipoCosto.TYM)
-    entrega = Entrega(numero=1, horas=Decimal("10"), garantia=True)
+    entrega = Entrega(numero=1, horas=Decimal("10"), no_facturable=True)
     assert await LiquidacionService.valor_entrega(req, entrega) == Decimal("0")
 
 
@@ -82,3 +94,20 @@ async def test_c2_tarifa_vigente_no_cruza_aplicaciones(fabrica_aplicacion):
     # "otra" no tiene tarifa propia del 2104: debería fallar, no heredar la de "propietaria".
     with pytest.raises(ValueError, match="No existe una tarifa"):
         await LiquidacionService._tarifa_vigente(otra.codigo, None, datetime(2104, 6, 1))
+
+
+async def test_horas_none_y_facturable_liquida_cero_sin_error(fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    await Tarifa(aplicacion_id=app.codigo, anio=2107, valor_hora=Decimal("100")).insert()
+    req = _requerimiento(app.codigo, TipoCosto.TYM)
+    entrega = Entrega(
+        numero=1, horas=None, no_facturable=False, fecha_aprobacion=datetime(2107, 1, 1)
+    )
+    assert await LiquidacionService.valor_entrega(req, entrega) == Decimal("0.00")
+
+
+async def test_no_facturable_en_fijo_con_monto_pactado_liquida_cero(fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    req = _requerimiento(app.codigo, TipoCosto.FIJO, monto_pactado=Decimal("5000000"))
+    entrega = Entrega(numero=1, horas=Decimal("10"), no_facturable=True)
+    assert await LiquidacionService.valor_entrega(req, entrega) == Decimal("0")

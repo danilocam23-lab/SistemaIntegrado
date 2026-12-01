@@ -199,6 +199,17 @@ export default function ModalEntrega({
                 onChange={(e) => form.cambiarGarantia(e.target.checked)}
               />
               <span className="text-slate-600">Es garantía</span>
+              <span className="text-xs text-slate-400">Cuenta los rechazos/reentregas; no afecta la facturación</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm sm:mt-6">
+              <input
+                data-analytics-id="entrega.no_facturable"
+                type="checkbox"
+                checked={valores.noFacturable}
+                onChange={(e) => form.actualizar('noFacturable', e.target.checked)}
+              />
+              <span className="text-slate-600">No facturable</span>
+              <span className="text-xs text-slate-400">Trabajo que no se cobra (p. ej. garantía correctiva después de aprobada)</span>
             </label>
             {valores.garantia && (
               <Campo

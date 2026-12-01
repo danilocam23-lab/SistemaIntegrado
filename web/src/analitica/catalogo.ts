@@ -74,6 +74,7 @@ export const CONTROLES = {
   'entrega.mes': ['seleccionar_mes', 'filtro'],
   'entrega.tipificacion': ['seleccionar_tipificacion', 'filtro'],
   'entrega.garantia': ['alternar_garantia', 'filtro'],
+  'entrega.no_facturable': ['alternar_no_facturable', 'filtro'],
   'menu.navegar': ['navegar', 'enlace'],
   'menu.grupo': ['alternar_grupo', 'boton'],
   'menu.colapsar': ['alternar_menu', 'boton'],

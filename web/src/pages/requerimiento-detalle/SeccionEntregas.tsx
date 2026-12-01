@@ -166,6 +166,7 @@ export default function SeccionEntregas({
                     </td>
                     <td>
                       {en.garantia ? <Chip tono="marca">Sí</Chip> : <Chip tono="neutro">No</Chip>}
+                      {en.no_facturable && <Chip tono="neutro" className="ml-1">No facturable</Chip>}
                     </td>
                     <td>{en.numero_garantia ?? '—'}</td>
                     <td>
