@@ -173,10 +173,10 @@ export default function FacturacionAnsDescontados() {
         acciones={
           puedeEditarFacturacion ? (
             <>
-              <Boton variante="primario" tamano="sm" onClick={agregarFila}>
+              <Boton data-analytics-id="ans_descontados.agregar_fila" variante="primario" tamano="sm" onClick={agregarFila}>
                 Agregar fila
               </Boton>
-              <Boton
+              <Boton data-analytics-id="ans_descontados.guardar"
                 variante="primario"
                 tamano="sm"
                 onClick={() => void guardarCambios()}
@@ -215,7 +215,7 @@ export default function FacturacionAnsDescontados() {
             {!cargando && inicializado && filas.map((f) => (
               <tr key={f.id} className="align-top">
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="ans_descontados.periodo"
                     value={f.periodo}
                     onChange={(e) => actualizar(f.id, 'periodo', e.target.value)}
                     readOnly={!puedeEditarFacturacion}
@@ -225,7 +225,7 @@ export default function FacturacionAnsDescontados() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="ans_descontados.valor_descuento"
                     value={f.valorDescuento}
                     onChange={(e) => actualizar(f.id, 'valorDescuento', e.target.value)}
                     onBlur={(e) => {
@@ -239,7 +239,7 @@ export default function FacturacionAnsDescontados() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="ans_descontados.fabrica"
                     value={f.fabrica}
                     onChange={(e) => actualizar(f.id, 'fabrica', e.target.value)}
                     onBlur={(e) => {
@@ -253,7 +253,7 @@ export default function FacturacionAnsDescontados() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="ans_descontados.soporte"
                     value={f.soporte}
                     onChange={(e) => actualizar(f.id, 'soporte', e.target.value)}
                     onBlur={(e) => {
@@ -267,7 +267,7 @@ export default function FacturacionAnsDescontados() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="ans_descontados.fecha_descuento"
                     type="date"
                     value={f.fechaDescuento}
                     onChange={(e) => actualizar(f.id, 'fechaDescuento', e.target.value)}
@@ -277,7 +277,7 @@ export default function FacturacionAnsDescontados() {
                   />
                 </td>
                 <td className="min-w-[260px]">
-                  <AreaTexto
+                  <AreaTexto data-analytics-id="ans_descontados.observacion"
                     rows={2}
                     value={f.observacion}
                     onChange={(e) => actualizar(f.id, 'observacion', e.target.value)}
@@ -287,7 +287,7 @@ export default function FacturacionAnsDescontados() {
                 </td>
                 <td className="text-center">
                   {puedeEditarFacturacion && (
-                    <button
+                    <button data-analytics-id="ans_descontados.quitar_fila"
                       type="button"
                       onClick={() => eliminarFila(f.id)}
                       className="enlace-accion enlace-accion-peligro"

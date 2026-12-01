@@ -3,6 +3,7 @@
 
 import { useId, useMemo } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import { analitica } from '../../analitica'
 import { Aviso, Boton, Campo, Chip, Selector } from '../../components/ui'
 import type { Categoria, Persona } from '../../types'
 import { ETIQUETA_NIVEL, formatearPct, nivelCarga, TONO_CHIP_NIVEL } from './carga'
@@ -144,12 +145,14 @@ export function PanelAsignar({
     if (!puedeGuardar) return
     panel.setGuardando(true)
     panel.setError('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('asignacion')
     const errorServidor = asigEditando ? await actualizar(asigEditando, datos()) : await crear(datos())
     if (errorServidor) {
       panel.setError(errorServidor)
       panel.setGuardando(false)
       return
     }
+    confirmarFormulario()
     if (mantenerAbierto && !asigEditando) {
       panel.prepararSiguiente(`Asignación creada${persona ? ` para ${persona.nombre}` : ''}. Puedes agregar otra.`)
     } else {
@@ -178,20 +181,20 @@ export function PanelAsignar({
       onCerrar={panel.cerrar}
       pie={
         <>
-          <Boton variante="secundario" onClick={panel.cerrar}>Cancelar</Boton>
+          <Boton data-analytics-id="asignaciones.cancelar" variante="secundario" onClick={panel.cerrar}>Cancelar</Boton>
           <span className="flex-1" />
           {!modoEdicion && (
-            <Boton variante="suave" disabled={!puedeGuardar} onClick={() => void guardar(true)} title="Ctrl + Enter">
+            <Boton data-analytics-id="asignaciones.crear_otra" variante="suave" disabled={!puedeGuardar} onClick={() => void guardar(true)} title="Ctrl + Enter">
               Crear y asignar otra
             </Boton>
           )}
-          <Boton variante={modoEdicion ? 'exito' : 'primario'} type="submit" form={idFormulario} disabled={!puedeGuardar}>
+          <Boton data-analytics-id="asignaciones.guardar" variante={modoEdicion ? 'exito' : 'primario'} type="submit" form={idFormulario} disabled={!puedeGuardar}>
             {panel.guardando ? 'Guardando…' : modoEdicion ? 'Actualizar' : 'Crear'}
           </Boton>
         </>
       }
     >
-      <form id={idFormulario} onSubmit={alEnviar} onKeyDown={alPulsarTecla} className="grid gap-4">
+      <form data-analytics-form="asignacion" id={idFormulario} onSubmit={alEnviar} onKeyDown={alPulsarTecla} className="grid gap-4">
         <Combobox
           etiqueta="Requerimiento"
           notaEtiqueta={modoConsolidado ? '(obligatorio en modo consolidado)' : '(opcional)'}
@@ -208,7 +211,7 @@ export function PanelAsignar({
           </Aviso>
         )}
 
-        <Selector
+        <Selector data-analytics-id="asignaciones.persona"
           etiqueta="Persona"
           value={personaId}
           onChange={(e) => panel.cambiarPersona(e.target.value)}
@@ -225,7 +228,7 @@ export function PanelAsignar({
           Solo personas activas y con rol operativo (sin LT_EPM), cada una con su carga actual.
         </p>
 
-        <Selector
+        <Selector data-analytics-id="asignaciones.categoria"
           etiqueta="Categoría"
           value={panel.categoriaId}
           onChange={(e) => panel.setCategoriaId(e.target.value)}
@@ -238,7 +241,7 @@ export function PanelAsignar({
         </Selector>
 
         <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
+          <input data-analytics-id="asignaciones.prioridad"
             type="checkbox"
             checked={panel.prioridad}
             onChange={(e) => panel.setPrioridad(e.target.checked)}
@@ -248,7 +251,7 @@ export function PanelAsignar({
         </label>
 
         <div>
-          <Campo
+          <Campo data-analytics-id="asignaciones.porcentaje"
             etiqueta="% de carga"
             type="number"
             min="0"
@@ -261,7 +264,7 @@ export function PanelAsignar({
           />
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Atajos de porcentaje">
             {ATAJOS_PCT.map((valor) => (
-              <Boton
+              <Boton data-analytics-id="asignaciones.porcentaje_rapido"
                 key={valor}
                 tamano="sm"
                 variante={pct === valor ? 'primario' : 'suave'}
@@ -272,7 +275,7 @@ export function PanelAsignar({
               </Boton>
             ))}
             {vista && vista.resto > 0 && (
-              <Boton
+              <Boton data-analytics-id="asignaciones.porcentaje_resto"
                 tamano="sm"
                 variante={pct === vista.resto ? 'primario' : 'suave'}
                 aria-pressed={pct === vista.resto}
@@ -282,7 +285,7 @@ export function PanelAsignar({
               </Boton>
             )}
             {vista && (
-              <Boton
+              <Boton data-analytics-id="asignaciones.porcentaje_igual"
                 tamano="sm"
                 variante="suave"
                 onClick={() => panel.setPorcentaje(String(Math.floor(100 / (vista.nIgual + 1))))}
@@ -337,7 +340,7 @@ export function PanelAsignar({
           <Aviso tono="alerta">
             <span role="alert">
               {persona.nombre} ya está asignado a {etiquetaReq(requerimientoId)} ({formatearPct(duplicada.total_porcentaje)}%).{' '}
-              <button type="button" className="enlace-accion" onClick={() => panel.abrirEditar(duplicada)}>
+              <button data-analytics-id="asignaciones.editar_existente" type="button" className="enlace-accion" onClick={() => panel.abrirEditar(duplicada)}>
                 Editar la existente
               </button>
             </span>
@@ -350,7 +353,7 @@ export function PanelAsignar({
               Superaría el 100%: {persona.nombre} tiene {formatearPct(vista.usadoActivo)}% asignado en requerimientos
               activos y agregas {formatearPct(pct)}% (= {formatearPct(vista.usadoActivo + pct)}%).{' '}
               Disponible: {formatearPct(vista.resto)}%.{' '}
-              <button
+              <button data-analytics-id="asignaciones.ajustar_porcentaje"
                 type="button"
                 className="enlace-accion"
                 onClick={() => panel.setPorcentaje(formatearPct(vista.resto))}

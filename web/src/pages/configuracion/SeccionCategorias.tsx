@@ -28,7 +28,7 @@ export function SeccionCategorias({
       <p className="mb-4 text-sm text-slate-500">
         Categorías globales para clasificar los requerimientos del proyecto.
       </p>
-      <form onSubmit={cCrear} className="barra-filtros mb-4">
+      <form data-analytics-form="categoria" onSubmit={cCrear} className="barra-filtros mb-4">
         <Campo
           etiqueta="Nombre"
           value={cNombre}

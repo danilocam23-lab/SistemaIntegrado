@@ -12,6 +12,7 @@ export function BotonGarantias({ valor, onClick }: { valor: number; onClick: () 
   return (
     <button
       type="button"
+      data-analytics-id="estados.ver_garantias"
       onClick={onClick}
       className="inline-flex items-center rounded-lg bg-green-100 px-3 py-2 text-sm font-semibold text-green-700 underline-offset-2 transition-colors hover:bg-green-200 hover:underline focus:outline-none focus:ring-2 focus:ring-green-300"
       title="Ver detalle de garantías"

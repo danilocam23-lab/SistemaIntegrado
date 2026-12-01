@@ -73,7 +73,7 @@ function CampoIdAzureHitss({
     <label className="text-sm">
       <span className="mb-1 block text-slate-600">ID de Azure (Hitss)</span>
       <div className="flex items-center gap-2">
-        <Campo
+        <Campo data-analytics-id="requerimiento.id_azure"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
           type="number"
@@ -325,12 +325,12 @@ export default function SeccionDatosGenerales({
       <fieldset disabled={!puedeEditarReq} style={{ display: 'contents' }}>
         <label className="text-sm">
           <span className="mb-1 block text-slate-600">Código SC</span>
-          <Campo value={valores.codigoSc} onChange={(e) => actualizar('codigoSc', e.target.value)} required
+          <Campo data-analytics-id="requerimiento.codigo_sc" value={valores.codigoSc} onChange={(e) => actualizar('codigoSc', e.target.value)} required
             className="w-full" />
         </label>
         <label className="text-sm sm:col-span-2">
           <span className="mb-1 block text-slate-600">Nombre de acta</span>
-          <Campo value={valores.nombreActa} onChange={(e) => actualizar('nombreActa', e.target.value)}
+          <Campo data-analytics-id="requerimiento.nombre_acta" value={valores.nombreActa} onChange={(e) => actualizar('nombreActa', e.target.value)}
             className="w-full" />
         </label>
         <label className="text-sm">
@@ -417,12 +417,12 @@ export default function SeccionDatosGenerales({
       <fieldset disabled={!puedeEditarReq} style={{ display: 'contents' }}>
         <label className="text-sm">
           <span className="mb-1 block text-slate-600">Horas estimadas</span>
-          <Campo value={valores.horas} onChange={(e) => actualizar('horas', e.target.value)} type="number" step="any"
+          <Campo data-analytics-id="requerimiento.horas" value={valores.horas} onChange={(e) => actualizar('horas', e.target.value)} type="number" step="any"
             className="w-full" />
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-slate-600">Fecha y hora de solicitud</span>
-          <Campo value={valores.fechaSolicitudActa} onChange={(e) => actualizar('fechaSolicitudActa', e.target.value)}
+          <Campo data-analytics-id="requerimiento.fecha_solicitud" value={valores.fechaSolicitudActa} onChange={(e) => actualizar('fechaSolicitudActa', e.target.value)}
             type="datetime-local" className="w-full" />
         </label>
         <label className="text-sm">
@@ -434,14 +434,14 @@ export default function SeccionDatosGenerales({
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-slate-600">Fecha real entrega de estimaciones</span>
-          <Campo value={valores.fechaRealEntregaEst} onChange={(e) => actualizar('fechaRealEntregaEst', e.target.value)}
+          <Campo data-analytics-id="requerimiento.fecha_real_entrega" value={valores.fechaRealEntregaEst} onChange={(e) => actualizar('fechaRealEntregaEst', e.target.value)}
             type="datetime-local"
             disabled={!puedeEditarReq}
             className="w-full" />
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-slate-600">Acta de trabajo</span>
-          <Campo value={valores.actaTrabajo} onChange={(e) => actualizar('actaTrabajo', e.target.value)}
+          <Campo data-analytics-id="requerimiento.acta_trabajo" value={valores.actaTrabajo} onChange={(e) => actualizar('actaTrabajo', e.target.value)}
             disabled={!puedeEditarReq}
             placeholder="Número o referencia del acta de trabajo"
             className="w-full" />

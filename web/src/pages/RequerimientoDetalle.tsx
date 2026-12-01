@@ -163,7 +163,7 @@ export default function RequerimientoDetalle() {
 
   return (
     <div className="space-y-6">
-      <Link to="/requerimientos" className="text-sm text-marca hover:underline">
+      <Link data-analytics-id="requerimiento.volver" to="/requerimientos" className="text-sm text-marca hover:underline">
         ← Requerimientos
       </Link>
 
@@ -174,7 +174,7 @@ export default function RequerimientoDetalle() {
           <span className="flex flex-wrap items-center gap-2">
             {req.nombre && <span>{req.nombre}</span>}
             {puedeEditarReq ? (
-              <Selector
+              <Selector data-analytics-id="requerimiento.estado_transicion"
                 compacto
                 value={req.estado}
                 onChange={(e) => detalle.transicion(e.target.value)}
@@ -188,11 +188,11 @@ export default function RequerimientoDetalle() {
         }
         acciones={
           <>
-            <Boton variante="secundario" onClick={historial.verHistorialRequerimiento}>
+            <Boton data-analytics-id="requerimiento.historial_estados" variante="secundario" onClick={historial.verHistorialRequerimiento}>
               Historial de estados
             </Boton>
             {puedeEditarReq && (
-              <Boton variante="primario" type="submit" form={ID_FORMULARIO_DATOS_GENERALES}>
+              <Boton data-analytics-id="requerimiento.guardar_cambios" variante="primario" type="submit" form={ID_FORMULARIO_DATOS_GENERALES}>
                 Guardar cambios
               </Boton>
             )}
@@ -205,7 +205,7 @@ export default function RequerimientoDetalle() {
           <span className="flex flex-wrap items-center gap-3">
             <span>{aviso}</span>
             {detalle.hayConflicto && (
-              <Boton variante="secundario" tamano="sm" onClick={() => void detalle.recargarTrasConflicto()}>
+              <Boton data-analytics-id="requerimiento.recargar_conflicto" variante="secundario" tamano="sm" onClick={() => void detalle.recargarTrasConflicto()}>
                 Recargar (se descartan los cambios sin guardar)
               </Boton>
             )}
@@ -316,7 +316,7 @@ export default function RequerimientoDetalle() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-sm sm:col-span-2">
                     <span className="mb-1 block text-slate-600">Número de horas</span>
-                    <Campo
+                    <Campo data-analytics-id="requerimiento.horas_siguiente_anio"
                       type="number"
                       min="0"
                       step="any"
@@ -328,7 +328,7 @@ export default function RequerimientoDetalle() {
                   </label>
                   <label className="text-sm">
                     <span className="mb-1 block text-slate-600">Fecha de entrega comprometida</span>
-                    <Campo
+                    <Campo data-analytics-id="requerimiento.comprometida_siguiente_anio"
                       type="datetime-local"
                       value={campos.valores.fechaEntregaComprometidaSiguienteAnio}
                       onChange={(e) => campos.actualizar('fechaEntregaComprometidaSiguienteAnio', e.target.value)}
@@ -338,7 +338,7 @@ export default function RequerimientoDetalle() {
                   </label>
                   <label className="text-sm">
                     <span className="mb-1 block text-slate-600">Fecha real de entrega</span>
-                    <Campo
+                    <Campo data-analytics-id="requerimiento.real_siguiente_anio"
                       type="datetime-local"
                       value={campos.valores.fechaRealEntregaSiguienteAnio}
                       onChange={(e) => campos.actualizar('fechaRealEntregaSiguienteAnio', e.target.value)}
@@ -358,7 +358,7 @@ export default function RequerimientoDetalle() {
                   </div>
                 )}
                 {puedeEditarHorasSiguienteAnio && (
-                  <Boton type="submit" variante="secundario" className="mt-3" disabled={detalle.guardandoHorasSiguienteAnio}>
+                  <Boton data-analytics-id="requerimiento.guardar_siguiente_anio" type="submit" variante="secundario" className="mt-3" disabled={detalle.guardandoHorasSiguienteAnio}>
                     {detalle.guardandoHorasSiguienteAnio ? 'Guardando…' : 'Guardar horas para el siguiente año'}
                   </Boton>
                 )}
@@ -369,7 +369,7 @@ export default function RequerimientoDetalle() {
       </div>
 
       {/* Bitácora: fuera del flujo, en botón flotante + panel superpuesto */}
-      <Boton
+      <Boton data-analytics-id="requerimiento.bitacora"
         variante="primario"
         icono={<Icono nombre="portafolio" />}
         onClick={() => setBitacoraAbierta(true)}

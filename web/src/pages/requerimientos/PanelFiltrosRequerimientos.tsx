@@ -32,12 +32,12 @@ export function PanelFiltrosRequerimientos({
   return (
     <BarraFiltros className="mb-4" titulo="Filtros">
       {hayFiltrosActivos && (
-        <button onClick={() => setFiltros(FILTROS_INIT)} className="enlace-accion enlace-accion-peligro mb-2 text-xs">
+        <button data-analytics-id="requerimientos.limpiar_filtros" onClick={() => setFiltros(FILTROS_INIT)} className="enlace-accion enlace-accion-peligro mb-2 text-xs">
           Limpiar filtros
         </button>
       )}
       {filtrosActivos.has('codigoReq') && (
-        <Campo
+        <Campo data-analytics-id="requerimientos.codigo_req"
           etiqueta="Código REQ"
           compacto
           type="text"
@@ -47,7 +47,7 @@ export function PanelFiltrosRequerimientos({
         />
       )}
       {filtrosActivos.has('sc') && (
-        <Campo
+        <Campo data-analytics-id="requerimientos.sc"
           etiqueta="SC"
           compacto
           type="text"
@@ -57,7 +57,7 @@ export function PanelFiltrosRequerimientos({
         />
       )}
       {filtrosActivos.has('squad') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.squad"
           etiqueta="Squad"
           compacto
           value={filtros.squad}
@@ -68,7 +68,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('estado') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.estado"
           etiqueta="Estado"
           compacto
           value={filtros.estado}
@@ -79,7 +79,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('liderTecnico') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.lider_tecnico"
           etiqueta="Líder técnico"
           compacto
           value={filtros.liderTecnico}
@@ -90,7 +90,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('estadoEntrega') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.estado_entrega"
           etiqueta="Estado (entregas)"
           compacto
           value={filtros.estadoEntrega}
@@ -101,7 +101,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('ansEstimacion') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.ans_estimacion"
           etiqueta="ANS Estimación"
           compacto
           value={filtros.ansEstimacion}
@@ -113,7 +113,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('categoria') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.categoria"
           etiqueta="Categoría"
           compacto
           value={filtros.categoria}
@@ -124,7 +124,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('tipificacion') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.tipificacion"
           etiqueta="Tipificación"
           compacto
           value={filtros.tipificacion}
@@ -135,7 +135,7 @@ export function PanelFiltrosRequerimientos({
         </Selector>
       )}
       {filtrosActivos.has('tipoCosto') && (
-        <Selector
+        <Selector data-analytics-id="requerimientos.tipo_costo"
           etiqueta="Tipo de costo"
           compacto
           value={filtros.tipoCosto}
@@ -149,14 +149,14 @@ export function PanelFiltrosRequerimientos({
         <div className="grupo-filtro">
           <span className="etiqueta">Fecha y hora de solicitud</span>
           <div className="flex items-center gap-1">
-            <Campo
+            <Campo data-analytics-id="requerimientos.solicitud_desde"
               compacto
               type="date"
               value={filtros.fechaSolicitudDesde}
               onChange={(e) => setFiltros((f) => ({ ...f, fechaSolicitudDesde: e.target.value }))}
             />
             <span className="text-xs text-slate-400">–</span>
-            <Campo
+            <Campo data-analytics-id="requerimientos.solicitud_hasta"
               compacto
               type="date"
               value={filtros.fechaSolicitudHasta}
@@ -169,14 +169,14 @@ export function PanelFiltrosRequerimientos({
         <div className="grupo-filtro">
           <span className="etiqueta">Fecha comprometida</span>
           <div className="flex items-center gap-1">
-            <Campo
+            <Campo data-analytics-id="requerimientos.comprometida_desde"
               compacto
               type="date"
               value={filtros.fechaComprometidaDesde}
               onChange={(e) => setFiltros((f) => ({ ...f, fechaComprometidaDesde: e.target.value }))}
             />
             <span className="text-xs text-slate-400">–</span>
-            <Campo
+            <Campo data-analytics-id="requerimientos.comprometida_hasta"
               compacto
               type="date"
               value={filtros.fechaComprometidaHasta}
@@ -189,14 +189,14 @@ export function PanelFiltrosRequerimientos({
         <div className="grupo-filtro">
           <span className="etiqueta">Fecha real entrega de estimaciones</span>
           <div className="flex items-center gap-1">
-            <Campo
+            <Campo data-analytics-id="requerimientos.limite_desde"
               compacto
               type="date"
               value={filtros.fechaLimiteDesde}
               onChange={(e) => setFiltros((f) => ({ ...f, fechaLimiteDesde: e.target.value }))}
             />
             <span className="text-xs text-slate-400">–</span>
-            <Campo
+            <Campo data-analytics-id="requerimientos.limite_hasta"
               compacto
               type="date"
               value={filtros.fechaLimiteHasta}

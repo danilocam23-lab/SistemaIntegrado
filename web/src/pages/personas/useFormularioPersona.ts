@@ -3,6 +3,7 @@
 
 import axios from 'axios'
 import { useMemo, useState } from 'react'
+import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError } from '../../api/hooks'
 import type { Aplicacion, Persona } from '../../types'
@@ -122,6 +123,7 @@ export function useFormularioPersona({
     }
     if (!activo && fechaEfecto) payload.fecha_efecto_desactivacion = fechaEfecto
 
+    const confirmarFormulario = analitica.prepararEnvioFormulario('persona')
     setGuardando(true)
     try {
       if (persona) {
@@ -132,6 +134,7 @@ export function useFormularioPersona({
           permite_sobrecarga: persona.permite_sobrecarga ?? false,
           usuario_id: persona.usuario_id ?? null,
         })
+        confirmarFormulario()
         onGuardado()
       } else {
         if (!aplicacionEfectiva) {
@@ -139,6 +142,7 @@ export function useFormularioPersona({
           return
         }
         await client.post('/personas', { ...payload, aplicacion_id: aplicacionEfectiva })
+        confirmarFormulario()
         onGuardado()
       }
     } catch (err) {

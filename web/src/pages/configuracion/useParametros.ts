@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError } from '../../api/hooks'
 import { CLAVE_TEMA_ESTACIONAL, publicarTemaEstacional } from '../../hooks/useTemaEstacional'
@@ -113,12 +114,14 @@ export function useParametros({ recargar, setAviso, setOk }: Params) {
       setAviso(avisoGestionada(nuevaClave))
       return
     }
+    const confirmarFormulario = analitica.prepararEnvioFormulario('parametro')
     try {
       // INVARIANTE 15: configuracion global; no introducir cabecerasAplicacion.
       await client.put(`/configuracion/${encodeURIComponent(nuevaClave)}`, {
         valor: nuevoValor,
         grupo,
       })
+      confirmarFormulario()
       if (nuevaClave.trim() === CLAVE_TEMA_ESTACIONAL) publicarTemaEstacional(nuevoValor)
       setNuevaClave('')
       setNuevoValor('')

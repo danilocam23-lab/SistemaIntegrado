@@ -413,17 +413,17 @@ export default function ControlHorasFacturable() {
       />
 
       <div className="barra-filtros">
-        <Selector etiqueta="Año" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+        <Selector data-analytics-id="horas.anio" etiqueta="Año" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
           {Array.from({ length: 5 }, (_, i) => hoy.getFullYear() - 2 + i).map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
         </Selector>
-        <Selector etiqueta="Mes" value={mes} onChange={(e) => setMes(Number(e.target.value))}>
+        <Selector data-analytics-id="horas.mes" etiqueta="Mes" value={mes} onChange={(e) => setMes(Number(e.target.value))}>
           {_MESES.map((n, i) => (
             <option key={i + 1} value={i + 1}>{n}</option>
           ))}
         </Selector>
-        <Campo
+        <Campo data-analytics-id="horas.buscar"
           etiqueta="Buscar persona o squad"
           type="text"
           value={busqueda}
@@ -432,13 +432,13 @@ export default function ControlHorasFacturable() {
           className="w-64"
         />
         {busqueda && (
-          <button type="button" onClick={() => setBusqueda('')} className="enlace-accion enlace-accion-peligro text-xs self-end pb-2">
+          <button data-analytics-id="horas.limpiar_busqueda" type="button" onClick={() => setBusqueda('')} className="enlace-accion enlace-accion-peligro text-xs self-end pb-2">
             Limpiar
           </button>
         )}
 
         {/* Aplicar LT_HITSS a todos */}
-        <Selector
+        <Selector data-analytics-id="horas.aplicar_lt_a_todos"
           etiqueta="Aplicar LT HITSS a todos"
           onChange={(e) => { if (e.target.value) aplicarATodos(e.target.value); e.target.value = '' }}
           defaultValue=""
@@ -452,7 +452,7 @@ export default function ControlHorasFacturable() {
         <span className="ml-auto text-xs text-slate-400 self-end pb-2">
           {filas.length} registros
           {eliminadas.size > 0 && (
-            <button type="button" onClick={restaurarTodo} className="enlace-accion text-xs ml-2">
+            <button data-analytics-id="horas.restaurar" type="button" onClick={restaurarTodo} className="enlace-accion text-xs ml-2">
               Restaurar {eliminadas.size} eliminados
             </button>
           )}
@@ -469,7 +469,7 @@ export default function ControlHorasFacturable() {
 
       {puedeEditarHoras && (
         <div className="flex justify-end">
-          <Boton
+          <Boton data-analytics-id="horas.guardar_todos"
             variante="primario"
             type="button"
             onClick={() => void guardarTodos()}
@@ -541,7 +541,7 @@ export default function ControlHorasFacturable() {
                   <td>
                     <div className="flex items-center gap-1">
                       {tieneOpciones ? (
-                        <Selector
+                        <Selector data-analytics-id="horas.cambiar_lt"
                           value={valor}
                           onChange={(e) => cambiarLt(f.key, e.target.value)}
                           compacto
@@ -553,7 +553,7 @@ export default function ControlHorasFacturable() {
                       ) : (
                         <span className="text-slate-600">{valor}</span>
                       )}
-                      <Boton
+                      <Boton data-analytics-id="horas.aplicar_lt_abajo"
                         variante="fantasma"
                         tamano="sm"
                         type="button"
@@ -575,7 +575,7 @@ export default function ControlHorasFacturable() {
                     {tituloMeta(f) && <span className="sr-only"> ({tituloMeta(f)})</span>}
                   </td>
                   <td>
-                    <Campo
+                    <Campo data-analytics-id="horas.editar_horas"
                       type="number"
                       value={horasSoporte[f.key] ?? 0}
                       onChange={(e) => setHorasSoporte((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
@@ -585,7 +585,7 @@ export default function ControlHorasFacturable() {
                     />
                   </td>
                   <td>
-                    <Campo
+                    <Campo data-analytics-id="horas.editar_horas"
                       type="number"
                       value={horasDesarrollo[f.key] ?? 0}
                       onChange={(e) => setHorasDesarrollo((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
@@ -610,7 +610,7 @@ export default function ControlHorasFacturable() {
                     );
                   })()}
                   <td>
-                    <Campo
+                    <Campo data-analytics-id="horas.editar_horas"
                       type="number"
                       value={horasSopCerrado[f.key] ?? 0}
                       onChange={(e) => setHorasSopCerrado((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
@@ -620,7 +620,7 @@ export default function ControlHorasFacturable() {
                     />
                   </td>
                   <td>
-                    <Campo
+                    <Campo data-analytics-id="horas.editar_horas"
                       type="number"
                       value={horasDesCerrado[f.key] ?? 0}
                       onChange={(e) => setHorasDesCerrado((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
@@ -645,27 +645,27 @@ export default function ControlHorasFacturable() {
                     );
                   })()}
                   <td>
-                    <Campo type="number" value={horasVac[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasVac[f.key] ?? 0}
                       onChange={(e) => setHorasVac((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={horasInc[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasInc[f.key] ?? 0}
                       onChange={(e) => setHorasInc((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={horasLic[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasLic[f.key] ?? 0}
                       onChange={(e) => setHorasLic((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={horasPerm[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasPerm[f.key] ?? 0}
                       onChange={(e) => setHorasPerm((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={otrasNov[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={otrasNov[f.key] ?? 0}
                       onChange={(e) => setOtrasNov((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
@@ -673,22 +673,22 @@ export default function ControlHorasFacturable() {
                     {(horasVac[f.key] ?? 0) + (horasInc[f.key] ?? 0) + (horasLic[f.key] ?? 0) + (horasPerm[f.key] ?? 0) + (otrasNov[f.key] ?? 0)}
                   </td>
                   <td>
-                    <Campo type="number" value={horasErr[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasErr[f.key] ?? 0}
                       onChange={(e) => setHorasErr((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={horasGar[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasGar[f.key] ?? 0}
                       onChange={(e) => setHorasGar((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={horasRep[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={horasRep[f.key] ?? 0}
                       onChange={(e) => setHorasRep((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
                   <td>
-                    <Campo type="number" value={otrasNovCal[f.key] ?? 0}
+                    <Campo data-analytics-id="horas.editar_horas" type="number" value={otrasNovCal[f.key] ?? 0}
                       onChange={(e) => setOtrasNovCal((prev) => ({ ...prev, [f.key]: Number(e.target.value) }))}
                       compacto className="w-20 text-right" min={0} />
                   </td>
@@ -705,7 +705,7 @@ export default function ControlHorasFacturable() {
                       + (horasErr[f.key] ?? 0) + (horasGar[f.key] ?? 0) + (horasRep[f.key] ?? 0) + (otrasNovCal[f.key] ?? 0)}
                   </td>
                   <td>
-                    <AreaTexto
+                    <AreaTexto data-analytics-id="horas.observaciones"
                       value={observaciones[f.key] ?? ''}
                       onChange={(e) => setObservaciones((prev) => ({ ...prev, [f.key]: e.target.value }))}
                       className="w-full min-w-[180px]"
@@ -714,7 +714,7 @@ export default function ControlHorasFacturable() {
                   </td>
                   <td className="text-center">
                     {puedeEditarHoras && (
-                      <Boton
+                      <Boton data-analytics-id="horas.guardar_fila"
                         variante="primario"
                         tamano="sm"
                         type="button"
@@ -727,7 +727,7 @@ export default function ControlHorasFacturable() {
                     )}
                   </td>
                   <td className="text-center">
-                    <Boton
+                    <Boton data-analytics-id="horas.quitar_fila"
                       variante="peligro-suave"
                       tamano="sm"
                       type="button"

@@ -2,20 +2,20 @@
   "version": 1,
   "metodo": "AST TypeScript: callsites estáticos, sin inferencia DOM. Alcanzabilidad de imports relativos estáticos desde main; no garantiza acceso por permisos.",
   "totales": {
-    "controles": 808,
-    "explicitos": 102,
-    "automaticos": 638,
-    "compartidos": 44,
+    "controles": 804,
+    "explicitos": 300,
+    "automaticos": 435,
+    "compartidos": 45,
     "excluidos_seguridad": 10,
     "sin_handler": 10,
     "requiere_adaptador": 4,
     "id_no_registrado": 0,
-    "instrumentados_alcanzables": 711,
+    "instrumentados_alcanzables": 706,
     "formularios": 28,
-    "formularios_confirmados": 6,
-    "peticiones": 183,
-    "peticiones_catalogadas": 109,
-    "peticiones_por_verificar": 17
+    "formularios_confirmados": 16,
+    "peticiones": 187,
+    "peticiones_catalogadas": 113,
+    "peticiones_por_verificar": 16
   },
   "controles": [
     {
@@ -108,7 +108,7 @@
     },
     {
       "archivo": "src/components/SelectorAplicacion.tsx",
-      "linea": 22,
+      "linea": 41,
       "componente": "select",
       "handler": "cambiar",
       "id": "control.components_selectoraplicacion.cambiar.f0ccb50cc9d3",
@@ -119,7 +119,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 177,
+      "linea": 192,
       "componente": "div",
       "handler": "onCerrar",
       "id": "menu.cerrar",
@@ -130,7 +130,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 212,
+      "linea": 227,
       "componente": "button",
       "handler": "setColapsado",
       "id": "menu.colapsar",
@@ -141,7 +141,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 224,
+      "linea": 239,
       "componente": "button",
       "handler": "onCerrar",
       "id": "menu.cerrar",
@@ -152,7 +152,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 247,
+      "linea": 262,
       "componente": "button",
       "handler": "setGruposCerrados",
       "id": "menu.grupo",
@@ -163,7 +163,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 273,
+      "linea": 291,
       "componente": "button",
       "handler": "alternarGrupo",
       "id": "menu.grupo",
@@ -174,7 +174,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 293,
+      "linea": 314,
       "componente": "NavLink",
       "handler": "",
       "id": "menu.navegar",
@@ -185,7 +185,7 @@
     },
     {
       "archivo": "src/components/Sidebar.tsx",
-      "linea": 337,
+      "linea": 359,
       "componente": "button",
       "handler": "logout",
       "id": "menu.salir",
@@ -291,6 +291,17 @@
       "accion": "accion_oncambiarpagina",
       "tipo": "paginacion",
       "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/components/ui/Pestanas.tsx",
+      "linea": 61,
+      "componente": "button",
+      "handler": "onCambiar",
+      "id": "control.components_ui_pestanas.oncambiar.5cb3b345be2f",
+      "accion": "accion_oncambiar",
+      "tipo": "tab",
+      "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
@@ -438,51 +449,51 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 135,
+      "linea": 140,
       "componente": "Campo",
       "handler": "setBusqueda",
-      "id": "control.pages_adminaplicaciones.setbusqueda.7f9c2fbe4da9",
+      "id": "aplicaciones.buscar",
       "accion": "accion_setbusqueda",
       "tipo": "busqueda",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 143,
+      "linea": 148,
       "componente": "Boton",
       "handler": "abrirModal",
-      "id": "control.pages_adminaplicaciones.abrirmodal.fb01d09696f1",
+      "id": "aplicaciones.nuevo",
       "accion": "accion_abrirmodal",
       "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 177,
+      "linea": 182,
       "componente": "Boton",
       "handler": "abrirEdicion",
-      "id": "control.pages_adminaplicaciones.abriredicion.62eb0fe60875",
+      "id": "aplicaciones.editar",
       "accion": "accion_abriredicion",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 188,
+      "linea": 193,
       "componente": "Interruptor",
       "handler": "alternarEstado",
-      "id": "control.pages_adminaplicaciones.alternarestado.8168de8521ea",
+      "id": "aplicaciones.estado",
       "accion": "accion_alternarestado",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 207,
+      "linea": 212,
       "componente": "Modal",
       "handler": "",
       "id": null,
@@ -493,51 +504,51 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 210,
+      "linea": 215,
       "componente": "Campo",
       "handler": "setCodigo",
-      "id": "control.pages_adminaplicaciones.setcodigo.76628f744970",
+      "id": "aplicaciones.codigo",
       "accion": "accion_setcodigo",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 218,
+      "linea": 223,
       "componente": "Campo",
       "handler": "setNombre",
-      "id": "control.pages_adminaplicaciones.setnombre.fdff8b189d17",
+      "id": "aplicaciones.nombre",
       "accion": "accion_setnombre",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 226,
+      "linea": 231,
       "componente": "AreaTexto",
       "handler": "setIteraciones",
-      "id": "control.pages_adminaplicaciones.setiteraciones.2b374f597fab",
+      "id": "aplicaciones.iteraciones",
       "accion": "accion_setiteraciones",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 238,
+      "linea": 243,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_adminaplicaciones.boton.1b0149ea5460",
+      "id": "aplicaciones.crear",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 248,
+      "linea": 253,
       "componente": "Modal",
       "handler": "",
       "id": null,
@@ -548,7 +559,7 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 251,
+      "linea": 256,
       "componente": "Campo",
       "handler": "",
       "id": null,
@@ -559,35 +570,35 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 257,
+      "linea": 262,
       "componente": "Campo",
       "handler": "setNombreEdicion",
-      "id": "control.pages_adminaplicaciones.setnombreedicion.4ae9ffbeff28",
+      "id": "aplicaciones.editar_nombre",
       "accion": "accion_setnombreedicion",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 264,
+      "linea": 269,
       "componente": "AreaTexto",
       "handler": "setIteracionesEdicion",
-      "id": "control.pages_adminaplicaciones.setiteracionesedic.d74473ef8142",
+      "id": "aplicaciones.editar_iteraciones",
       "accion": "accion_setiteracionesedicion",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 276,
+      "linea": 281,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_adminaplicaciones.boton.1b0149ea5460",
+      "id": "aplicaciones.guardar",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -757,7 +768,7 @@
     },
     {
       "archivo": "src/pages/BacklogFuturo.tsx",
-      "linea": 147,
+      "linea": 161,
       "componente": "Boton",
       "handler": "abrirNuevo",
       "id": "control.pages_backlogfuturo.abrirnuevo.ea5d5fe66afc",
@@ -958,10 +969,10 @@
       "linea": 416,
       "componente": "Selector",
       "handler": "setAnio",
-      "id": "control.pages_controlhorasfacturable.setanio.4a50695c8937",
+      "id": "horas.anio",
       "accion": "accion_setanio",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -969,10 +980,10 @@
       "linea": 421,
       "componente": "Selector",
       "handler": "setMes",
-      "id": "control.pages_controlhorasfacturable.setmes.1f044973be51",
+      "id": "horas.mes",
       "accion": "accion_setmes",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -980,10 +991,10 @@
       "linea": 426,
       "componente": "Campo",
       "handler": "setBusqueda",
-      "id": "control.pages_controlhorasfacturable.setbusqueda.f8a1fc7d44b9",
+      "id": "horas.buscar",
       "accion": "accion_setbusqueda",
       "tipo": "busqueda",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -991,10 +1002,10 @@
       "linea": 435,
       "componente": "button",
       "handler": "setBusqueda",
-      "id": "control.pages_controlhorasfacturable.setbusqueda.41a5733e345c",
+      "id": "horas.limpiar_busqueda",
       "accion": "accion_setbusqueda",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1002,10 +1013,10 @@
       "linea": 441,
       "componente": "Selector",
       "handler": "aplicarATodos",
-      "id": "control.pages_controlhorasfacturable.aplicaratodos.eee34266629d",
+      "id": "horas.aplicar_lt_a_todos",
       "accion": "accion_aplicaratodos",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1013,10 +1024,10 @@
       "linea": 455,
       "componente": "button",
       "handler": "restaurarTodo",
-      "id": "control.pages_controlhorasfacturable.restaurartodo.68dc921008e4",
+      "id": "horas.restaurar",
       "accion": "accion_restaurartodo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1024,10 +1035,10 @@
       "linea": 472,
       "componente": "Boton",
       "handler": "guardarTodos",
-      "id": "control.pages_controlhorasfacturable.guardartodos.de1975bc43c0",
+      "id": "horas.guardar_todos",
       "accion": "accion_guardartodos",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1035,10 +1046,10 @@
       "linea": 544,
       "componente": "Selector",
       "handler": "cambiarLt",
-      "id": "control.pages_controlhorasfacturable.cambiarlt.e0b506533253",
+      "id": "horas.cambiar_lt",
       "accion": "accion_cambiarlt",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1046,10 +1057,10 @@
       "linea": 556,
       "componente": "Boton",
       "handler": "jalarAbajo",
-      "id": "control.pages_controlhorasfacturable.jalarabajo.48890954b42e",
+      "id": "horas.aplicar_lt_abajo",
       "accion": "accion_jalarabajo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1057,10 +1068,10 @@
       "linea": 578,
       "componente": "Campo",
       "handler": "setHorasSoporte",
-      "id": "control.pages_controlhorasfacturable.sethorassoporte.d001ebb0d667",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorassoporte",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1068,10 +1079,10 @@
       "linea": 588,
       "componente": "Campo",
       "handler": "setHorasDesarrollo",
-      "id": "control.pages_controlhorasfacturable.sethorasdesarrollo.f31613264dcd",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasdesarrollo",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1079,10 +1090,10 @@
       "linea": 613,
       "componente": "Campo",
       "handler": "setHorasSopCerrado",
-      "id": "control.pages_controlhorasfacturable.sethorassopcerrado.c621fad1fa7f",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorassopcerrado",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1090,10 +1101,10 @@
       "linea": 623,
       "componente": "Campo",
       "handler": "setHorasDesCerrado",
-      "id": "control.pages_controlhorasfacturable.sethorasdescerrado.f149cfb70f9d",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasdescerrado",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1101,10 +1112,10 @@
       "linea": 648,
       "componente": "Campo",
       "handler": "setHorasVac",
-      "id": "control.pages_controlhorasfacturable.sethorasvac.5044aa180a16",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasvac",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1112,10 +1123,10 @@
       "linea": 653,
       "componente": "Campo",
       "handler": "setHorasInc",
-      "id": "control.pages_controlhorasfacturable.sethorasinc.75889fafef93",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasinc",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1123,10 +1134,10 @@
       "linea": 658,
       "componente": "Campo",
       "handler": "setHorasLic",
-      "id": "control.pages_controlhorasfacturable.sethoraslic.54223a83c922",
+      "id": "horas.editar_horas",
       "accion": "accion_sethoraslic",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1134,10 +1145,10 @@
       "linea": 663,
       "componente": "Campo",
       "handler": "setHorasPerm",
-      "id": "control.pages_controlhorasfacturable.sethorasperm.97f5822755db",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasperm",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1145,10 +1156,10 @@
       "linea": 668,
       "componente": "Campo",
       "handler": "setOtrasNov",
-      "id": "control.pages_controlhorasfacturable.setotrasnov.2f2271808369",
+      "id": "horas.editar_horas",
       "accion": "accion_setotrasnov",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1156,10 +1167,10 @@
       "linea": 676,
       "componente": "Campo",
       "handler": "setHorasErr",
-      "id": "control.pages_controlhorasfacturable.sethoraserr.e295c2d5cd4f",
+      "id": "horas.editar_horas",
       "accion": "accion_sethoraserr",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1167,10 +1178,10 @@
       "linea": 681,
       "componente": "Campo",
       "handler": "setHorasGar",
-      "id": "control.pages_controlhorasfacturable.sethorasgar.371fc6599f2c",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasgar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1178,10 +1189,10 @@
       "linea": 686,
       "componente": "Campo",
       "handler": "setHorasRep",
-      "id": "control.pages_controlhorasfacturable.sethorasrep.e2bcadb8e983",
+      "id": "horas.editar_horas",
       "accion": "accion_sethorasrep",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1189,10 +1200,10 @@
       "linea": 691,
       "componente": "Campo",
       "handler": "setOtrasNovCal",
-      "id": "control.pages_controlhorasfacturable.setotrasnovcal.37606a8ecf29",
+      "id": "horas.editar_horas",
       "accion": "accion_setotrasnovcal",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1200,10 +1211,10 @@
       "linea": 708,
       "componente": "AreaTexto",
       "handler": "setObservaciones",
-      "id": "control.pages_controlhorasfacturable.setobservaciones.50b5949b135b",
+      "id": "horas.observaciones",
       "accion": "accion_setobservaciones",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1211,10 +1222,10 @@
       "linea": 717,
       "componente": "Boton",
       "handler": "guardarUno",
-      "id": "control.pages_controlhorasfacturable.guardaruno.567e4230dd7e",
+      "id": "horas.guardar_fila",
       "accion": "accion_guardaruno",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1222,10 +1233,10 @@
       "linea": 730,
       "componente": "Boton",
       "handler": "eliminarFila",
-      "id": "control.pages_controlhorasfacturable.eliminarfila.2f73e3175bd1",
+      "id": "horas.quitar_fila",
       "accion": "accion_eliminarfila",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1450,7 +1461,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 530,
+      "linea": 527,
       "componente": "Link",
       "handler": "",
       "id": "entregas.detalle",
@@ -1461,7 +1472,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 613,
+      "linea": 610,
       "componente": "Boton",
       "handler": "exportarExcel",
       "id": "entregas.exportar",
@@ -1472,7 +1483,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 629,
+      "linea": 626,
       "componente": "Campo",
       "handler": "setFiltroTexto",
       "id": "entregas.buscar",
@@ -1483,7 +1494,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 639,
+      "linea": 636,
       "componente": "Selector",
       "handler": "setFiltroMes",
       "id": "entregas.mes",
@@ -1494,7 +1505,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 651,
+      "linea": 648,
       "componente": "Selector",
       "handler": "setFiltroEstado",
       "id": "entregas.estado",
@@ -1505,7 +1516,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 663,
+      "linea": 660,
       "componente": "Selector",
       "handler": "setFiltroAns",
       "id": "entregas.ans",
@@ -1516,7 +1527,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 679,
+      "linea": 676,
       "componente": "Campo",
       "handler": "setFiltroFechaDesde",
       "id": "entregas.compromiso_desde",
@@ -1527,7 +1538,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 687,
+      "linea": 684,
       "componente": "Campo",
       "handler": "setFiltroFechaHasta",
       "id": "entregas.compromiso_hasta",
@@ -1538,7 +1549,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 701,
+      "linea": 698,
       "componente": "Campo",
       "handler": "setFiltroRealDesde",
       "id": "entregas.real_desde",
@@ -1549,7 +1560,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 709,
+      "linea": 706,
       "componente": "Campo",
       "handler": "setFiltroRealHasta",
       "id": "entregas.real_hasta",
@@ -1560,7 +1571,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 720,
+      "linea": 717,
       "componente": "Selector",
       "handler": "setFiltroReqEstado",
       "id": "entregas.req_estado",
@@ -1571,7 +1582,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 732,
+      "linea": 729,
       "componente": "Selector",
       "handler": "setFiltroSquad",
       "id": "entregas.squad",
@@ -1582,7 +1593,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 744,
+      "linea": 741,
       "componente": "Selector",
       "handler": "setFiltroTipificacion",
       "id": "entregas.tipificacion",
@@ -1593,7 +1604,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 756,
+      "linea": 753,
       "componente": "Selector",
       "handler": "setFiltroGarantia",
       "id": "entregas.garantia",
@@ -1604,7 +1615,7 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 769,
+      "linea": 766,
       "componente": "Boton",
       "handler": "setFiltroTexto",
       "id": "filtro.limpiar",
@@ -1739,10 +1750,10 @@
       "linea": 176,
       "componente": "Boton",
       "handler": "agregarFila",
-      "id": "control.pages_facturacionansdescontados.agregarfila.c3951bb9d00a",
+      "id": "ans_descontados.agregar_fila",
       "accion": "accion_agregarfila",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1750,10 +1761,10 @@
       "linea": 179,
       "componente": "Boton",
       "handler": "guardarCambios",
-      "id": "control.pages_facturacionansdescontados.guardarcambios.0a6a7577ed4e",
+      "id": "ans_descontados.guardar",
       "accion": "accion_guardarcambios",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1761,10 +1772,10 @@
       "linea": 218,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.3e6b414f4754",
+      "id": "ans_descontados.periodo",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1772,10 +1783,10 @@
       "linea": 228,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.5cbce659ff9e",
+      "id": "ans_descontados.valor_descuento",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1783,10 +1794,10 @@
       "linea": 242,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.cad46569868f",
+      "id": "ans_descontados.fabrica",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1794,10 +1805,10 @@
       "linea": 256,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.83d4e5ef241f",
+      "id": "ans_descontados.soporte",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1805,10 +1816,10 @@
       "linea": 270,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.1746de260dbd",
+      "id": "ans_descontados.fecha_descuento",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1816,10 +1827,10 @@
       "linea": 280,
       "componente": "AreaTexto",
       "handler": "actualizar",
-      "id": "control.pages_facturacionansdescontados.actualizar.b4f818facb35",
+      "id": "ans_descontados.observacion",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1827,10 +1838,10 @@
       "linea": 290,
       "componente": "button",
       "handler": "eliminarFila",
-      "id": "control.pages_facturacionansdescontados.eliminarfila.4bf50ac4ca1e",
+      "id": "ans_descontados.quitar_fila",
       "accion": "accion_eliminarfila",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1838,10 +1849,10 @@
       "linea": 234,
       "componente": "Boton",
       "handler": "agregarFila",
-      "id": "control.pages_facturaciongeneral.agregarfila.4fc5b4eed7df",
+      "id": "facturacion_general.agregar_fila",
       "accion": "accion_agregarfila",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1849,10 +1860,10 @@
       "linea": 237,
       "componente": "Boton",
       "handler": "guardarCambios",
-      "id": "control.pages_facturaciongeneral.guardarcambios.ed2ca98db866",
+      "id": "facturacion_general.guardar",
       "accion": "accion_guardarcambios",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1860,10 +1871,10 @@
       "linea": 283,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturaciongeneral.actualizar.871a1dffffd7",
+      "id": "facturacion_general.periodo",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1882,10 +1893,10 @@
       "linea": 301,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturaciongeneral.actualizar.e9dc101e8745",
+      "id": "facturacion_general.horas_comprometidas",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1904,10 +1915,10 @@
       "linea": 318,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturaciongeneral.actualizar.afa6a9864333",
+      "id": "facturacion_general.horas_facturadas",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1926,10 +1937,10 @@
       "linea": 335,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_facturaciongeneral.actualizar.78daa74b6d2f",
+      "id": "facturacion_general.deuda",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1937,10 +1948,10 @@
       "linea": 349,
       "componente": "AreaTexto",
       "handler": "actualizar",
-      "id": "control.pages_facturaciongeneral.actualizar.21f2f2ed9a95",
+      "id": "facturacion_general.observacion",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -1948,8 +1959,19 @@
       "linea": 359,
       "componente": "button",
       "handler": "eliminarFila",
-      "id": "control.pages_facturaciongeneral.eliminarfila.6c0ff155cdd1",
+      "id": "facturacion_general.quitar_fila",
       "accion": "accion_eliminarfila",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/FacturacionValoresProyecto.tsx",
+      "linea": 438,
+      "componente": "button",
+      "handler": "setFilaDetalle",
+      "id": "control.pages_facturacionvaloresproyecto.setfiladetalle.0e49f737a6ab",
+      "accion": "accion_setfiladetalle",
       "tipo": "boton",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
@@ -2220,106 +2242,117 @@
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 113,
+      "linea": 166,
       "componente": "Link",
       "handler": "",
-      "id": "control.pages_requerimientodetalle.link.b135594f52ff",
+      "id": "requerimiento.volver",
       "accion": "navegar",
       "tipo": "enlace",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 124,
+      "linea": 177,
       "componente": "Selector",
       "handler": "transicion",
-      "id": "control.pages_requerimientodetalle.transicion.c2000e7e6ba4",
+      "id": "requerimiento.estado_transicion",
       "accion": "accion_transicion",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 138,
+      "linea": 191,
       "componente": "Boton",
       "handler": "verHistorialRequerimiento",
-      "id": "control.pages_requerimientodetalle.verhistorialrequer.15a72298e3b3",
+      "id": "requerimiento.historial_estados",
       "accion": "accion_verhistorialrequerimiento",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 142,
+      "linea": 195,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_requerimientodetalle.boton.d502876ead71",
+      "id": "requerimiento.guardar_cambios",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 199,
+      "linea": 208,
+      "componente": "Boton",
+      "handler": "recargarTrasConflicto",
+      "id": "requerimiento.recargar_conflicto",
+      "accion": "accion_recargartrasconflicto",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoDetalle.tsx",
+      "linea": 319,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_requerimientodetalle.actualizar.0e8881f3157b",
+      "id": "requerimiento.horas_siguiente_anio",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 211,
+      "linea": 331,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_requerimientodetalle.actualizar.3fa7b1a4af82",
+      "id": "requerimiento.comprometida_siguiente_anio",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 221,
+      "linea": 341,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.pages_requerimientodetalle.actualizar.36a941c89893",
+      "id": "requerimiento.real_siguiente_anio",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 241,
+      "linea": 361,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_requerimientodetalle.boton.d502876ead71",
+      "id": "requerimiento.guardar_siguiente_anio",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 290,
+      "linea": 372,
       "componente": "Boton",
       "handler": "setBitacoraAbierta",
-      "id": "control.pages_requerimientodetalle.setbitacoraabierta.9360a34ed6ff",
+      "id": "requerimiento.bitacora",
       "accion": "accion_setbitacoraabierta",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 299,
+      "linea": 381,
       "componente": "Modal",
       "handler": "",
       "id": null,
@@ -2330,7 +2363,7 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 127,
+      "linea": 235,
       "componente": "Link",
       "handler": "",
       "id": "requerimiento.volver",
@@ -2341,51 +2374,40 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 152,
-      "componente": "Selector",
-      "handler": "setAplicacionDestino",
-      "id": "requerimiento.squad_destino",
-      "accion": "accion_setaplicaciondestino",
+      "linea": 267,
+      "componente": "Campo",
+      "handler": "setCodigoSc",
+      "id": "requerimiento_nuevo.codigo_sc",
+      "accion": "accion_setcodigosc",
       "tipo": "filtro",
       "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 171,
-      "componente": "Campo",
-      "handler": "setCodigoSc",
-      "id": "control.pages_requerimientonuevo.setcodigosc.cbd90c3ac0c6",
-      "accion": "accion_setcodigosc",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 173,
+      "linea": 269,
       "componente": "Campo",
       "handler": "setCodigoReq",
-      "id": "control.pages_requerimientonuevo.setcodigoreq.c8f92f5e4d21",
+      "id": "requerimiento_nuevo.codigo_req",
       "accion": "accion_setcodigoreq",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 175,
+      "linea": 271,
       "componente": "Campo",
       "handler": "setNombre",
-      "id": "control.pages_requerimientonuevo.setnombre.959c7e9b6a3c",
+      "id": "requerimiento_nuevo.nombre",
       "accion": "accion_setnombre",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 177,
+      "linea": 273,
       "componente": "Selector",
       "handler": "setTipoCosto",
       "id": "requerimiento.tipo_costo",
@@ -2396,7 +2418,7 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 181,
+      "linea": 278,
       "componente": "Selector",
       "handler": "cambiarSquad",
       "id": "requerimiento.squad",
@@ -2407,7 +2429,18 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 186,
+      "linea": 284,
+      "componente": "Selector",
+      "handler": "",
+      "id": "requerimiento.squad",
+      "accion": "activar",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 289,
       "componente": "Selector",
       "handler": "setLtHitssId",
       "id": "requerimiento.lt_hitss",
@@ -2418,7 +2451,7 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 191,
+      "linea": 294,
       "componente": "Selector",
       "handler": "setLtEpmId",
       "id": "requerimiento.lt_epm",
@@ -2429,7 +2462,7 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 196,
+      "linea": 299,
       "componente": "Selector",
       "handler": "setScrumId",
       "id": "requerimiento.scrum",
@@ -2440,7 +2473,7 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 202,
+      "linea": 305,
       "componente": "Selector",
       "handler": "setAnalistaId",
       "id": "requerimiento.analista",
@@ -2451,66 +2484,77 @@
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 208,
+      "linea": 311,
       "componente": "Campo",
       "handler": "setHoras",
-      "id": "control.pages_requerimientonuevo.sethoras.29e7a8e50855",
+      "id": "requerimiento_nuevo.horas",
       "accion": "accion_sethoras",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 210,
-      "componente": "Campo",
-      "handler": "setFechaSolicitud",
-      "id": "control.pages_requerimientonuevo.setfechasolicitud.04dc1680742e",
-      "accion": "accion_setfechasolicitud",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 213,
-      "componente": "AreaTexto",
-      "handler": "setSeguimiento",
-      "id": "control.pages_requerimientonuevo.setseguimiento.3f3a0fc4790a",
-      "accion": "accion_setseguimiento",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 217,
-      "componente": "AreaTexto",
-      "handler": "setSeguimientoEpm",
-      "id": "control.pages_requerimientonuevo.setseguimientoepm.76577e961742",
-      "accion": "accion_setseguimientoepm",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 220,
-      "componente": "Selector",
-      "handler": "setTipificacion",
-      "id": "requerimiento.tipificacion",
-      "accion": "accion_settipificacion",
       "tipo": "filtro",
       "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 230,
+      "linea": 313,
+      "componente": "Campo",
+      "handler": "setFechaSolicitud",
+      "id": "requerimiento_nuevo.fecha_solicitud",
+      "accion": "accion_setfechasolicitud",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 327,
       "componente": "Boton",
-      "handler": "",
+      "handler": "abrirNuevaEntrega",
+      "id": "requerimiento_nuevo.agregar_entrega",
+      "accion": "accion_abrirnuevaentrega",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 353,
+      "componente": "button",
+      "handler": "editarEntrega",
+      "id": "requerimiento_nuevo.editar_entrega",
+      "accion": "accion_editarentrega",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 357,
+      "componente": "button",
+      "handler": "setEntregas",
+      "id": "requerimiento_nuevo.quitar_entrega",
+      "accion": "accion_setentregas",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 381,
+      "componente": "Boton",
+      "handler": "navigate",
+      "id": "requerimiento_nuevo.cancelar",
+      "accion": "accion_navigate",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 384,
+      "componente": "Boton",
+      "handler": "alCrear",
       "id": "requerimiento.crear",
-      "accion": "activar",
+      "accion": "accion_alcrear",
       "tipo": "boton",
       "cobertura": "explicito",
       "alcanzable_desde_main": true
@@ -2751,10 +2795,10 @@
       "linea": 163,
       "componente": "Campo",
       "handler": "setBusqueda",
-      "id": "control.pages_soportegarantiaswo.setbusqueda.9b61a84b6b94",
+      "id": "garantias.buscar",
       "accion": "accion_setbusqueda",
       "tipo": "busqueda",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2762,10 +2806,10 @@
       "linea": 172,
       "componente": "Boton",
       "handler": "buscarWO",
-      "id": "control.pages_soportegarantiaswo.buscarwo.11755f18912b",
+      "id": "garantias.consultar",
       "accion": "accion_buscarwo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2773,10 +2817,10 @@
       "linea": 194,
       "componente": "button",
       "handler": "verDetalleWo",
-      "id": "control.pages_soportegarantiaswo.verdetallewo.fa8ac1af7859",
+      "id": "garantias.detalle",
       "accion": "accion_verdetallewo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2784,10 +2828,10 @@
       "linea": 207,
       "componente": "Boton",
       "handler": "agregarWO",
-      "id": "control.pages_soportegarantiaswo.agregarwo.f1ccf68ab4c1",
+      "id": "garantias.agregar",
       "accion": "accion_agregarwo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2795,10 +2839,10 @@
       "linea": 247,
       "componente": "button",
       "handler": "verDetalleWo",
-      "id": "control.pages_soportegarantiaswo.verdetallewo.9c8c6b6b9146",
+      "id": "garantias.detalle",
       "accion": "accion_verdetallewo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2806,10 +2850,10 @@
       "linea": 261,
       "componente": "AreaTexto",
       "handler": "setEditandoObs",
-      "id": "control.pages_soportegarantiaswo.seteditandoobs.e7a3397f60e9",
+      "id": "garantias.observaciones",
       "accion": "accion_seteditandoobs",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2817,10 +2861,10 @@
       "linea": 273,
       "componente": "AreaTexto",
       "handler": "setEditandoObs",
-      "id": "control.pages_soportegarantiaswo.seteditandoobs.749bfe63e213",
+      "id": "garantias.resolucion",
       "accion": "accion_seteditandoobs",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2828,10 +2872,10 @@
       "linea": 287,
       "componente": "Boton",
       "handler": "guardarObservaciones",
-      "id": "control.pages_soportegarantiaswo.guardarobservacion.913c826fceb5",
+      "id": "garantias.guardar",
       "accion": "accion_guardarobservaciones",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2839,10 +2883,10 @@
       "linea": 295,
       "componente": "Boton",
       "handler": "setEditandoObs",
-      "id": "control.pages_soportegarantiaswo.seteditandoobs.b848127b5bde",
+      "id": "garantias.cancelar",
       "accion": "accion_seteditandoobs",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2850,10 +2894,10 @@
       "linea": 305,
       "componente": "button",
       "handler": "iniciarEdicion",
-      "id": "control.pages_soportegarantiaswo.iniciaredicion.ed25d6923fae",
+      "id": "garantias.editar",
       "accion": "accion_iniciaredicion",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2861,10 +2905,10 @@
       "linea": 308,
       "componente": "button",
       "handler": "eliminar",
-      "id": "control.pages_soportegarantiaswo.eliminar.a86c9a3dcd3c",
+      "id": "garantias.eliminar",
       "accion": "accion_eliminar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2883,10 +2927,10 @@
       "linea": 252,
       "componente": "input",
       "handler": "onArchivoSeleccionado",
-      "id": "control.pages_soportesolicitudesfabrica.onarchivoseleccion.7953784fe971",
+      "id": "solicitudes.archivo",
       "accion": "accion_onarchivoseleccionado",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2894,10 +2938,10 @@
       "linea": 259,
       "componente": "Boton",
       "handler": "abrirSelectorArchivo",
-      "id": "control.pages_soportesolicitudesfabrica.abrirselectorarchi.77cd497d3085",
+      "id": "solicitudes.actualizar",
       "accion": "accion_abrirselectorarchivo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2905,10 +2949,10 @@
       "linea": 279,
       "componente": "button",
       "handler": "setMostrarErroresUltimaSync",
-      "id": "control.pages_soportesolicitudesfabrica.setmostrarerroresu.3578ccbaf1b4",
+      "id": "solicitudes.errores_detalle",
       "accion": "accion_setmostrarerroresultimasync",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2916,10 +2960,10 @@
       "linea": 313,
       "componente": "Boton",
       "handler": "descargarErroresCsv",
-      "id": "control.pages_soportesolicitudesfabrica.descargarerrorescs.4010e75e4dd6",
+      "id": "solicitudes.descargar_errores",
       "accion": "accion_descargarerrorescsv",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2927,10 +2971,10 @@
       "linea": 326,
       "componente": "Campo",
       "handler": "onFiltroChange",
-      "id": "control.pages_soportesolicitudesfabrica.onfiltrochange.fd77d8107245",
+      "id": "solicitudes.work_order",
       "accion": "accion_onfiltrochange",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2938,10 +2982,10 @@
       "linea": 335,
       "componente": "Boton",
       "handler": "setFiltroWorkOrderID",
-      "id": "control.pages_soportesolicitudesfabrica.setfiltroworkorder.b90d0d756477",
+      "id": "solicitudes.limpiar_filtro",
       "accion": "accion_setfiltroworkorderid",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2949,10 +2993,10 @@
       "linea": 352,
       "componente": "Boton",
       "handler": "irPagina",
-      "id": "control.pages_soportesolicitudesfabrica.irpagina.692389c0674b",
+      "id": "solicitudes.pagina_primera",
       "accion": "accion_irpagina",
       "tipo": "paginacion",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2960,10 +3004,10 @@
       "linea": 360,
       "componente": "Boton",
       "handler": "irPagina",
-      "id": "control.pages_soportesolicitudesfabrica.irpagina.a686600fffc9",
+      "id": "solicitudes.pagina_anterior",
       "accion": "accion_irpagina",
       "tipo": "paginacion",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2971,10 +3015,10 @@
       "linea": 371,
       "componente": "Boton",
       "handler": "irPagina",
-      "id": "control.pages_soportesolicitudesfabrica.irpagina.c123ea654ce8",
+      "id": "solicitudes.pagina_siguiente",
       "accion": "accion_irpagina",
       "tipo": "paginacion",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -2982,10 +3026,10 @@
       "linea": 379,
       "componente": "Boton",
       "handler": "irPagina",
-      "id": "control.pages_soportesolicitudesfabrica.irpagina.d28542d70cc3",
+      "id": "solicitudes.pagina_ultima",
       "accion": "accion_irpagina",
       "tipo": "paginacion",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -3004,10 +3048,10 @@
       "linea": 451,
       "componente": "Boton",
       "handler": "setModalAbierto",
-      "id": "control.pages_soportesolicitudesfabrica.setmodalabierto.c645f69864bd",
+      "id": "solicitudes.cancelar_sincronizacion",
       "accion": "accion_setmodalabierto",
       "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -3015,10 +3059,10 @@
       "linea": 460,
       "componente": "Boton",
       "handler": "confirmarSincronizacion",
-      "id": "control.pages_soportesolicitudesfabrica.confirmarsincroniz.9f9de12c1f06",
+      "id": "solicitudes.confirmar_sincronizacion",
       "accion": "accion_confirmarsincronizacion",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -3037,10 +3081,10 @@
       "linea": 483,
       "componente": "Boton",
       "handler": "setDescripcionSeleccionada",
-      "id": "control.pages_soportesolicitudesfabrica.setdescripcionsele.a3081ec0d865",
+      "id": "solicitudes.cerrar_descripcion",
       "accion": "accion_setdescripcionseleccionada",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -3059,114 +3103,114 @@
       "linea": 509,
       "componente": "Boton",
       "handler": "setTaskSeleccionada",
-      "id": "control.pages_soportesolicitudesfabrica.settaskseleccionad.c38615d1f118",
+      "id": "solicitudes.cerrar_tarea",
       "accion": "accion_settaskseleccionada",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 101,
+      "linea": 104,
       "componente": "Campo",
       "handler": "setAnio",
-      "id": "control.pages_tarifas.setanio.42ac29d1b29d",
+      "id": "tarifas.anio",
       "accion": "accion_setanio",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 103,
+      "linea": 106,
       "componente": "Campo",
       "handler": "setValorHora",
-      "id": "control.pages_tarifas.setvalorhora.8f2ed62da6b8",
+      "id": "tarifas.valor_hora",
       "accion": "accion_setvalorhora",
       "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": false
-    },
-    {
-      "archivo": "src/pages/Tarifas.tsx",
-      "linea": 105,
-      "componente": "Selector",
-      "handler": "setRamificacion",
-      "id": "control.pages_tarifas.setramificacion.69d7ef429340",
-      "accion": "accion_setramificacion",
-      "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
       "linea": 108,
+      "componente": "Selector",
+      "handler": "setRamificacion",
+      "id": "tarifas.ramificacion",
+      "accion": "accion_setramificacion",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": false
+    },
+    {
+      "archivo": "src/pages/Tarifas.tsx",
+      "linea": 111,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_tarifas.boton.c6d496c5d307",
+      "id": "tarifas.crear",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 134,
+      "linea": 137,
       "componente": "Campo",
       "handler": "setEditValue",
-      "id": "control.pages_tarifas.seteditvalue.2eee6182bb6a",
+      "id": "tarifas.celda",
       "accion": "accion_seteditvalue",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 164,
+      "linea": 167,
       "componente": "Campo",
       "handler": "setEditValue",
-      "id": "control.pages_tarifas.seteditvalue.2eee6182bb6a",
+      "id": "tarifas.celda",
       "accion": "accion_seteditvalue",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 194,
+      "linea": 197,
       "componente": "Selector",
       "handler": "setEditValue",
-      "id": "control.pages_tarifas.seteditvalue.79e965b0221e",
+      "id": "tarifas.celda",
       "accion": "accion_seteditvalue",
       "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": false
-    },
-    {
-      "archivo": "src/pages/Tarifas.tsx",
-      "linea": 221,
-      "componente": "button",
-      "handler": "abrirEdicion",
-      "id": "control.pages_tarifas.abriredicion.4cb7e62ab4e1",
-      "accion": "accion_abriredicion",
-      "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
       "linea": 224,
       "componente": "button",
-      "handler": "eliminar",
-      "id": "control.pages_tarifas.eliminar.e8d067b52ace",
-      "accion": "accion_eliminar",
+      "handler": "abrirEdicion",
+      "id": "tarifas.editar",
+      "accion": "accion_abriredicion",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 239,
+      "linea": 227,
+      "componente": "button",
+      "handler": "eliminar",
+      "id": "tarifas.eliminar",
+      "accion": "accion_eliminar",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": false
+    },
+    {
+      "archivo": "src/pages/Tarifas.tsx",
+      "linea": 242,
       "componente": "Modal",
       "handler": "",
       "id": null,
@@ -3177,57 +3221,57 @@
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 241,
+      "linea": 244,
       "componente": "Campo",
       "handler": "setEditAnio",
-      "id": "control.pages_tarifas.seteditanio.f3dff1dbe5f9",
+      "id": "tarifas.modal_anio",
       "accion": "accion_seteditanio",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 243,
+      "linea": 246,
       "componente": "Campo",
       "handler": "setEditValorHora",
-      "id": "control.pages_tarifas.seteditvalorhora.ec843e178bb3",
+      "id": "tarifas.modal_valor_hora",
       "accion": "accion_seteditvalorhora",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 245,
+      "linea": 248,
       "componente": "Selector",
       "handler": "setEditRamificacion",
-      "id": "control.pages_tarifas.seteditramificacio.a2c2a1b69631",
+      "id": "tarifas.modal_ramificacion",
       "accion": "accion_seteditramificacion",
       "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": false
-    },
-    {
-      "archivo": "src/pages/Tarifas.tsx",
-      "linea": 250,
-      "componente": "Boton",
-      "handler": "setEditItem",
-      "id": "control.pages_tarifas.setedititem.6af933c9cf48",
-      "accion": "accion_setedititem",
-      "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
       "linea": 253,
       "componente": "Boton",
+      "handler": "setEditItem",
+      "id": "tarifas.modal_cancelar",
+      "accion": "accion_setedititem",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": false
+    },
+    {
+      "archivo": "src/pages/Tarifas.tsx",
+      "linea": 256,
+      "componente": "Boton",
       "handler": "guardarPopup",
-      "id": "control.pages_tarifas.guardarpopup.a333a2fe8189",
+      "id": "tarifas.guardar",
       "accion": "accion_guardarpopup",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": false
     },
     {
@@ -4035,40 +4079,40 @@
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 181,
-      "componente": "Boton",
-      "handler": "cerrar",
-      "id": "control.pages_asignaciones_panelasignar.cerrar.94376258a989",
-      "accion": "accion_cerrar",
-      "tipo": "boton",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
       "linea": 184,
       "componente": "Boton",
+      "handler": "cerrar",
+      "id": "asignaciones.cancelar",
+      "accion": "accion_cerrar",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
+      "linea": 187,
+      "componente": "Boton",
       "handler": "guardar",
-      "id": "control.pages_asignaciones_panelasignar.guardar.1355d974a9ec",
+      "id": "asignaciones.crear_otra",
       "accion": "accion_guardar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 188,
+      "linea": 191,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_asignaciones_panelasignar.boton.1ea5aaf29d2b",
+      "id": "asignaciones.guardar",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 194,
+      "linea": 197,
       "componente": "form",
       "handler": "alPulsarTecla",
       "id": null,
@@ -4079,101 +4123,101 @@
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 211,
+      "linea": 214,
       "componente": "Selector",
       "handler": "cambiarPersona",
-      "id": "control.pages_asignaciones_panelasignar.cambiarpersona.2e72cec2bda5",
+      "id": "asignaciones.persona",
       "accion": "accion_cambiarpersona",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 228,
+      "linea": 231,
       "componente": "Selector",
       "handler": "setCategoriaId",
-      "id": "control.pages_asignaciones_panelasignar.setcategoriaid.944d5e2b9829",
+      "id": "asignaciones.categoria",
       "accion": "accion_setcategoriaid",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 241,
+      "linea": 244,
       "componente": "input",
       "handler": "setPrioridad",
-      "id": "control.pages_asignaciones_panelasignar.setprioridad.101680719841",
+      "id": "asignaciones.prioridad",
       "accion": "accion_setprioridad",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 251,
+      "linea": 254,
       "componente": "Campo",
       "handler": "setPorcentaje",
-      "id": "control.pages_asignaciones_panelasignar.setporcentaje.f24d37baa2bc",
+      "id": "asignaciones.porcentaje",
       "accion": "accion_setporcentaje",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 264,
+      "linea": 267,
       "componente": "Boton",
       "handler": "setPorcentaje",
-      "id": "control.pages_asignaciones_panelasignar.setporcentaje.6044705abaed",
+      "id": "asignaciones.porcentaje_rapido",
       "accion": "accion_setporcentaje",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 275,
+      "linea": 278,
       "componente": "Boton",
       "handler": "setPorcentaje",
-      "id": "control.pages_asignaciones_panelasignar.setporcentaje.538db18c2586",
+      "id": "asignaciones.porcentaje_resto",
       "accion": "accion_setporcentaje",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 285,
+      "linea": 288,
       "componente": "Boton",
       "handler": "setPorcentaje",
-      "id": "control.pages_asignaciones_panelasignar.setporcentaje.3805b2b77ae0",
+      "id": "asignaciones.porcentaje_igual",
       "accion": "accion_setporcentaje",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 340,
+      "linea": 343,
       "componente": "button",
       "handler": "abrirEditar",
-      "id": "control.pages_asignaciones_panelasignar.abrireditar.c23eba4b7eb7",
+      "id": "asignaciones.editar_existente",
       "accion": "accion_abrireditar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 353,
+      "linea": 356,
       "componente": "button",
       "handler": "setPorcentaje",
-      "id": "control.pages_asignaciones_panelasignar.setporcentaje.f01098f0d58f",
+      "id": "asignaciones.ajustar_porcentaje",
       "accion": "accion_setporcentaje",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4357,10 +4401,10 @@
       "linea": 43,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.74056215e453",
+      "id": "backlog.nombre",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4368,10 +4412,10 @@
       "linea": 51,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.1ceead13e0fb",
+      "id": "backlog.tipo_demanda",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4379,10 +4423,10 @@
       "linea": 58,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.cc6228a16937",
+      "id": "backlog.squad",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4390,10 +4434,10 @@
       "linea": 71,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.7df27c62dd5c",
+      "id": "backlog.arqa",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4401,10 +4445,10 @@
       "linea": 83,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.fcb2d66fe8d4",
+      "id": "backlog.horas",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4412,10 +4456,10 @@
       "linea": 93,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.c0fddd7b7a18",
+      "id": "backlog.fecha_inicio",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4423,10 +4467,10 @@
       "linea": 101,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.02d1652bd620",
+      "id": "backlog.estado",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4434,10 +4478,10 @@
       "linea": 112,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.b9c57c906df9",
+      "id": "backlog.volvio_acta",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4445,10 +4489,10 @@
       "linea": 123,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.setform.8e388b0319e6",
+      "id": "backlog.acta",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4456,10 +4500,10 @@
       "linea": 140,
       "componente": "Boton",
       "handler": "onCerrar",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.oncerrar.a07299ca3de1",
+      "id": "backlog.cancelar",
       "accion": "accion_oncerrar",
       "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4467,10 +4511,10 @@
       "linea": 143,
       "componente": "Boton",
       "handler": "",
-      "id": "control.es_backlog_futuro_modalbacklogfuturo.boton.19ffc09313cb",
+      "id": "backlog.guardar",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4511,10 +4555,10 @@
       "linea": 33,
       "componente": "Boton",
       "handler": "onAnio",
-      "id": "control._capacidades_barrafiltroscapacidades.onanio.40c203040d79",
+      "id": "capacidades.anio_anterior",
       "accion": "accion_onanio",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4522,10 +4566,10 @@
       "linea": 35,
       "componente": "Boton",
       "handler": "onAnio",
-      "id": "control._capacidades_barrafiltroscapacidades.onanio.7284fdb2f250",
+      "id": "capacidades.anio",
       "accion": "accion_onanio",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4533,10 +4577,10 @@
       "linea": 45,
       "componente": "Boton",
       "handler": "onAnio",
-      "id": "control._capacidades_barrafiltroscapacidades.onanio.9728f4bf17c9",
+      "id": "capacidades.anio_siguiente",
       "accion": "accion_onanio",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4544,10 +4588,10 @@
       "linea": 52,
       "componente": "Boton",
       "handler": "onVista",
-      "id": "control._capacidades_barrafiltroscapacidades.onvista.37c142eb0aa6",
+      "id": "capacidades.vista_persona",
       "accion": "accion_onvista",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4555,10 +4599,10 @@
       "linea": 54,
       "componente": "Boton",
       "handler": "onVista",
-      "id": "control._capacidades_barrafiltroscapacidades.onvista.bd46a8f1ae2e",
+      "id": "capacidades.vista_equipo",
       "accion": "accion_onvista",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4566,10 +4610,10 @@
       "linea": 62,
       "componente": "Boton",
       "handler": "onModo",
-      "id": "control._capacidades_barrafiltroscapacidades.onmodo.3a7730c9c49c",
+      "id": "capacidades.modo_horas",
       "accion": "accion_onmodo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4577,10 +4621,10 @@
       "linea": 64,
       "componente": "Boton",
       "handler": "onModo",
-      "id": "control._capacidades_barrafiltroscapacidades.onmodo.d94c700bdcf1",
+      "id": "capacidades.modo_porcentaje",
       "accion": "accion_onmodo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4588,10 +4632,10 @@
       "linea": 69,
       "componente": "Campo",
       "handler": "onFiltros",
-      "id": "control._capacidades_barrafiltroscapacidades.onfiltros.75c5a370ce82",
+      "id": "capacidades.buscar",
       "accion": "accion_onfiltros",
       "tipo": "busqueda",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4599,10 +4643,10 @@
       "linea": 80,
       "componente": "Selector",
       "handler": "onFiltros",
-      "id": "control._capacidades_barrafiltroscapacidades.onfiltros.cb8128cd83f2",
+      "id": "capacidades.rol",
       "accion": "accion_onfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4610,10 +4654,10 @@
       "linea": 92,
       "componente": "Boton",
       "handler": "onFiltros",
-      "id": "control._capacidades_barrafiltroscapacidades.onfiltros.49fcced1ffd5",
+      "id": "capacidades.solo_alertas",
       "accion": "accion_onfiltros",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -4816,40 +4860,40 @@
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 156,
+      "linea": 158,
       "componente": "Boton",
       "handler": "guardar",
-      "id": "control.pages_capacidades_panelcapacidad.guardar.502f34c9afb1",
+      "id": "capacidades.guardar",
       "accion": "accion_guardar",
       "tipo": "boton",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 159,
-      "componente": "Boton",
-      "handler": "onCerrar",
-      "id": "control.pages_capacidades_panelcapacidad.oncerrar.17e9d95b23ff",
-      "accion": "accion_oncerrar",
-      "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
       "linea": 161,
       "componente": "Boton",
-      "handler": "onEliminar",
-      "id": "control.pages_capacidades_panelcapacidad.oneliminar.863f73770c9c",
-      "accion": "accion_oneliminar",
-      "tipo": "boton",
-      "cobertura": "automatico",
+      "handler": "onCerrar",
+      "id": "capacidades.cancelar",
+      "accion": "accion_oncerrar",
+      "tipo": "modal",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 181,
+      "linea": 163,
+      "componente": "Boton",
+      "handler": "onEliminar",
+      "id": "capacidades.eliminar",
+      "accion": "accion_oneliminar",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
+      "linea": 183,
       "componente": "form",
       "handler": "alTeclear",
       "id": null,
@@ -4860,79 +4904,79 @@
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 183,
+      "linea": 185,
       "componente": "Selector",
       "handler": "onNavegar",
-      "id": "control.pages_capacidades_panelcapacidad.onnavegar.0d8905ec91cb",
+      "id": "capacidades.persona",
       "accion": "accion_onnavegar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 194,
+      "linea": 196,
       "componente": "Selector",
       "handler": "irA",
-      "id": "control.pages_capacidades_panelcapacidad.ira.6c5dea4bbce2",
+      "id": "capacidades.mes",
       "accion": "accion_ira",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 237,
+      "linea": 239,
       "componente": "Boton",
       "handler": "conservar",
-      "id": "control.pages_capacidades_panelcapacidad.conservar.b880da2e658b",
+      "id": "capacidades.conservar",
       "accion": "accion_conservar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 247,
+      "linea": 249,
       "componente": "Campo",
       "handler": "setTexto",
-      "id": "control.pages_capacidades_panelcapacidad.settexto.f25eac27edbe",
+      "id": "capacidades.horas",
       "accion": "accion_settexto",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 268,
+      "linea": 270,
       "componente": "Boton",
       "handler": "setTexto",
-      "id": "control.pages_capacidades_panelcapacidad.settexto.18925bc15abe",
+      "id": "capacidades.horas_rapidas",
       "accion": "accion_settexto",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 286,
+      "linea": 288,
       "componente": "Boton",
       "handler": "setAlcance",
-      "id": "control.pages_capacidades_panelcapacidad.setalcance.f3ae24efc0ba",
+      "id": "capacidades.alcance",
       "accion": "accion_setalcance",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 327,
+      "linea": 329,
       "componente": "AreaTexto",
       "handler": "setNotas",
-      "id": "control.pages_capacidades_panelcapacidad.setnotas.9ea85da85886",
+      "id": "capacidades.notas",
       "accion": "accion_setnotas",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -5421,7 +5465,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 56,
+      "linea": 55,
       "componente": "Campo",
       "handler": "setNuevaClave",
       "id": "control.ages_configuracion_seccionparametros.setnuevaclave.b3564422ff80",
@@ -5432,7 +5476,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 62,
+      "linea": 61,
       "componente": "Campo",
       "handler": "setNuevoValor",
       "id": "control.ages_configuracion_seccionparametros.setnuevovalor.26caa10fcd0d",
@@ -5443,7 +5487,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 67,
+      "linea": 66,
       "componente": "Campo",
       "handler": "setGrupo",
       "id": "control.ages_configuracion_seccionparametros.setgrupo.bcc64c7894ae",
@@ -5454,7 +5498,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 72,
+      "linea": 71,
       "componente": "Boton",
       "handler": "",
       "id": "control.ages_configuracion_seccionparametros.boton.f7873e23978b",
@@ -5465,7 +5509,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 96,
+      "linea": 95,
       "componente": "Selector",
       "handler": "setValores",
       "id": "control.ages_configuracion_seccionparametros.setvalores.379874f9e435",
@@ -5476,7 +5520,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 111,
+      "linea": 110,
       "componente": "Campo",
       "handler": "setValores",
       "id": "control.ages_configuracion_seccionparametros.setvalores.bf4e39e61cac",
@@ -5487,7 +5531,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 121,
+      "linea": 120,
       "componente": "button",
       "handler": "guardar",
       "id": "control.ages_configuracion_seccionparametros.guardar.4fa8a0fb4579",
@@ -5498,7 +5542,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 122,
+      "linea": 121,
       "componente": "button",
       "handler": "abrirEdicion",
       "id": "control.ages_configuracion_seccionparametros.abriredicion.f3c57a941da8",
@@ -5509,7 +5553,7 @@
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 123,
+      "linea": 122,
       "componente": "button",
       "handler": "eliminarParametro",
       "id": "control.ages_configuracion_seccionparametros.eliminarparametro.5c0dde9a9b25",
@@ -5820,15 +5864,15 @@
       "linea": 13,
       "componente": "button",
       "handler": "onClick",
-      "id": "control.ges_dashboard_estados_modalgarantias.onclick.bec104498145",
+      "id": "estados.ver_garantias",
       "accion": "accion_onclick",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/dashboard-estados/ModalGarantias.tsx",
-      "linea": 41,
+      "linea": 42,
       "componente": "button",
       "handler": "onCerrar",
       "id": "control.ges_dashboard_estados_modalgarantias.oncerrar.a63cbf9919ce",
@@ -6109,6 +6153,28 @@
       "id": "control.ges_esquema_azure_zonasincronizacion.sincronizar.2b98e466cab1",
       "accion": "accion_sincronizar",
       "tipo": "boton",
+      "cobertura": "automatico",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/facturacion-valores/ModalEntregasMes.tsx",
+      "linea": 31,
+      "componente": "Modal",
+      "handler": "",
+      "id": null,
+      "accion": "activar",
+      "tipo": "boton",
+      "cobertura": "compartido",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/facturacion-valores/ModalEntregasMes.tsx",
+      "linea": 49,
+      "componente": "Link",
+      "handler": "",
+      "id": "control.facturacion_valores_modalentregasmes.link.adaad34e9ad4",
+      "accion": "navegar",
+      "tipo": "enlace",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
@@ -6557,10 +6623,10 @@
       "linea": 88,
       "componente": "Boton",
       "handler": "onEliminar",
-      "id": "control.pages_personas_panelpersona.oneliminar.ea341bfd8bad",
+      "id": "personas.eliminar",
       "accion": "accion_oneliminar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6568,10 +6634,10 @@
       "linea": 93,
       "componente": "Boton",
       "handler": "onCerrar",
-      "id": "control.pages_personas_panelpersona.oncerrar.afbe627e60c4",
+      "id": "personas.cerrar",
       "accion": "accion_oncerrar",
       "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6579,10 +6645,10 @@
       "linea": 95,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_personas_panelpersona.boton.012c23b5bcd3",
+      "id": "personas.guardar",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6590,10 +6656,10 @@
       "linea": 117,
       "componente": "Campo",
       "handler": "setNombre",
-      "id": "control.pages_personas_panelpersona.setnombre.93b4bbbb1ce6",
+      "id": "personas.nombre",
       "accion": "accion_setnombre",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6601,10 +6667,10 @@
       "linea": 125,
       "componente": "Campo",
       "handler": "setEmail",
-      "id": "control.pages_personas_panelpersona.setemail.76e344a2b021",
+      "id": "personas.correo",
       "accion": "accion_setemail",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6612,10 +6678,10 @@
       "linea": 145,
       "componente": "Selector",
       "handler": "setRol",
-      "id": "control.pages_personas_panelpersona.setrol.1eba8a872ad6",
+      "id": "personas.rol",
       "accion": "accion_setrol",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6623,10 +6689,10 @@
       "linea": 157,
       "componente": "Selector",
       "handler": "setTipo",
-      "id": "control.pages_personas_panelpersona.settipo.52ac51135f36",
+      "id": "personas.tipo_contratacion",
       "accion": "accion_settipo",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6634,10 +6700,10 @@
       "linea": 184,
       "componente": "Selector",
       "handler": "setAplicacionManual",
-      "id": "control.pages_personas_panelpersona.setaplicacionmanua.fe9f150ccf61",
+      "id": "personas.aplicacion",
       "accion": "accion_setaplicacionmanual",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6645,10 +6711,10 @@
       "linea": 221,
       "componente": "Campo",
       "handler": "setValorPersona",
-      "id": "control.pages_personas_panelpersona.setvalorpersona.6fd1d96c9691",
+      "id": "personas.valor",
       "accion": "accion_setvalorpersona",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6656,10 +6722,10 @@
       "linea": 231,
       "componente": "Campo",
       "handler": "setValorPerifericos",
-      "id": "control.pages_personas_panelpersona.setvalorperiferico.3a49d91aa1cc",
+      "id": "personas.valor_perifericos",
       "accion": "accion_setvalorperifericos",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6667,10 +6733,10 @@
       "linea": 257,
       "componente": "Interruptor",
       "handler": "setActivo",
-      "id": "control.pages_personas_panelpersona.setactivo.eb9cb4277ace",
+      "id": "personas.activo",
       "accion": "accion_setactivo",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6678,10 +6744,10 @@
       "linea": 267,
       "componente": "Campo",
       "handler": "setFechaEfecto",
-      "id": "control.pages_personas_panelpersona.setfechaefecto.812d789ff970",
+      "id": "personas.fecha_efecto",
       "accion": "accion_setfechaefecto",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -6939,101 +7005,79 @@
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 86,
+      "linea": 88,
       "componente": "Boton",
       "handler": "",
-      "id": "control.pages_planes_accion_panelplan.boton.8b2f2e3eaebe",
+      "id": "planes.guardar",
       "accion": "activar",
       "tipo": "boton",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 95,
-      "componente": "Boton",
-      "handler": "onCerrar",
-      "id": "control.pages_planes_accion_panelplan.oncerrar.c89342d6d39a",
-      "accion": "accion_oncerrar",
-      "tipo": "modal",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
       "linea": 97,
       "componente": "Boton",
+      "handler": "onCerrar",
+      "id": "planes.cancelar",
+      "accion": "accion_oncerrar",
+      "tipo": "modal",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
+      "linea": 99,
+      "componente": "Boton",
       "handler": "onEliminar",
-      "id": "control.pages_planes_accion_panelplan.oneliminar.a35050c80b3d",
+      "id": "planes.eliminar",
       "accion": "accion_oneliminar",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 121,
+      "linea": 123,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.b2de3b960a58",
+      "id": "planes.titulo",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 129,
+      "linea": 131,
       "componente": "AreaTexto",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.ce6ac0481b04",
+      "id": "planes.descripcion",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 138,
+      "linea": 140,
       "componente": "Selector",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.7871bd353613",
+      "id": "planes.responsable",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 155,
+      "linea": 157,
       "componente": "Campo",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.12480849d730",
+      "id": "planes.fecha_limite",
       "accion": "accion_setform",
       "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 162,
-      "componente": "Boton",
-      "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.39d9ab3be313",
-      "accion": "accion_setform",
-      "tipo": "boton",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 163,
-      "componente": "Boton",
-      "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.e57e671eee77",
-      "accion": "accion_setform",
-      "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -7041,10 +7085,10 @@
       "linea": 164,
       "componente": "Boton",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.1aefadd6a00a",
+      "id": "planes.fecha_hoy_7",
       "accion": "accion_setform",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -7052,21 +7096,43 @@
       "linea": 165,
       "componente": "Boton",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.9d4cccd45dd8",
+      "id": "planes.fecha_fin_mes",
       "accion": "accion_setform",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 179,
+      "linea": 166,
       "componente": "Boton",
       "handler": "setForm",
-      "id": "control.pages_planes_accion_panelplan.setform.eb8a882c4d30",
+      "id": "planes.fecha_hoy_30",
       "accion": "accion_setform",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
+      "linea": 167,
+      "componente": "Boton",
+      "handler": "setForm",
+      "id": "planes.fecha_sin",
+      "accion": "accion_setform",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/planes-accion/PanelPlan.tsx",
+      "linea": 181,
+      "componente": "Boton",
+      "handler": "setForm",
+      "id": "planes.estado",
+      "accion": "accion_setform",
+      "tipo": "boton",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -7114,162 +7180,8 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 37,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.8b55f3dadfc7",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 43,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.0d6eb702f228",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 53,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.b845cc91679c",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 62,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.4f230dbf4b78",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 66,
-      "componente": "Selector",
-      "handler": "cambiarEstado",
-      "id": "entrega.estado",
-      "accion": "accion_cambiarestado",
-      "tipo": "filtro",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 73,
-      "componente": "Selector",
-      "handler": "actualizar",
-      "id": "entrega.mes",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 85,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.7895a07480c8",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 94,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.f6f48e233103",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 103,
-      "componente": "Selector",
-      "handler": "actualizar",
-      "id": "entrega.tipificacion",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 113,
-      "componente": "input",
-      "handler": "cambiarGarantia",
-      "id": "entrega.garantia",
-      "accion": "accion_cambiargarantia",
-      "tipo": "filtro",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 119,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.uerimiento_detalle_formularioentrega.actualizar.69b560a5b5d3",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 123,
-      "componente": "Boton",
-      "handler": "",
-      "id": "entrega.guardar",
-      "accion": "activar",
-      "tipo": "boton",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 127,
-      "componente": "Boton",
-      "handler": "onVerHistorial",
-      "id": "entrega.historial",
-      "accion": "accion_onverhistorial",
-      "tipo": "boton",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 132,
-      "componente": "Boton",
-      "handler": "cancelar",
-      "id": "entrega.cancelar",
-      "accion": "accion_cancelar",
-      "tipo": "boton",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 39,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 81,
       "componente": "Modal",
       "handler": "",
       "id": null,
@@ -7279,41 +7191,52 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 48,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 102,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.01e28871706a",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.56a85547d5a4",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 61,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 112,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.da9c3e21c15b",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.d7462d834b6e",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 70,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 120,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.cd590e99a818",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.f31fc3d201d2",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 74,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 128,
+      "componente": "Campo",
+      "handler": "actualizar",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.f7f3b01142ca",
+      "accion": "accion_actualizar",
+      "tipo": "filtro",
+      "cobertura": "automatico",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 135,
       "componente": "Selector",
       "handler": "cambiarEstado",
       "id": "entrega.estado",
@@ -7323,8 +7246,8 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 81,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 145,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "entrega.mes",
@@ -7334,30 +7257,30 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 93,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 162,
       "componente": "AreaTexto",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.9967081601da",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.20d744df9761",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 103,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 170,
       "componente": "AreaTexto",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.3cdb3ad6089e",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.122b0d6a3ac7",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 113,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 184,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "entrega.tipificacion",
@@ -7367,8 +7290,8 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 123,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 195,
       "componente": "input",
       "handler": "cambiarGarantia",
       "id": "entrega.garantia",
@@ -7378,19 +7301,30 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 129,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 205,
+      "componente": "input",
+      "handler": "actualizar",
+      "id": "entrega.no_facturable",
+      "accion": "accion_actualizar",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 215,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.erimiento_detalle_modaleditarentrega.actualizar.7643164ebecb",
+      "id": "control.s_requerimiento_detalle_modalentrega.actualizar.df98b4338911",
       "accion": "accion_actualizar",
       "tipo": "filtro",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 140,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 233,
       "componente": "Boton",
       "handler": "onCerrar",
       "id": "entrega.cancelar",
@@ -7400,12 +7334,12 @@
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 143,
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 236,
       "componente": "Boton",
-      "handler": "",
+      "handler": "alGuardar",
       "id": "entrega.guardar",
-      "accion": "activar",
+      "accion": "accion_alguardar",
       "tipo": "boton",
       "cobertura": "explicito",
       "alcanzable_desde_main": true
@@ -7445,7 +7379,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 43,
+      "linea": 45,
       "componente": "Campo",
       "handler": "",
       "id": null,
@@ -7456,18 +7390,18 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 74,
+      "linea": 76,
       "componente": "Campo",
       "handler": "setValor",
-      "id": "control.miento_detalle_secciondatosgenerales.setvalor.3eaac9758755",
+      "id": "requerimiento.id_azure",
       "accion": "accion_setvalor",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 81,
+      "linea": 83,
       "componente": "Boton",
       "handler": "guardar",
       "id": "requerimiento.guardar_azure",
@@ -7478,7 +7412,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 146,
+      "linea": 148,
       "componente": "Selector",
       "handler": "onCambiarSeleccion",
       "id": "requerimiento.analista",
@@ -7489,7 +7423,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 163,
+      "linea": 165,
       "componente": "Campo",
       "handler": "",
       "id": null,
@@ -7500,7 +7434,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 187,
+      "linea": 189,
       "componente": "Selector",
       "handler": "setValor",
       "id": "requerimiento.analista",
@@ -7511,7 +7445,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 197,
+      "linea": 199,
       "componente": "Boton",
       "handler": "guardar",
       "id": "requerimiento.guardar_analista",
@@ -7522,29 +7456,62 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 266,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.74c4d62e46e2",
-      "accion": "accion_actualizar",
+      "linea": 230,
+      "componente": "Selector",
+      "handler": "elegir",
+      "id": "requerimiento.squad",
+      "accion": "accion_elegir",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 271,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.72a2b9aab60a",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
+      "linea": 251,
+      "componente": "Boton",
+      "handler": "cambiarSquad",
+      "id": "requerimiento.mover_squad",
+      "accion": "accion_cambiarsquad",
+      "tipo": "boton",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 276,
+      "linea": 255,
+      "componente": "Boton",
+      "handler": "elegir",
+      "id": "requerimiento.cancelar_mover_squad",
+      "accion": "accion_elegir",
+      "tipo": "boton",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
+      "linea": 328,
+      "componente": "Campo",
+      "handler": "actualizar",
+      "id": "requerimiento.codigo_sc",
+      "accion": "accion_actualizar",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
+      "linea": 333,
+      "componente": "Campo",
+      "handler": "actualizar",
+      "id": "requerimiento.nombre_acta",
+      "accion": "accion_actualizar",
+      "tipo": "filtro",
+      "cobertura": "explicito",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
+      "linea": 338,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "requerimiento.tipo_costo",
@@ -7555,18 +7522,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 288,
-      "componente": "Selector",
-      "handler": "onCambiarSquad",
-      "id": "requerimiento.squad",
-      "accion": "accion_oncambiarsquad",
-      "tipo": "filtro",
-      "cobertura": "explicito",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 301,
+      "linea": 357,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "requerimiento.lt_hitss",
@@ -7577,7 +7533,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 309,
+      "linea": 372,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "requerimiento.lt_epm",
@@ -7588,7 +7544,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 317,
+      "linea": 387,
       "componente": "Selector",
       "handler": "actualizar",
       "id": "requerimiento.scrum",
@@ -7599,29 +7555,29 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 350,
+      "linea": 420,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.7c60fbd58abb",
+      "id": "requerimiento.horas",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 355,
+      "linea": 425,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.4d1bd8bd7e63",
+      "id": "requerimiento.fecha_solicitud",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 360,
+      "linea": 430,
       "componente": "Campo",
       "handler": "",
       "id": null,
@@ -7632,51 +7588,40 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 367,
+      "linea": 437,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.68bb9cdb4e67",
+      "id": "requerimiento.fecha_real_entrega",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 374,
+      "linea": 444,
       "componente": "Campo",
       "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.b898a01f7d58",
+      "id": "requerimiento.acta_trabajo",
       "accion": "accion_actualizar",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 389,
-      "componente": "AreaTexto",
-      "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.03afea7f4e85",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 395,
-      "componente": "Campo",
-      "handler": "actualizar",
-      "id": "control.miento_detalle_secciondatosgenerales.actualizar.f61255f0fd1f",
-      "accion": "accion_actualizar",
-      "tipo": "filtro",
+      "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
+      "linea": 76,
+      "componente": "Boton",
+      "handler": "onAgregarEntrega",
+      "id": "control.equerimiento_detalle_seccionentregas.onagregarentrega.71208aef7232",
+      "accion": "accion_onagregarentrega",
+      "tipo": "boton",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 148,
+      "linea": 138,
       "componente": "Campo",
       "handler": "onCambiarTipif",
       "id": "control.equerimiento_detalle_seccionentregas.oncambiartipif.01eeb0b19e22",
@@ -7687,7 +7632,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 158,
+      "linea": 149,
       "componente": "Selector",
       "handler": "onCambiarTipif",
       "id": "control.equerimiento_detalle_seccionentregas.oncambiartipif.7a6673ccfded",
@@ -7698,18 +7643,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 182,
-      "componente": "button",
-      "handler": "setExpandido",
-      "id": "control.equerimiento_detalle_seccionentregas.setexpandido.ed21158fce80",
-      "accion": "accion_setexpandido",
-      "tipo": "boton",
-      "cobertura": "automatico",
-      "alcanzable_desde_main": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 191,
+      "linea": 174,
       "componente": "button",
       "handler": "onVerHistorialEntrega",
       "id": "control.equerimiento_detalle_seccionentregas.onverhistorialentr.138dff653c3c",
@@ -7720,7 +7654,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 200,
+      "linea": 184,
       "componente": "button",
       "handler": "onEditarEntrega",
       "id": "control.equerimiento_detalle_seccionentregas.oneditarentrega.eac5f03a2ee3",
@@ -7731,7 +7665,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 207,
+      "linea": 192,
       "componente": "button",
       "handler": "onEliminarEntrega",
       "id": "control.equerimiento_detalle_seccionentregas.oneliminarentrega.69b58c5bb80a",
@@ -7742,7 +7676,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 220,
+      "linea": 205,
       "componente": "button",
       "handler": "onGuardarTipif",
       "id": "control.equerimiento_detalle_seccionentregas.onguardartipif.c928e09fa8e7",
@@ -7753,7 +7687,7 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 228,
+      "linea": 214,
       "componente": "button",
       "handler": "onCancelarTipif",
       "id": "control.equerimiento_detalle_seccionentregas.oncancelartipif.67df675450be",
@@ -7764,11 +7698,33 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionEntregas.tsx",
-      "linea": 237,
+      "linea": 224,
       "componente": "button",
       "handler": "onIniciarEdicionTipif",
       "id": "control.equerimiento_detalle_seccionentregas.oniniciaredicionti.8a4370d4c28e",
       "accion": "accion_oniniciarediciontipif",
+      "tipo": "boton",
+      "cobertura": "automatico",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionSeguimientoEpm.tsx",
+      "linea": 43,
+      "componente": "AreaTexto",
+      "handler": "setTexto",
+      "id": "control.miento_detalle_seccionseguimientoepm.settexto.0cf36ee8eee6",
+      "accion": "accion_settexto",
+      "tipo": "filtro",
+      "cobertura": "automatico",
+      "alcanzable_desde_main": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionSeguimientoEpm.tsx",
+      "linea": 51,
+      "componente": "Boton",
+      "handler": "",
+      "id": "control.miento_detalle_seccionseguimientoepm.boton.cb76e1b6fcad",
+      "accion": "activar",
       "tipo": "boton",
       "cobertura": "automatico",
       "alcanzable_desde_main": true
@@ -8020,10 +7976,10 @@
       "linea": 35,
       "componente": "button",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.52e69dc16e79",
+      "id": "requerimientos.limpiar_filtros",
       "accion": "accion_setfiltros",
       "tipo": "boton",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8031,10 +7987,10 @@
       "linea": 40,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.4614b81e97bf",
+      "id": "requerimientos.codigo_req",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8042,10 +7998,10 @@
       "linea": 50,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.68eea1c6f3ae",
+      "id": "requerimientos.sc",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8053,10 +8009,10 @@
       "linea": 60,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.53f587a4fe49",
+      "id": "requerimientos.squad",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8064,10 +8020,10 @@
       "linea": 71,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.31c9e6b9ab12",
+      "id": "requerimientos.estado",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8075,10 +8031,10 @@
       "linea": 82,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.890fc346dff8",
+      "id": "requerimientos.lider_tecnico",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8086,10 +8042,10 @@
       "linea": 93,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.e583c730c07d",
+      "id": "requerimientos.estado_entrega",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8097,10 +8053,10 @@
       "linea": 104,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.f920b37f158f",
+      "id": "requerimientos.ans_estimacion",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8108,10 +8064,10 @@
       "linea": 116,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.3f7b8f4f71c6",
+      "id": "requerimientos.categoria",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8119,10 +8075,10 @@
       "linea": 127,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.92478a4db387",
+      "id": "requerimientos.tipificacion",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8130,10 +8086,10 @@
       "linea": 138,
       "componente": "Selector",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.68457c93c883",
+      "id": "requerimientos.tipo_costo",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8141,10 +8097,10 @@
       "linea": 152,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.a878d4b56eb0",
+      "id": "requerimientos.solicitud_desde",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8152,10 +8108,10 @@
       "linea": 159,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.68dda56ad8f5",
+      "id": "requerimientos.solicitud_hasta",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8163,10 +8119,10 @@
       "linea": 172,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.73f35a15b32d",
+      "id": "requerimientos.comprometida_desde",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8174,10 +8130,10 @@
       "linea": 179,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.3bb01809872c",
+      "id": "requerimientos.comprometida_hasta",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8185,10 +8141,10 @@
       "linea": 192,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.34b5528964fa",
+      "id": "requerimientos.limite_desde",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8196,10 +8152,10 @@
       "linea": 199,
       "componente": "Campo",
       "handler": "setFiltros",
-      "id": "control.rimientos_panelfiltrosrequerimientos.setfiltros.52e5cab1e662",
+      "id": "requerimientos.limite_hasta",
       "accion": "accion_setfiltros",
       "tipo": "filtro",
-      "cobertura": "automatico",
+      "cobertura": "explicito",
       "alcanzable_desde_main": true
     },
     {
@@ -8917,17 +8873,17 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 208,
+      "linea": 213,
       "handler": "crear",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "aplicacion_crear",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 249,
+      "linea": 254,
       "handler": "guardarEdicion",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "aplicacion_editar",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/Categorias.tsx",
@@ -8952,24 +8908,24 @@
     },
     {
       "archivo": "src/pages/RequerimientoDetalle.tsx",
-      "linea": 194,
+      "linea": 314,
       "handler": "handler_compuesto",
       "id": null,
       "confirmacion_integrada": false
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 141,
+      "linea": 255,
       "handler": "crear",
       "id": "requerimiento_nuevo",
       "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 100,
+      "linea": 103,
       "handler": "crear",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "tarifa",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/admin-endpoints/FormularioDiagnostico.tsx",
@@ -9001,24 +8957,24 @@
     },
     {
       "archivo": "src/pages/asignaciones/PanelAsignar.tsx",
-      "linea": 194,
+      "linea": 197,
       "handler": "alEnviar",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "asignacion",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/backlog-futuro/ModalBacklogFuturo.tsx",
       "linea": 40,
       "handler": "onGuardar",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "backlog_futuro",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/capacidades/PanelCapacidad.tsx",
-      "linea": 181,
+      "linea": 183,
       "handler": "handler_compuesto",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "capacidad",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/configuracion/SeccionCargaExcel.tsx",
@@ -9031,64 +8987,64 @@
       "archivo": "src/pages/configuracion/SeccionCategorias.tsx",
       "linea": 31,
       "handler": "cCrear",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "categoria",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/configuracion/SeccionFestivos.tsx",
       "linea": 26,
       "handler": "crearFestivo",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "festivo",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/configuracion/SeccionParametros.tsx",
-      "linea": 55,
+      "linea": 54,
       "handler": "crear",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "parametro",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/configuracion/SeccionTarifas.tsx",
       "linea": 38,
       "handler": "crearTarifa",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "tarifa",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/personas/PanelPersona.tsx",
       "linea": 104,
       "handler": "alEnviar",
-      "id": null,
-      "confirmacion_integrada": false
+      "id": "persona",
+      "confirmacion_integrada": true
     },
     {
       "archivo": "src/pages/planes-accion/PanelPlan.tsx",
-      "linea": 112,
+      "linea": 114,
       "handler": "handler_compuesto",
+      "id": "plan_accion",
+      "confirmacion_integrada": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/ModalEntrega.tsx",
+      "linea": 86,
+      "handler": "onSubmit",
       "id": null,
       "confirmacion_integrada": false
     },
     {
-      "archivo": "src/pages/requerimiento-detalle/FormularioEntrega.tsx",
-      "linea": 28,
-      "handler": "onSubmit",
-      "id": "entrega",
-      "confirmacion_integrada": true
-    },
-    {
-      "archivo": "src/pages/requerimiento-detalle/ModalEditarEntrega.tsx",
-      "linea": 45,
-      "handler": "onSubmit",
-      "id": "entrega_editar",
-      "confirmacion_integrada": true
-    },
-    {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 253,
+      "linea": 315,
       "handler": "onSubmit",
       "id": "requerimiento_general",
       "confirmacion_integrada": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/SeccionSeguimientoEpm.tsx",
+      "linea": 40,
+      "handler": "enviar",
+      "id": null,
+      "confirmacion_integrada": false
     },
     {
       "archivo": "src/pages/usuarios/FormularioRol.tsx",
@@ -9122,7 +9078,7 @@
     },
     {
       "archivo": "src/context/AplicacionContext.tsx",
-      "linea": 34,
+      "linea": 38,
       "metodo": "GET",
       "plantilla": "/aplicaciones",
       "instrumentada": false
@@ -9143,7 +9099,7 @@
     },
     {
       "archivo": "src/hooks/useTemaEstacional.ts",
-      "linea": 56,
+      "linea": 83,
       "metodo": "GET",
       "plantilla": "/configuracion",
       "instrumentada": false
@@ -9171,28 +9127,28 @@
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 38,
+      "linea": 39,
       "metodo": "GET",
       "plantilla": "/aplicaciones",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 95,
+      "linea": 97,
       "metodo": "POST",
       "plantilla": "/aplicaciones",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 112,
+      "linea": 116,
       "metodo": "PUT",
       "plantilla": "/aplicaciones/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/AdminAplicaciones.tsx",
-      "linea": 125,
+      "linea": 130,
       "metodo": "PATCH",
       "plantilla": "/aplicaciones/:param/estado",
       "instrumentada": true
@@ -9234,21 +9190,21 @@
     },
     {
       "archivo": "src/pages/BacklogFuturo.tsx",
-      "linea": 122,
+      "linea": 126,
       "metodo": "PUT",
       "plantilla": "/backlog-futuro/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/BacklogFuturo.tsx",
-      "linea": 124,
+      "linea": 128,
       "metodo": "POST",
       "plantilla": "/backlog-futuro",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/BacklogFuturo.tsx",
-      "linea": 136,
+      "linea": 147,
       "metodo": "DELETE",
       "plantilla": "/backlog-futuro/:param",
       "instrumentada": true
@@ -9311,14 +9267,14 @@
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 183,
+      "linea": 182,
       "metodo": "GET",
       "plantilla": "/squads",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 187,
+      "linea": 186,
       "metodo": "GET",
       "plantilla": "/squads",
       "instrumentada": false
@@ -9395,7 +9351,7 @@
     },
     {
       "archivo": "src/pages/FacturacionValoresProyecto.tsx",
-      "linea": 38,
+      "linea": 46,
       "metodo": "GET",
       "plantilla": "/soporte/solicitudes-fabrica/resumen",
       "instrumentada": false
@@ -9464,17 +9420,31 @@
       "instrumentada": false
     },
     {
+      "archivo": "src/pages/RequerimientoDetalle.tsx",
+      "linea": 66,
+      "metodo": "GET",
+      "plantilla": "/requerimientos/transiciones",
+      "instrumentada": false
+    },
+    {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 59,
+      "linea": 76,
       "metodo": "GET",
       "plantilla": "/personas",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/RequerimientoNuevo.tsx",
-      "linea": 98,
+      "linea": 184,
       "metodo": "POST",
       "plantilla": "/requerimientos",
+      "instrumentada": true
+    },
+    {
+      "archivo": "src/pages/RequerimientoNuevo.tsx",
+      "linea": 207,
+      "metodo": "POST",
+      "plantilla": "/requerimientos/:param/entregas",
       "instrumentada": true
     },
     {
@@ -9612,28 +9582,28 @@
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 40,
+      "linea": 41,
       "metodo": "PUT",
       "plantilla": "/tarifas/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 66,
+      "linea": 67,
       "metodo": "PUT",
       "plantilla": "/tarifas/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 79,
+      "linea": 81,
       "metodo": "POST",
       "plantilla": "/tarifas",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/Tarifas.tsx",
-      "linea": 92,
+      "linea": 95,
       "metodo": "DELETE",
       "plantilla": "/tarifas/:param",
       "instrumentada": true
@@ -9906,21 +9876,21 @@
     },
     {
       "archivo": "src/pages/configuracion/useCategorias.ts",
-      "linea": 30,
+      "linea": 31,
       "metodo": "PUT",
       "plantilla": "/categorias/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useCategorias.ts",
-      "linea": 41,
+      "linea": 43,
       "metodo": "POST",
       "plantilla": "/categorias",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useCategorias.ts",
-      "linea": 49,
+      "linea": 52,
       "metodo": "DELETE",
       "plantilla": "/categorias/:param",
       "instrumentada": true
@@ -9934,14 +9904,14 @@
     },
     {
       "archivo": "src/pages/configuracion/useFestivos.ts",
-      "linea": 25,
+      "linea": 27,
       "metodo": "POST",
       "plantilla": "/festivos",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useFestivos.ts",
-      "linea": 37,
+      "linea": 40,
       "metodo": "DELETE",
       "plantilla": "/festivos/:param",
       "instrumentada": true
@@ -9962,49 +9932,49 @@
     },
     {
       "archivo": "src/pages/configuracion/useParametros.ts",
-      "linea": 74,
+      "linea": 75,
       "metodo": "PUT",
       "plantilla": "/configuracion/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useParametros.ts",
-      "linea": 96,
+      "linea": 97,
       "metodo": "PUT",
       "plantilla": "/configuracion/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useParametros.ts",
-      "linea": 118,
+      "linea": 120,
       "metodo": "PUT",
       "plantilla": "/configuracion/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useParametros.ts",
-      "linea": 140,
+      "linea": 143,
       "metodo": "DELETE",
       "plantilla": "/configuracion/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useTarifas.ts",
-      "linea": 37,
+      "linea": 38,
       "metodo": "PUT",
       "plantilla": "/tarifas/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useTarifas.ts",
-      "linea": 54,
+      "linea": 56,
       "metodo": "POST",
       "plantilla": "/tarifas",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/configuracion/useTarifas.ts",
-      "linea": 69,
+      "linea": 72,
       "metodo": "DELETE",
       "plantilla": "/tarifas/:param",
       "instrumentada": true
@@ -10123,14 +10093,14 @@
     },
     {
       "archivo": "src/pages/personas/useFormularioPersona.ts",
-      "linea": 129,
+      "linea": 131,
       "metodo": "PUT",
       "plantilla": "/personas/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/personas/useFormularioPersona.ts",
-      "linea": 141,
+      "linea": 144,
       "metodo": "POST",
       "plantilla": "/personas",
       "instrumentada": true
@@ -10165,16 +10135,23 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 60,
+      "linea": 62,
       "metodo": "PATCH",
       "plantilla": "/requerimientos/:param/id-azure-hitss",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/SeccionDatosGenerales.tsx",
-      "linea": 174,
+      "linea": 176,
       "metodo": "PATCH",
       "plantilla": "/requerimientos/:param/analista",
+      "instrumentada": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/useCambiarSquad.ts",
+      "linea": 68,
+      "metodo": "POST",
+      "plantilla": "/requerimientos/:param/cambiar-squad",
       "instrumentada": true
     },
     {
@@ -10193,35 +10170,35 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/usePersonasDelSquad.ts",
-      "linea": 33,
+      "linea": 38,
       "metodo": "GET",
       "plantilla": "/squads",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/requerimiento-detalle/usePersonasDelSquad.ts",
-      "linea": 36,
+      "linea": 41,
       "metodo": "GET",
       "plantilla": "/squads",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/requerimiento-detalle/usePersonasDelSquad.ts",
-      "linea": 75,
+      "linea": 79,
       "metodo": "GET",
       "plantilla": "/personas",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/requerimiento-detalle/usePersonasDelSquad.ts",
-      "linea": 109,
+      "linea": 126,
       "metodo": "GET",
       "plantilla": "/personas/:param",
       "instrumentada": null
     },
     {
       "archivo": "src/pages/requerimiento-detalle/usePersonasDelSquad.ts",
-      "linea": 125,
+      "linea": 144,
       "metodo": "GET",
       "plantilla": "/personas/:param",
       "instrumentada": null
@@ -10235,77 +10212,84 @@
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 148,
+      "linea": 146,
       "metodo": "GET",
       "plantilla": "/requerimientos/:param/liquidacion",
       "instrumentada": null
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 149,
+      "linea": 147,
       "metodo": "GET",
       "plantilla": "/bitacora",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 209,
+      "linea": 207,
       "metodo": "PATCH",
       "plantilla": "/requerimientos/:param/horas-siguiente-anio",
-      "instrumentada": null
+      "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 215,
+      "linea": 217,
       "metodo": "GET",
       "plantilla": "/bitacora",
       "instrumentada": false
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 238,
+      "linea": 248,
+      "metodo": "POST",
+      "plantilla": "/requerimientos/:param/seguimientos-epm",
+      "instrumentada": true
+    },
+    {
+      "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
+      "linea": 283,
       "metodo": "PUT",
       "plantilla": "/requerimientos/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 280,
+      "linea": 333,
       "metodo": "PATCH",
       "plantilla": "/requerimientos/detalle-ans",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 301,
+      "linea": 354,
       "metodo": "POST",
       "plantilla": "/requerimientos/:param/transicion",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 323,
+      "linea": 378,
       "metodo": "POST",
       "plantilla": "/requerimientos/:param/entregas",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 340,
+      "linea": 395,
       "metodo": "DELETE",
       "plantilla": "/requerimientos/:param/entregas/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 350,
+      "linea": 405,
       "metodo": "DELETE",
       "plantilla": "/bitacora/:param",
       "instrumentada": true
     },
     {
       "archivo": "src/pages/requerimiento-detalle/useRequerimientoDetalle.ts",
-      "linea": 380,
+      "linea": 435,
       "metodo": "PATCH",
       "plantilla": "/requerimientos/detalle-ans",
       "instrumentada": true
@@ -10392,7 +10376,7 @@
   "exportaciones": [
     {
       "archivo": "src/pages/EntregasActas.tsx",
-      "linea": 602,
+      "linea": 599,
       "mecanismo": "xlsx_local"
     },
     {
@@ -10650,6 +10634,14 @@
       "seleccionar_squad",
       "filtro"
     ],
+    "requerimiento.mover_squad": [
+      "mover_squad",
+      "boton"
+    ],
+    "requerimiento.cancelar_mover_squad": [
+      "cancelar_mover_squad",
+      "boton"
+    ],
     "requerimiento.lt_hitss": [
       "seleccionar_lt_hitss",
       "filtro"
@@ -10704,6 +10696,10 @@
     ],
     "entrega.garantia": [
       "alternar_garantia",
+      "filtro"
+    ],
+    "entrega.no_facturable": [
+      "alternar_no_facturable",
       "filtro"
     ],
     "menu.navegar": [
@@ -10966,6 +10962,754 @@
       "alternar_detalle",
       "boton"
     ],
+    "horas.anio": [
+      "filtrar_ano",
+      "filtro"
+    ],
+    "horas.mes": [
+      "filtrar_mes",
+      "filtro"
+    ],
+    "horas.limpiar_busqueda": [
+      "limpiar_busqueda",
+      "boton"
+    ],
+    "horas.restaurar": [
+      "restaurar_eliminados",
+      "boton"
+    ],
+    "horas.editar_horas": [
+      "editar_horas",
+      "filtro"
+    ],
+    "requerimientos.limpiar_filtros": [
+      "limpiar_filtros",
+      "boton"
+    ],
+    "tarifas.anio": [
+      "editar_anio",
+      "filtro"
+    ],
+    "tarifas.valor_hora": [
+      "editar_valor_hora",
+      "filtro"
+    ],
+    "tarifas.ramificacion": [
+      "seleccionar_ramificacion",
+      "filtro"
+    ],
+    "tarifas.crear": [
+      "crear",
+      "boton"
+    ],
+    "tarifas.editar": [
+      "editar",
+      "boton"
+    ],
+    "tarifas.eliminar": [
+      "eliminar",
+      "boton"
+    ],
+    "tarifas.modal_anio": [
+      "editar_anio",
+      "filtro"
+    ],
+    "tarifas.modal_valor_hora": [
+      "editar_valor_hora",
+      "filtro"
+    ],
+    "tarifas.modal_ramificacion": [
+      "seleccionar_ramificacion",
+      "filtro"
+    ],
+    "tarifas.modal_cancelar": [
+      "cancelar",
+      "modal"
+    ],
+    "tarifas.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "asignaciones.cancelar": [
+      "cancelar",
+      "modal"
+    ],
+    "asignaciones.crear_otra": [
+      "crear_y_asignar_otra",
+      "boton"
+    ],
+    "asignaciones.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "asignaciones.editar_existente": [
+      "editar_existente",
+      "boton"
+    ],
+    "personas.eliminar": [
+      "eliminar",
+      "boton"
+    ],
+    "personas.cerrar": [
+      "cerrar",
+      "modal"
+    ],
+    "personas.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "planes.cancelar": [
+      "cancelar",
+      "modal"
+    ],
+    "planes.fecha_hoy_7": [
+      "fecha_hoy_mas_7",
+      "boton"
+    ],
+    "planes.fecha_fin_mes": [
+      "fecha_fin_de_mes",
+      "boton"
+    ],
+    "planes.fecha_hoy_30": [
+      "fecha_hoy_mas_30",
+      "boton"
+    ],
+    "planes.fecha_sin": [
+      "quitar_fecha",
+      "boton"
+    ],
+    "aplicaciones.nuevo": [
+      "abrir_creacion",
+      "boton"
+    ],
+    "aplicaciones.crear": [
+      "crear",
+      "boton"
+    ],
+    "aplicaciones.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "garantias.consultar": [
+      "consultar",
+      "boton"
+    ],
+    "garantias.agregar": [
+      "agregar",
+      "boton"
+    ],
+    "garantias.editar": [
+      "editar",
+      "boton"
+    ],
+    "backlog.cancelar": [
+      "cancelar",
+      "modal"
+    ],
+    "backlog.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "requerimiento.historial_estados": [
+      "abrir_historial_estados",
+      "boton"
+    ],
+    "requerimiento.guardar_cambios": [
+      "guardar_cambios",
+      "boton"
+    ],
+    "requerimiento.recargar_conflicto": [
+      "recargar_tras_conflicto",
+      "boton"
+    ],
+    "requerimiento.guardar_siguiente_anio": [
+      "guardar_horas_siguiente_anio",
+      "boton"
+    ],
+    "requerimiento.codigo_sc": [
+      "editar_codigo_sc",
+      "filtro"
+    ],
+    "requerimiento.nombre_acta": [
+      "editar_nombre_acta",
+      "filtro"
+    ],
+    "requerimiento.horas": [
+      "editar_horas",
+      "filtro"
+    ],
+    "requerimiento.fecha_solicitud": [
+      "editar_fecha_solicitud",
+      "filtro"
+    ],
+    "requerimiento.fecha_real_entrega": [
+      "editar_fecha_real_entrega",
+      "filtro"
+    ],
+    "requerimiento.acta_trabajo": [
+      "editar_acta_trabajo",
+      "filtro"
+    ],
+    "requerimiento_nuevo.codigo_sc": [
+      "editar_codigo_sc",
+      "filtro"
+    ],
+    "requerimiento_nuevo.codigo_req": [
+      "editar_codigo_req",
+      "filtro"
+    ],
+    "requerimiento_nuevo.nombre": [
+      "editar_nombre",
+      "filtro"
+    ],
+    "requerimiento_nuevo.horas": [
+      "editar_horas",
+      "filtro"
+    ],
+    "requerimiento_nuevo.fecha_solicitud": [
+      "editar_fecha_solicitud",
+      "filtro"
+    ],
+    "requerimiento_nuevo.agregar_entrega": [
+      "agregar_entrega",
+      "boton"
+    ],
+    "requerimiento_nuevo.editar_entrega": [
+      "editar_entrega",
+      "boton"
+    ],
+    "requerimiento_nuevo.cancelar": [
+      "cancelar",
+      "boton"
+    ],
+    "capacidades.anio_anterior": [
+      "anio_anterior",
+      "boton"
+    ],
+    "capacidades.anio_siguiente": [
+      "anio_siguiente",
+      "boton"
+    ],
+    "capacidades.vista_persona": [
+      "vista_por_persona",
+      "boton"
+    ],
+    "capacidades.vista_equipo": [
+      "vista_por_equipo",
+      "boton"
+    ],
+    "capacidades.modo_horas": [
+      "modo_horas",
+      "boton"
+    ],
+    "capacidades.modo_porcentaje": [
+      "modo_porcentaje",
+      "boton"
+    ],
+    "capacidades.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "capacidades.cancelar": [
+      "cancelar",
+      "modal"
+    ],
+    "capacidades.conservar": [
+      "conservar_existente",
+      "boton"
+    ],
+    "ans_descontados.agregar_fila": [
+      "agregar_fila",
+      "boton"
+    ],
+    "facturacion_general.agregar_fila": [
+      "agregar_fila",
+      "boton"
+    ],
+    "horas.buscar": [
+      "buscar",
+      "busqueda"
+    ],
+    "horas.aplicar_lt_a_todos": [
+      "aplicar_lt_a_todos",
+      "filtro"
+    ],
+    "horas.guardar_todos": [
+      "guardar_todos",
+      "boton"
+    ],
+    "horas.cambiar_lt": [
+      "cambiar_lt",
+      "filtro"
+    ],
+    "horas.aplicar_lt_abajo": [
+      "aplicar_lt_abajo",
+      "boton"
+    ],
+    "horas.observaciones": [
+      "editar_observaciones",
+      "filtro"
+    ],
+    "horas.guardar_fila": [
+      "guardar_fila",
+      "boton"
+    ],
+    "horas.quitar_fila": [
+      "quitar_fila",
+      "boton"
+    ],
+    "requerimientos.codigo_req": [
+      "filtrar_codigo_req",
+      "filtro"
+    ],
+    "requerimientos.sc": [
+      "filtrar_sc",
+      "filtro"
+    ],
+    "requerimientos.squad": [
+      "filtrar_squad",
+      "filtro"
+    ],
+    "requerimientos.estado": [
+      "filtrar_estado",
+      "filtro"
+    ],
+    "requerimientos.lider_tecnico": [
+      "filtrar_lider_tecnico",
+      "filtro"
+    ],
+    "requerimientos.estado_entrega": [
+      "filtrar_estado_entrega",
+      "filtro"
+    ],
+    "requerimientos.ans_estimacion": [
+      "filtrar_ans_estimacion",
+      "filtro"
+    ],
+    "requerimientos.categoria": [
+      "filtrar_categoria",
+      "filtro"
+    ],
+    "requerimientos.tipificacion": [
+      "filtrar_tipificacion",
+      "filtro"
+    ],
+    "requerimientos.tipo_costo": [
+      "filtrar_tipo_costo",
+      "filtro"
+    ],
+    "requerimientos.solicitud_desde": [
+      "filtrar_solicitud_desde",
+      "filtro"
+    ],
+    "requerimientos.solicitud_hasta": [
+      "filtrar_solicitud_hasta",
+      "filtro"
+    ],
+    "requerimientos.comprometida_desde": [
+      "filtrar_comprometida_desde",
+      "filtro"
+    ],
+    "requerimientos.comprometida_hasta": [
+      "filtrar_comprometida_hasta",
+      "filtro"
+    ],
+    "requerimientos.limite_desde": [
+      "filtrar_limite_desde",
+      "filtro"
+    ],
+    "requerimientos.limite_hasta": [
+      "filtrar_limite_hasta",
+      "filtro"
+    ],
+    "solicitudes.archivo": [
+      "seleccionar_archivo",
+      "filtro"
+    ],
+    "solicitudes.actualizar": [
+      "actualizar_excel",
+      "boton"
+    ],
+    "solicitudes.errores_detalle": [
+      "alternar_errores",
+      "boton"
+    ],
+    "solicitudes.descargar_errores": [
+      "descargar_errores",
+      "boton"
+    ],
+    "solicitudes.work_order": [
+      "filtrar_work_order",
+      "filtro"
+    ],
+    "solicitudes.limpiar_filtro": [
+      "limpiar_filtro",
+      "boton"
+    ],
+    "solicitudes.pagina_primera": [
+      "primera",
+      "paginacion"
+    ],
+    "solicitudes.pagina_anterior": [
+      "anterior",
+      "paginacion"
+    ],
+    "solicitudes.pagina_siguiente": [
+      "siguiente",
+      "paginacion"
+    ],
+    "solicitudes.pagina_ultima": [
+      "ultima",
+      "paginacion"
+    ],
+    "solicitudes.cancelar_sincronizacion": [
+      "cancelar_sincronizacion",
+      "modal"
+    ],
+    "solicitudes.confirmar_sincronizacion": [
+      "confirmar_sincronizacion",
+      "boton"
+    ],
+    "solicitudes.cerrar_descripcion": [
+      "cerrar_descripcion",
+      "modal"
+    ],
+    "solicitudes.cerrar_tarea": [
+      "cerrar_tarea",
+      "modal"
+    ],
+    "tarifas.celda": [
+      "editar_celda",
+      "filtro"
+    ],
+    "asignaciones.persona": [
+      "seleccionar_persona",
+      "filtro"
+    ],
+    "asignaciones.categoria": [
+      "seleccionar_categoria",
+      "filtro"
+    ],
+    "asignaciones.prioridad": [
+      "alternar_prioridad",
+      "filtro"
+    ],
+    "asignaciones.porcentaje": [
+      "editar_porcentaje",
+      "filtro"
+    ],
+    "asignaciones.porcentaje_rapido": [
+      "seleccionar_porcentaje_rapido",
+      "boton"
+    ],
+    "asignaciones.porcentaje_resto": [
+      "usar_porcentaje_resto",
+      "boton"
+    ],
+    "asignaciones.porcentaje_igual": [
+      "repartir_porcentaje_igual",
+      "boton"
+    ],
+    "asignaciones.ajustar_porcentaje": [
+      "ajustar_porcentaje",
+      "boton"
+    ],
+    "personas.nombre": [
+      "editar_nombre",
+      "filtro"
+    ],
+    "personas.correo": [
+      "editar_correo",
+      "filtro"
+    ],
+    "personas.rol": [
+      "seleccionar_rol",
+      "filtro"
+    ],
+    "personas.tipo_contratacion": [
+      "seleccionar_tipo_contratacion",
+      "filtro"
+    ],
+    "personas.aplicacion": [
+      "seleccionar_aplicacion",
+      "filtro"
+    ],
+    "personas.valor": [
+      "editar_valor",
+      "filtro"
+    ],
+    "personas.valor_perifericos": [
+      "editar_valor_perifericos",
+      "filtro"
+    ],
+    "personas.activo": [
+      "alternar_activo",
+      "boton"
+    ],
+    "personas.fecha_efecto": [
+      "editar_fecha_efecto",
+      "filtro"
+    ],
+    "planes.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "planes.eliminar": [
+      "eliminar",
+      "boton"
+    ],
+    "planes.titulo": [
+      "editar_titulo",
+      "filtro"
+    ],
+    "planes.descripcion": [
+      "editar_descripcion",
+      "filtro"
+    ],
+    "planes.responsable": [
+      "seleccionar_responsable",
+      "filtro"
+    ],
+    "planes.fecha_limite": [
+      "editar_fecha_limite",
+      "filtro"
+    ],
+    "planes.estado": [
+      "seleccionar_estado",
+      "boton"
+    ],
+    "aplicaciones.buscar": [
+      "buscar",
+      "busqueda"
+    ],
+    "aplicaciones.editar": [
+      "editar",
+      "boton"
+    ],
+    "aplicaciones.estado": [
+      "alternar_estado",
+      "boton"
+    ],
+    "aplicaciones.codigo": [
+      "editar_codigo",
+      "filtro"
+    ],
+    "aplicaciones.nombre": [
+      "editar_nombre",
+      "filtro"
+    ],
+    "aplicaciones.iteraciones": [
+      "editar_iteraciones",
+      "filtro"
+    ],
+    "aplicaciones.editar_nombre": [
+      "editar_nombre",
+      "filtro"
+    ],
+    "aplicaciones.editar_iteraciones": [
+      "editar_iteraciones",
+      "filtro"
+    ],
+    "garantias.buscar": [
+      "buscar",
+      "busqueda"
+    ],
+    "garantias.detalle": [
+      "abrir_detalle",
+      "boton"
+    ],
+    "garantias.observaciones": [
+      "editar_observaciones",
+      "filtro"
+    ],
+    "garantias.resolucion": [
+      "editar_resolucion",
+      "filtro"
+    ],
+    "garantias.guardar": [
+      "guardar",
+      "boton"
+    ],
+    "garantias.cancelar": [
+      "cancelar",
+      "boton"
+    ],
+    "garantias.eliminar": [
+      "eliminar",
+      "boton"
+    ],
+    "backlog.nombre": [
+      "editar_nombre",
+      "filtro"
+    ],
+    "backlog.tipo_demanda": [
+      "editar_tipo_demanda",
+      "filtro"
+    ],
+    "backlog.squad": [
+      "seleccionar_squad",
+      "filtro"
+    ],
+    "backlog.arqa": [
+      "seleccionar_arqa",
+      "filtro"
+    ],
+    "backlog.horas": [
+      "editar_horas",
+      "filtro"
+    ],
+    "backlog.fecha_inicio": [
+      "editar_fecha_inicio",
+      "filtro"
+    ],
+    "backlog.estado": [
+      "seleccionar_estado",
+      "filtro"
+    ],
+    "backlog.volvio_acta": [
+      "seleccionar_volvio_acta",
+      "filtro"
+    ],
+    "backlog.acta": [
+      "seleccionar_acta",
+      "filtro"
+    ],
+    "requerimiento.estado_transicion": [
+      "cambiar_estado",
+      "filtro"
+    ],
+    "requerimiento.horas_siguiente_anio": [
+      "editar_horas_siguiente_anio",
+      "filtro"
+    ],
+    "requerimiento.comprometida_siguiente_anio": [
+      "editar_fecha_comprometida_siguiente_anio",
+      "filtro"
+    ],
+    "requerimiento.real_siguiente_anio": [
+      "editar_fecha_real_siguiente_anio",
+      "filtro"
+    ],
+    "requerimiento.bitacora": [
+      "abrir_bitacora",
+      "boton"
+    ],
+    "requerimiento.id_azure": [
+      "editar_id_azure",
+      "filtro"
+    ],
+    "requerimiento_nuevo.quitar_entrega": [
+      "quitar_entrega",
+      "boton"
+    ],
+    "capacidades.anio": [
+      "seleccionar_anio",
+      "boton"
+    ],
+    "capacidades.buscar": [
+      "buscar",
+      "busqueda"
+    ],
+    "capacidades.rol": [
+      "filtrar_rol",
+      "filtro"
+    ],
+    "capacidades.solo_alertas": [
+      "alternar_solo_alertas",
+      "boton"
+    ],
+    "capacidades.eliminar": [
+      "eliminar",
+      "boton"
+    ],
+    "capacidades.persona": [
+      "seleccionar_persona",
+      "filtro"
+    ],
+    "capacidades.mes": [
+      "seleccionar_mes",
+      "filtro"
+    ],
+    "capacidades.horas": [
+      "editar_horas",
+      "filtro"
+    ],
+    "capacidades.horas_rapidas": [
+      "seleccionar_horas_rapidas",
+      "boton"
+    ],
+    "capacidades.alcance": [
+      "seleccionar_alcance",
+      "boton"
+    ],
+    "capacidades.notas": [
+      "editar_notas",
+      "filtro"
+    ],
+    "ans_descontados.guardar": [
+      "guardar_cambios",
+      "boton"
+    ],
+    "ans_descontados.periodo": [
+      "editar_periodo",
+      "filtro"
+    ],
+    "ans_descontados.valor_descuento": [
+      "editar_valor_descuento",
+      "filtro"
+    ],
+    "ans_descontados.fabrica": [
+      "editar_fabrica",
+      "filtro"
+    ],
+    "ans_descontados.soporte": [
+      "editar_soporte",
+      "filtro"
+    ],
+    "ans_descontados.fecha_descuento": [
+      "editar_fecha_descuento",
+      "filtro"
+    ],
+    "ans_descontados.observacion": [
+      "editar_observacion",
+      "filtro"
+    ],
+    "ans_descontados.quitar_fila": [
+      "quitar_fila",
+      "boton"
+    ],
+    "facturacion_general.guardar": [
+      "guardar_cambios",
+      "boton"
+    ],
+    "facturacion_general.periodo": [
+      "editar_periodo",
+      "filtro"
+    ],
+    "facturacion_general.horas_comprometidas": [
+      "editar_horas_comprometidas",
+      "filtro"
+    ],
+    "facturacion_general.horas_facturadas": [
+      "editar_horas_facturadas",
+      "filtro"
+    ],
+    "facturacion_general.deuda": [
+      "editar_deuda",
+      "filtro"
+    ],
+    "facturacion_general.observacion": [
+      "editar_observacion",
+      "filtro"
+    ],
+    "facturacion_general.quitar_fila": [
+      "quitar_fila",
+      "boton"
+    ],
+    "estados.ver_garantias": [
+      "ver_garantias",
+      "boton"
+    ],
     "control.components_layout.setmenuabierto.5e182c09facd": [
       "accion_setmenuabierto",
       "boton"
@@ -10978,45 +11722,9 @@
       "accion_oncambiar",
       "filtro"
     ],
-    "control.pages_adminaplicaciones.setbusqueda.7f9c2fbe4da9": [
-      "accion_setbusqueda",
-      "busqueda"
-    ],
-    "control.pages_adminaplicaciones.abrirmodal.fb01d09696f1": [
-      "accion_abrirmodal",
-      "modal"
-    ],
-    "control.pages_adminaplicaciones.abriredicion.62eb0fe60875": [
-      "accion_abriredicion",
-      "boton"
-    ],
-    "control.pages_adminaplicaciones.alternarestado.8168de8521ea": [
-      "accion_alternarestado",
-      "boton"
-    ],
-    "control.pages_adminaplicaciones.setcodigo.76628f744970": [
-      "accion_setcodigo",
-      "filtro"
-    ],
-    "control.pages_adminaplicaciones.setnombre.fdff8b189d17": [
-      "accion_setnombre",
-      "filtro"
-    ],
-    "control.pages_adminaplicaciones.setiteraciones.2b374f597fab": [
-      "accion_setiteraciones",
-      "filtro"
-    ],
-    "control.pages_adminaplicaciones.boton.1b0149ea5460": [
-      "activar",
-      "boton"
-    ],
-    "control.pages_adminaplicaciones.setnombreedicion.4ae9ffbeff28": [
-      "accion_setnombreedicion",
-      "filtro"
-    ],
-    "control.pages_adminaplicaciones.setiteracionesedic.d74473ef8142": [
-      "accion_setiteracionesedicion",
-      "filtro"
+    "control.components_ui_pestanas.oncambiar.5cb3b345be2f": [
+      "accion_oncambiar",
+      "tab"
     ],
     "control.pages_asignaciones.limpiar.d435d84ae351": [
       "accion_limpiar",
@@ -11098,106 +11806,6 @@
       "accion_recargar",
       "boton"
     ],
-    "control.pages_controlhorasfacturable.setanio.4a50695c8937": [
-      "accion_setanio",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.setmes.1f044973be51": [
-      "accion_setmes",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.setbusqueda.f8a1fc7d44b9": [
-      "accion_setbusqueda",
-      "busqueda"
-    ],
-    "control.pages_controlhorasfacturable.setbusqueda.41a5733e345c": [
-      "accion_setbusqueda",
-      "boton"
-    ],
-    "control.pages_controlhorasfacturable.aplicaratodos.eee34266629d": [
-      "accion_aplicaratodos",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.restaurartodo.68dc921008e4": [
-      "accion_restaurartodo",
-      "boton"
-    ],
-    "control.pages_controlhorasfacturable.guardartodos.de1975bc43c0": [
-      "accion_guardartodos",
-      "boton"
-    ],
-    "control.pages_controlhorasfacturable.cambiarlt.e0b506533253": [
-      "accion_cambiarlt",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.jalarabajo.48890954b42e": [
-      "accion_jalarabajo",
-      "boton"
-    ],
-    "control.pages_controlhorasfacturable.sethorassoporte.d001ebb0d667": [
-      "accion_sethorassoporte",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasdesarrollo.f31613264dcd": [
-      "accion_sethorasdesarrollo",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorassopcerrado.c621fad1fa7f": [
-      "accion_sethorassopcerrado",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasdescerrado.f149cfb70f9d": [
-      "accion_sethorasdescerrado",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasvac.5044aa180a16": [
-      "accion_sethorasvac",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasinc.75889fafef93": [
-      "accion_sethorasinc",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethoraslic.54223a83c922": [
-      "accion_sethoraslic",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasperm.97f5822755db": [
-      "accion_sethorasperm",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.setotrasnov.2f2271808369": [
-      "accion_setotrasnov",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethoraserr.e295c2d5cd4f": [
-      "accion_sethoraserr",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasgar.371fc6599f2c": [
-      "accion_sethorasgar",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.sethorasrep.e2bcadb8e983": [
-      "accion_sethorasrep",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.setotrasnovcal.37606a8ecf29": [
-      "accion_setotrasnovcal",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.setobservaciones.50b5949b135b": [
-      "accion_setobservaciones",
-      "filtro"
-    ],
-    "control.pages_controlhorasfacturable.guardaruno.567e4230dd7e": [
-      "accion_guardaruno",
-      "boton"
-    ],
-    "control.pages_controlhorasfacturable.eliminarfila.2f73e3175bd1": [
-      "accion_eliminarfila",
-      "boton"
-    ],
     "control.pages_dashboardanalistas.link.866fde0aabbf": [
       "navegar",
       "enlace"
@@ -11270,72 +11878,8 @@
       "accion_eliminar",
       "boton"
     ],
-    "control.pages_facturacionansdescontados.agregarfila.c3951bb9d00a": [
-      "accion_agregarfila",
-      "boton"
-    ],
-    "control.pages_facturacionansdescontados.guardarcambios.0a6a7577ed4e": [
-      "accion_guardarcambios",
-      "boton"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.3e6b414f4754": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.5cbce659ff9e": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.cad46569868f": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.83d4e5ef241f": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.1746de260dbd": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.actualizar.b4f818facb35": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturacionansdescontados.eliminarfila.4bf50ac4ca1e": [
-      "accion_eliminarfila",
-      "boton"
-    ],
-    "control.pages_facturaciongeneral.agregarfila.4fc5b4eed7df": [
-      "accion_agregarfila",
-      "boton"
-    ],
-    "control.pages_facturaciongeneral.guardarcambios.ed2ca98db866": [
-      "accion_guardarcambios",
-      "boton"
-    ],
-    "control.pages_facturaciongeneral.actualizar.871a1dffffd7": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturaciongeneral.actualizar.e9dc101e8745": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturaciongeneral.actualizar.afa6a9864333": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturaciongeneral.actualizar.78daa74b6d2f": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturaciongeneral.actualizar.21f2f2ed9a95": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_facturaciongeneral.eliminarfila.6c0ff155cdd1": [
-      "accion_eliminarfila",
+    "control.pages_facturacionvaloresproyecto.setfiladetalle.0e49f737a6ab": [
+      "accion_setfiladetalle",
       "boton"
     ],
     "control.pages_importacion.exportarplantilla.1d14144431b9": [
@@ -11409,66 +11953,6 @@
     "control.pages_predictivos.link.cd71dbd3db1e": [
       "navegar",
       "enlace"
-    ],
-    "control.pages_requerimientodetalle.link.b135594f52ff": [
-      "navegar",
-      "enlace"
-    ],
-    "control.pages_requerimientodetalle.transicion.c2000e7e6ba4": [
-      "accion_transicion",
-      "filtro"
-    ],
-    "control.pages_requerimientodetalle.verhistorialrequer.15a72298e3b3": [
-      "accion_verhistorialrequerimiento",
-      "boton"
-    ],
-    "control.pages_requerimientodetalle.boton.d502876ead71": [
-      "activar",
-      "boton"
-    ],
-    "control.pages_requerimientodetalle.actualizar.0e8881f3157b": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_requerimientodetalle.actualizar.3fa7b1a4af82": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_requerimientodetalle.actualizar.36a941c89893": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.pages_requerimientodetalle.setbitacoraabierta.9360a34ed6ff": [
-      "accion_setbitacoraabierta",
-      "boton"
-    ],
-    "control.pages_requerimientonuevo.setcodigosc.cbd90c3ac0c6": [
-      "accion_setcodigosc",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.setcodigoreq.c8f92f5e4d21": [
-      "accion_setcodigoreq",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.setnombre.959c7e9b6a3c": [
-      "accion_setnombre",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.sethoras.29e7a8e50855": [
-      "accion_sethoras",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.setfechasolicitud.04dc1680742e": [
-      "accion_setfechasolicitud",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.setseguimiento.3f3a0fc4790a": [
-      "accion_setseguimiento",
-      "filtro"
-    ],
-    "control.pages_requerimientonuevo.setseguimientoepm.76577e961742": [
-      "accion_setseguimientoepm",
-      "filtro"
     ],
     "control.pages_requerimientos.handlefileselected.af3c0600fb3e": [
       "accion_handlefileselected",
@@ -11544,106 +12028,6 @@
     ],
     "control.pages_soportedetalleans.setvisibles.b566a56e6436": [
       "accion_setvisibles",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.setbusqueda.9b61a84b6b94": [
-      "accion_setbusqueda",
-      "busqueda"
-    ],
-    "control.pages_soportegarantiaswo.buscarwo.11755f18912b": [
-      "accion_buscarwo",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.verdetallewo.fa8ac1af7859": [
-      "accion_verdetallewo",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.agregarwo.f1ccf68ab4c1": [
-      "accion_agregarwo",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.verdetallewo.9c8c6b6b9146": [
-      "accion_verdetallewo",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.seteditandoobs.e7a3397f60e9": [
-      "accion_seteditandoobs",
-      "filtro"
-    ],
-    "control.pages_soportegarantiaswo.seteditandoobs.749bfe63e213": [
-      "accion_seteditandoobs",
-      "filtro"
-    ],
-    "control.pages_soportegarantiaswo.guardarobservacion.913c826fceb5": [
-      "accion_guardarobservaciones",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.seteditandoobs.b848127b5bde": [
-      "accion_seteditandoobs",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.iniciaredicion.ed25d6923fae": [
-      "accion_iniciaredicion",
-      "boton"
-    ],
-    "control.pages_soportegarantiaswo.eliminar.a86c9a3dcd3c": [
-      "accion_eliminar",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.onarchivoseleccion.7953784fe971": [
-      "accion_onarchivoseleccionado",
-      "filtro"
-    ],
-    "control.pages_soportesolicitudesfabrica.abrirselectorarchi.77cd497d3085": [
-      "accion_abrirselectorarchivo",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.setmostrarerroresu.3578ccbaf1b4": [
-      "accion_setmostrarerroresultimasync",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.descargarerrorescs.4010e75e4dd6": [
-      "accion_descargarerrorescsv",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.onfiltrochange.fd77d8107245": [
-      "accion_onfiltrochange",
-      "filtro"
-    ],
-    "control.pages_soportesolicitudesfabrica.setfiltroworkorder.b90d0d756477": [
-      "accion_setfiltroworkorderid",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.irpagina.692389c0674b": [
-      "accion_irpagina",
-      "paginacion"
-    ],
-    "control.pages_soportesolicitudesfabrica.irpagina.a686600fffc9": [
-      "accion_irpagina",
-      "paginacion"
-    ],
-    "control.pages_soportesolicitudesfabrica.irpagina.c123ea654ce8": [
-      "accion_irpagina",
-      "paginacion"
-    ],
-    "control.pages_soportesolicitudesfabrica.irpagina.d28542d70cc3": [
-      "accion_irpagina",
-      "paginacion"
-    ],
-    "control.pages_soportesolicitudesfabrica.setmodalabierto.c645f69864bd": [
-      "accion_setmodalabierto",
-      "modal"
-    ],
-    "control.pages_soportesolicitudesfabrica.confirmarsincroniz.9f9de12c1f06": [
-      "accion_confirmarsincronizacion",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.setdescripcionsele.a3081ec0d865": [
-      "accion_setdescripcionseleccionada",
-      "boton"
-    ],
-    "control.pages_soportesolicitudesfabrica.settaskseleccionad.c38615d1f118": [
-      "accion_settaskseleccionada",
       "boton"
     ],
     "control.dmin_endpoints_formulariodiagnostico.setidentificador.dbec829945c5": [
@@ -11874,54 +12258,6 @@
       "accion_aplicar",
       "boton"
     ],
-    "control.pages_asignaciones_panelasignar.cerrar.94376258a989": [
-      "accion_cerrar",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.guardar.1355d974a9ec": [
-      "accion_guardar",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.boton.1ea5aaf29d2b": [
-      "activar",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.cambiarpersona.2e72cec2bda5": [
-      "accion_cambiarpersona",
-      "filtro"
-    ],
-    "control.pages_asignaciones_panelasignar.setcategoriaid.944d5e2b9829": [
-      "accion_setcategoriaid",
-      "filtro"
-    ],
-    "control.pages_asignaciones_panelasignar.setprioridad.101680719841": [
-      "accion_setprioridad",
-      "filtro"
-    ],
-    "control.pages_asignaciones_panelasignar.setporcentaje.f24d37baa2bc": [
-      "accion_setporcentaje",
-      "filtro"
-    ],
-    "control.pages_asignaciones_panelasignar.setporcentaje.6044705abaed": [
-      "accion_setporcentaje",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.setporcentaje.538db18c2586": [
-      "accion_setporcentaje",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.setporcentaje.3805b2b77ae0": [
-      "accion_setporcentaje",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.abrireditar.c23eba4b7eb7": [
-      "accion_abrireditar",
-      "boton"
-    ],
-    "control.pages_asignaciones_panelasignar.setporcentaje.f01098f0d58f": [
-      "accion_setporcentaje",
-      "boton"
-    ],
     "control.pages_asignaciones_panellateral.oncerrar.0962136c5fb3": [
       "accion_oncerrar",
       "modal"
@@ -11982,50 +12318,6 @@
       "accion_onrepartir",
       "boton"
     ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.74056215e453": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.1ceead13e0fb": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.cc6228a16937": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.7df27c62dd5c": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.fcb2d66fe8d4": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.c0fddd7b7a18": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.02d1652bd620": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.b9c57c906df9": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.setform.8e388b0319e6": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.oncerrar.a07299ca3de1": [
-      "accion_oncerrar",
-      "modal"
-    ],
-    "control.es_backlog_futuro_modalbacklogfuturo.boton.19ffc09313cb": [
-      "activar",
-      "boton"
-    ],
     "control.pages_backlog_futuro_tablerokanban.onagregarenestado.b8d3357daded": [
       "accion_onagregarenestado",
       "boton"
@@ -12036,46 +12328,6 @@
     ],
     "control.pages_backlog_futuro_tablerokanban.oneliminar.a8092a072d93": [
       "accion_oneliminar",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onanio.40c203040d79": [
-      "accion_onanio",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onanio.7284fdb2f250": [
-      "accion_onanio",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onanio.9728f4bf17c9": [
-      "accion_onanio",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onvista.37c142eb0aa6": [
-      "accion_onvista",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onvista.bd46a8f1ae2e": [
-      "accion_onvista",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onmodo.3a7730c9c49c": [
-      "accion_onmodo",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onmodo.d94c700bdcf1": [
-      "accion_onmodo",
-      "boton"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onfiltros.75c5a370ce82": [
-      "accion_onfiltros",
-      "busqueda"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onfiltros.cb8128cd83f2": [
-      "accion_onfiltros",
-      "filtro"
-    ],
-    "control._capacidades_barrafiltroscapacidades.onfiltros.49fcced1ffd5": [
-      "accion_onfiltros",
       "boton"
     ],
     "control.pages_capacidades_celdacapacidad.settexto.abab7f63a5dc": [
@@ -12141,46 +12393,6 @@
     "control.pages_capacidades_modalrellenaranio.rellenar.3d540ec91966": [
       "accion_rellenar",
       "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.guardar.502f34c9afb1": [
-      "accion_guardar",
-      "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.oncerrar.17e9d95b23ff": [
-      "accion_oncerrar",
-      "modal"
-    ],
-    "control.pages_capacidades_panelcapacidad.oneliminar.863f73770c9c": [
-      "accion_oneliminar",
-      "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.onnavegar.0d8905ec91cb": [
-      "accion_onnavegar",
-      "filtro"
-    ],
-    "control.pages_capacidades_panelcapacidad.ira.6c5dea4bbce2": [
-      "accion_ira",
-      "filtro"
-    ],
-    "control.pages_capacidades_panelcapacidad.conservar.b880da2e658b": [
-      "accion_conservar",
-      "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.settexto.f25eac27edbe": [
-      "accion_settexto",
-      "filtro"
-    ],
-    "control.pages_capacidades_panelcapacidad.settexto.18925bc15abe": [
-      "accion_settexto",
-      "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.setalcance.f3ae24efc0ba": [
-      "accion_setalcance",
-      "boton"
-    ],
-    "control.pages_capacidades_panelcapacidad.setnotas.9ea85da85886": [
-      "accion_setnotas",
-      "filtro"
     ],
     "control.pages_capacidades_tarjetasmovil.onabrirmes.c6a01aab5964": [
       "accion_onabrirmes",
@@ -12478,10 +12690,6 @@
       "accion_onveraplicaciones",
       "boton"
     ],
-    "control.ges_dashboard_estados_modalgarantias.onclick.bec104498145": [
-      "accion_onclick",
-      "boton"
-    ],
     "control.ges_dashboard_estados_modalgarantias.oncerrar.a63cbf9919ce": [
       "accion_oncerrar",
       "modal"
@@ -12581,6 +12789,10 @@
     "control.ges_esquema_azure_zonasincronizacion.sincronizar.2b98e466cab1": [
       "accion_sincronizar",
       "boton"
+    ],
+    "control.facturacion_valores_modalentregasmes.link.adaad34e9ad4": [
+      "navegar",
+      "enlace"
     ],
     "control.pages_personas_barrafiltrospersonas.onelegir.f9c084c9c658": [
       "accion_onelegir",
@@ -12706,54 +12918,6 @@
       "accion_eliminar",
       "boton"
     ],
-    "control.pages_personas_panelpersona.oneliminar.ea341bfd8bad": [
-      "accion_oneliminar",
-      "boton"
-    ],
-    "control.pages_personas_panelpersona.oncerrar.afbe627e60c4": [
-      "accion_oncerrar",
-      "modal"
-    ],
-    "control.pages_personas_panelpersona.boton.012c23b5bcd3": [
-      "activar",
-      "boton"
-    ],
-    "control.pages_personas_panelpersona.setnombre.93b4bbbb1ce6": [
-      "accion_setnombre",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setemail.76e344a2b021": [
-      "accion_setemail",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setrol.1eba8a872ad6": [
-      "accion_setrol",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.settipo.52ac51135f36": [
-      "accion_settipo",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setaplicacionmanua.fe9f150ccf61": [
-      "accion_setaplicacionmanual",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setvalorpersona.6fd1d96c9691": [
-      "accion_setvalorpersona",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setvalorperiferico.3a49d91aa1cc": [
-      "accion_setvalorperifericos",
-      "filtro"
-    ],
-    "control.pages_personas_panelpersona.setactivo.eb9cb4277ace": [
-      "accion_setactivo",
-      "boton"
-    ],
-    "control.pages_personas_panelpersona.setfechaefecto.812d789ff970": [
-      "accion_setfechaefecto",
-      "filtro"
-    ],
     "control.pages_personas_seccionsquadsvigentes.recargar.a48c360dafc0": [
       "accion_recargar",
       "boton"
@@ -12838,54 +13002,6 @@
       "accion_oneliminar",
       "boton"
     ],
-    "control.pages_planes_accion_panelplan.boton.8b2f2e3eaebe": [
-      "activar",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.oncerrar.c89342d6d39a": [
-      "accion_oncerrar",
-      "modal"
-    ],
-    "control.pages_planes_accion_panelplan.oneliminar.a35050c80b3d": [
-      "accion_oneliminar",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.setform.b2de3b960a58": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.pages_planes_accion_panelplan.setform.ce6ac0481b04": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.pages_planes_accion_panelplan.setform.7871bd353613": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.pages_planes_accion_panelplan.setform.12480849d730": [
-      "accion_setform",
-      "filtro"
-    ],
-    "control.pages_planes_accion_panelplan.setform.39d9ab3be313": [
-      "accion_setform",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.setform.e57e671eee77": [
-      "accion_setform",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.setform.1aefadd6a00a": [
-      "accion_setform",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.setform.9d4cccd45dd8": [
-      "accion_setform",
-      "boton"
-    ],
-    "control.pages_planes_accion_panelplan.setform.eb8a882c4d30": [
-      "accion_setform",
-      "boton"
-    ],
     "control.pages_planes_accion_piezasplan.oncambiar.89db87963173": [
       "accion_oncambiar",
       "boton"
@@ -12902,55 +13018,31 @@
       "accion_deshacer",
       "boton"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.8b55f3dadfc7": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.56a85547d5a4": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.0d6eb702f228": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.d7462d834b6e": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.b845cc91679c": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.f31fc3d201d2": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.4f230dbf4b78": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.f7f3b01142ca": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.7895a07480c8": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.20d744df9761": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.f6f48e233103": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.122b0d6a3ac7": [
       "accion_actualizar",
       "filtro"
     ],
-    "control.uerimiento_detalle_formularioentrega.actualizar.69b560a5b5d3": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.01e28871706a": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.da9c3e21c15b": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.cd590e99a818": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.9967081601da": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.3cdb3ad6089e": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.erimiento_detalle_modaleditarentrega.actualizar.7643164ebecb": [
+    "control.s_requerimiento_detalle_modalentrega.actualizar.df98b4338911": [
       "accion_actualizar",
       "filtro"
     ],
@@ -12962,41 +13054,9 @@
       "accion_setmostrartodo",
       "boton"
     ],
-    "control.miento_detalle_secciondatosgenerales.setvalor.3eaac9758755": [
-      "accion_setvalor",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.74c4d62e46e2": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.72a2b9aab60a": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.7c60fbd58abb": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.4d1bd8bd7e63": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.68bb9cdb4e67": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.b898a01f7d58": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.03afea7f4e85": [
-      "accion_actualizar",
-      "filtro"
-    ],
-    "control.miento_detalle_secciondatosgenerales.actualizar.f61255f0fd1f": [
-      "accion_actualizar",
-      "filtro"
+    "control.equerimiento_detalle_seccionentregas.onagregarentrega.71208aef7232": [
+      "accion_onagregarentrega",
+      "boton"
     ],
     "control.equerimiento_detalle_seccionentregas.oncambiartipif.01eeb0b19e22": [
       "accion_oncambiartipif",
@@ -13005,10 +13065,6 @@
     "control.equerimiento_detalle_seccionentregas.oncambiartipif.7a6673ccfded": [
       "accion_oncambiartipif",
       "filtro"
-    ],
-    "control.equerimiento_detalle_seccionentregas.setexpandido.ed21158fce80": [
-      "accion_setexpandido",
-      "boton"
     ],
     "control.equerimiento_detalle_seccionentregas.onverhistorialentr.138dff653c3c": [
       "accion_onverhistorialentrega",
@@ -13032,6 +13088,14 @@
     ],
     "control.equerimiento_detalle_seccionentregas.oniniciaredicionti.8a4370d4c28e": [
       "accion_oniniciarediciontipif",
+      "boton"
+    ],
+    "control.miento_detalle_seccionseguimientoepm.settexto.0cf36ee8eee6": [
+      "accion_settexto",
+      "filtro"
+    ],
+    "control.miento_detalle_seccionseguimientoepm.boton.cb76e1b6fcad": [
+      "activar",
       "boton"
     ],
     "control.ento_detalle_seccionseguimientohitss.seteditando.122d3ce08669": [
@@ -13109,74 +13173,6 @@
     "control.pages_requerimientos_modalestimacion.oneliminar.6ba5ed1b46b0": [
       "accion_oneliminar",
       "boton"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.52e69dc16e79": [
-      "accion_setfiltros",
-      "boton"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.4614b81e97bf": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.68eea1c6f3ae": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.53f587a4fe49": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.31c9e6b9ab12": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.890fc346dff8": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.e583c730c07d": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.f920b37f158f": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.3f7b8f4f71c6": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.92478a4db387": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.68457c93c883": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.a878d4b56eb0": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.68dda56ad8f5": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.73f35a15b32d": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.3bb01809872c": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.34b5528964fa": [
-      "accion_setfiltros",
-      "filtro"
-    ],
-    "control.rimientos_panelfiltrosrequerimientos.setfiltros.52e5cab1e662": [
-      "accion_setfiltros",
-      "filtro"
     ],
     "control.uerimientos_seccionresumencolapsable.ontoggle.a226e88e88db": [
       "accion_ontoggle",
@@ -13313,7 +13309,18 @@
     "requerimiento_nuevo",
     "entrega",
     "entrega_editar",
-    "requerimiento_general"
+    "requerimiento_general",
+    "persona",
+    "asignacion",
+    "capacidad",
+    "plan_accion",
+    "tarifa",
+    "aplicacion_crear",
+    "aplicacion_editar",
+    "backlog_futuro",
+    "categoria",
+    "festivo",
+    "parametro"
   ],
   "exportaciones_confirmadas": [
     "entregas_excel",

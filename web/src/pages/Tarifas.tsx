@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../analitica'
 import client from '../api/client'
 import { mensajeError, useLista } from '../api/hooks'
 import type { Tarifa } from '../types'
@@ -75,12 +76,14 @@ export default function Tarifas() {
   async function crear(e: FormEvent): Promise<void> {
     e.preventDefault()
     setAviso('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('tarifa')
     try {
       await client.post('/tarifas', {
         anio: Number(anio),
         valor_hora: Number(valorHora),
         ramificacion,
       })
+      confirmarFormulario()
       setValorHora('')
       recargar()
     } catch (err) {
@@ -97,15 +100,15 @@ export default function Tarifas() {
     <div>
       <EncabezadoPagina icono={<Icono nombre="facturacion" />} titulo="Tarifas" />
 
-      <form onSubmit={crear} className="barra-filtros mb-4">
-        <Campo etiqueta="Año" value={anio} onChange={(e) => setAnio(e.target.value)} type="number" required
+      <form data-analytics-form="tarifa" onSubmit={crear} className="barra-filtros mb-4">
+        <Campo data-analytics-id="tarifas.anio" etiqueta="Año" value={anio} onChange={(e) => setAnio(e.target.value)} type="number" required
           className="w-24" />
-        <Campo etiqueta="Valor hora" value={valorHora} onChange={(e) => setValorHora(e.target.value)} type="number" required
+        <Campo data-analytics-id="tarifas.valor_hora" etiqueta="Valor hora" value={valorHora} onChange={(e) => setValorHora(e.target.value)} type="number" required
           className="w-32" />
-        <Selector etiqueta="Ramificación" value={ramificacion} onChange={(e) => setRamificacion(e.target.value)}>
+        <Selector data-analytics-id="tarifas.ramificacion" etiqueta="Ramificación" value={ramificacion} onChange={(e) => setRamificacion(e.target.value)}>
           {RAMIFICACIONES.map((r) => <option key={r} value={r}>{r}</option>)}
         </Selector>
-        <Boton variante="primario" type="submit">Crear</Boton>
+        <Boton data-analytics-id="tarifas.crear" variante="primario" type="submit">Crear</Boton>
       </form>
 
       {(aviso || error) && (
@@ -131,7 +134,7 @@ export default function Tarifas() {
                 onDoubleClick={() => iniciarEdicion(t.id, 'anio', String(t.anio))}
               >
                 {editCell?.id === t.id && editCell.campo === 'anio' ? (
-                  <Campo
+                  <Campo data-analytics-id="tarifas.celda"
                     autoFocus
                     type="number"
                     value={editValue}
@@ -161,7 +164,7 @@ export default function Tarifas() {
                 onDoubleClick={() => iniciarEdicion(t.id, 'valor_hora', String(t.valor_hora))}
               >
                 {editCell?.id === t.id && editCell.campo === 'valor_hora' ? (
-                  <Campo
+                  <Campo data-analytics-id="tarifas.celda"
                     autoFocus
                     type="number"
                     value={editValue}
@@ -191,7 +194,7 @@ export default function Tarifas() {
                 onDoubleClick={() => iniciarEdicion(t.id, 'ramificacion', t.ramificacion ?? RAMIFICACIONES[0])}
               >
                 {editCell?.id === t.id && editCell.campo === 'ramificacion' ? (
-                  <Selector
+                  <Selector data-analytics-id="tarifas.celda"
                     autoFocus
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
@@ -218,10 +221,10 @@ export default function Tarifas() {
               </td>
               <td className="text-center">
                 <div className="flex justify-center gap-2">
-                  <button type="button" onClick={() => abrirEdicion(t)} className="enlace-accion enlace-accion-alerta">
+                  <button data-analytics-id="tarifas.editar" type="button" onClick={() => abrirEdicion(t)} className="enlace-accion enlace-accion-alerta">
                     Editar
                   </button>
-                  <button type="button" onClick={() => eliminar(t)} className="enlace-accion enlace-accion-peligro">
+                  <button data-analytics-id="tarifas.eliminar" type="button" onClick={() => eliminar(t)} className="enlace-accion enlace-accion-peligro">
                     Eliminar
                   </button>
                 </div>
@@ -238,19 +241,19 @@ export default function Tarifas() {
       {/* ═══ Modal edición ═══ */}
       <Modal titulo="Editar tarifa" abierto={editItem !== null} onCerrar={() => setEditItem(null)}>
         <div className="space-y-3">
-          <Campo etiqueta="Año" value={editAnio} onChange={(e) => setEditAnio(e.target.value)}
+          <Campo data-analytics-id="tarifas.modal_anio" etiqueta="Año" value={editAnio} onChange={(e) => setEditAnio(e.target.value)}
             type="number" className="w-full" />
-          <Campo etiqueta="Valor hora" value={editValorHora} onChange={(e) => setEditValorHora(e.target.value)}
+          <Campo data-analytics-id="tarifas.modal_valor_hora" etiqueta="Valor hora" value={editValorHora} onChange={(e) => setEditValorHora(e.target.value)}
             type="number" className="w-full" />
-          <Selector etiqueta="Ramificación" value={editRamificacion} onChange={(e) => setEditRamificacion(e.target.value)}
+          <Selector data-analytics-id="tarifas.modal_ramificacion" etiqueta="Ramificación" value={editRamificacion} onChange={(e) => setEditRamificacion(e.target.value)}
             className="w-full">
             {RAMIFICACIONES.map((r) => <option key={r} value={r}>{r}</option>)}
           </Selector>
           <div className="flex justify-end gap-2 pt-1">
-            <Boton variante="secundario" onClick={() => setEditItem(null)}>
+            <Boton data-analytics-id="tarifas.modal_cancelar" variante="secundario" onClick={() => setEditItem(null)}>
               Cancelar
             </Boton>
-            <Boton variante="primario" onClick={guardarPopup}>
+            <Boton data-analytics-id="tarifas.guardar" variante="primario" onClick={guardarPopup}>
               Guardar
             </Boton>
           </div>

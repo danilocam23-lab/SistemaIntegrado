@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError, useLista } from '../../api/hooks'
 import type { Categoria } from '../../types'
@@ -36,9 +37,11 @@ export function useCategorias() {
   }
   async function cCrear(e: FormEvent): Promise<void> {
     e.preventDefault(); setCAviso('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('categoria')
     try {
       // INVARIANTE 15: configuracion global; no introducir cabecerasAplicacion.
       await client.post('/categorias', { nombre: cNombre, color: cColor, orden: categorias.length + 1 })
+      confirmarFormulario()
       setCNombre(''); recargarCategorias()
     } catch (err) { setCAviso(mensajeError(err)) }
   }

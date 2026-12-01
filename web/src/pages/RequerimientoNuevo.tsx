@@ -264,11 +264,11 @@ export default function RequerimientoNuevo() {
           <PanelPestana prefijo="requerimiento-nuevo" id="datos" activa={pestana}>
             <p className="mb-3 text-xs text-slate-500">Los campos con * son obligatorios.</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Campo etiqueta="Código SC *" value={codigoSc} onChange={(e) => setCodigoSc(e.target.value)} required
+              <Campo data-analytics-id="requerimiento_nuevo.codigo_sc" etiqueta="Código SC *" value={codigoSc} onChange={(e) => setCodigoSc(e.target.value)} required
                 placeholder="11110" className="w-full" />
-              <Campo etiqueta="Código REQ *" value={codigoReq} onChange={(e) => setCodigoReq(e.target.value)} required
+              <Campo data-analytics-id="requerimiento_nuevo.codigo_req" etiqueta="Código REQ *" value={codigoReq} onChange={(e) => setCodigoReq(e.target.value)} required
                 placeholder="RP-SSC-0964" className="w-full" />
-              <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
+              <Campo data-analytics-id="requerimiento_nuevo.nombre" etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
                 placeholder="Nombre del requerimiento" className="w-full" />
               <Selector data-analytics-id="requerimiento.tipo_costo" etiqueta="Tipo de costo" value={tipoCosto} onChange={(e) => setTipoCosto(e.target.value)}
                 className="w-full">
@@ -308,9 +308,9 @@ export default function RequerimientoNuevo() {
                 <option value="">{squadId ? '— Seleccionar —' : 'Elige un squad primero'}</option>
                 {analistas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </Selector>
-              <Campo etiqueta="Horas estimadas" value={horas} onChange={(e) => setHoras(e.target.value)} type="number" step="any"
+              <Campo data-analytics-id="requerimiento_nuevo.horas" etiqueta="Horas estimadas" value={horas} onChange={(e) => setHoras(e.target.value)} type="number" step="any"
                 className="w-full" />
-              <Campo etiqueta="Fecha y hora de solicitud" value={fechaSolicitud} onChange={(e) => setFechaSolicitud(e.target.value)}
+              <Campo data-analytics-id="requerimiento_nuevo.fecha_solicitud" etiqueta="Fecha y hora de solicitud" value={fechaSolicitud} onChange={(e) => setFechaSolicitud(e.target.value)}
                 type="datetime-local" className="w-full" />
             </div>
             <p className="mt-2 text-xs text-slate-400">
@@ -324,7 +324,7 @@ export default function RequerimientoNuevo() {
               <p className="text-sm text-slate-500">
                 Opcional. Agrega aquí las entregas ya conocidas; también puedes hacerlo después.
               </p>
-              <Boton variante="secundario" tamano="sm" onClick={abrirNuevaEntrega}>
+              <Boton data-analytics-id="requerimiento_nuevo.agregar_entrega" variante="secundario" tamano="sm" onClick={abrirNuevaEntrega}>
                 + Agregar entrega
               </Boton>
             </div>
@@ -350,11 +350,11 @@ export default function RequerimientoNuevo() {
                         <td>{en.fecha || '—'}</td>
                         <td><Chip tono="neutro">{en.estado}</Chip></td>
                         <td className="whitespace-nowrap text-right">
-                          <button type="button" className="enlace-accion" onClick={() => editarEntrega(i)}>
+                          <button data-analytics-id="requerimiento_nuevo.editar_entrega" type="button" className="enlace-accion" onClick={() => editarEntrega(i)}>
                             Editar
                           </button>
                           {' · '}
-                          <button
+                          <button data-analytics-id="requerimiento_nuevo.quitar_entrega"
                             type="button"
                             className="enlace-accion enlace-accion-peligro"
                             onClick={() => setEntregas((lista) => lista.filter((_, k) => k !== i))}
@@ -378,7 +378,7 @@ export default function RequerimientoNuevo() {
               Al crear, se registra automáticamente en la bitácora: “Requerimiento creado por [usuario]”.
             </small>
             <div className="flex gap-2">
-              <Boton variante="secundario" onClick={() => navigate('/requerimientos')}>
+              <Boton data-analytics-id="requerimiento_nuevo.cancelar" variante="secundario" onClick={() => navigate('/requerimientos')}>
                 Cancelar
               </Boton>
               <Boton data-analytics-id="requerimiento.crear" variante="primario" type="submit" onClick={alCrear}

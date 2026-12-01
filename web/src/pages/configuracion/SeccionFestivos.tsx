@@ -23,7 +23,7 @@ export function SeccionFestivos({
     <div className="tarjeta tarjeta-pad">
       <h2 className="etiqueta-sup mb-1">Festivos</h2>
       <p className="mb-3 text-xs text-slate-500">Se usan para el cálculo de ANS por días hábiles.</p>
-      <form onSubmit={crearFestivo} className="mb-3 flex flex-wrap items-end gap-3">
+      <form data-analytics-form="festivo" onSubmit={crearFestivo} className="mb-3 flex flex-wrap items-end gap-3">
         <Campo
           etiqueta="Fecha"
           value={festFecha}

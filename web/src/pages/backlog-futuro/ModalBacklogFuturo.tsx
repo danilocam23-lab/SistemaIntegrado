@@ -37,10 +37,10 @@ export default function ModalBacklogFuturo({
       abierto={abierto}
       onCerrar={onCerrar}
     >
-      <form onSubmit={onGuardar} className="space-y-3">
+      <form data-analytics-form="backlog_futuro" onSubmit={onGuardar} className="space-y-3">
         {aviso && <div className="aviso aviso-error">{aviso}</div>}
 
-        <Campo
+        <Campo data-analytics-id="backlog.nombre"
           etiqueta="Nombre de la iniciativa"
           value={form.nombreIniciativa}
           onChange={(e) => setForm({ ...form, nombreIniciativa: e.target.value })}
@@ -48,14 +48,14 @@ export default function ModalBacklogFuturo({
           className="w-full"
         />
 
-        <Campo
+        <Campo data-analytics-id="backlog.tipo_demanda"
           etiqueta="Tipo de demanda"
           value={form.tipoDemanda}
           onChange={(e) => setForm({ ...form, tipoDemanda: e.target.value })}
           className="w-full"
         />
 
-        <Selector
+        <Selector data-analytics-id="backlog.squad"
           etiqueta="Squad"
           value={form.squadId}
           onChange={(e) => setForm({ ...form, squadId: e.target.value })}
@@ -68,7 +68,7 @@ export default function ModalBacklogFuturo({
           ))}
         </Selector>
 
-        <Selector
+        <Selector data-analytics-id="backlog.arqa"
           etiqueta="AR/QA"
           value={form.responsableId}
           onChange={(e) => setForm({ ...form, responsableId: e.target.value })}
@@ -80,7 +80,7 @@ export default function ModalBacklogFuturo({
           ))}
         </Selector>
 
-        <Campo
+        <Campo data-analytics-id="backlog.horas"
           etiqueta="Horas aproximadas"
           type="number"
           min="0"
@@ -90,7 +90,7 @@ export default function ModalBacklogFuturo({
           className="w-full"
         />
 
-        <Campo
+        <Campo data-analytics-id="backlog.fecha_inicio"
           etiqueta="Fecha tentativa de inicio"
           type="date"
           value={form.fechaTentativaInicio}
@@ -98,7 +98,7 @@ export default function ModalBacklogFuturo({
           className="w-full"
         />
 
-        <Selector
+        <Selector data-analytics-id="backlog.estado"
           etiqueta="Estado"
           value={form.estado}
           onChange={(e) => setForm({ ...form, estado: e.target.value })}
@@ -109,7 +109,7 @@ export default function ModalBacklogFuturo({
           ))}
         </Selector>
 
-        <Selector
+        <Selector data-analytics-id="backlog.volvio_acta"
           etiqueta="¿Volvió acta?"
           value={form.volvioActa ? 'si' : 'no'}
           onChange={(e) => setForm({ ...form, volvioActa: e.target.value === 'si', actaId: e.target.value === 'si' ? form.actaId : '' })}
@@ -120,7 +120,7 @@ export default function ModalBacklogFuturo({
         </Selector>
 
         {form.volvioActa && (
-          <Selector
+          <Selector data-analytics-id="backlog.acta"
             etiqueta="Acta en la que se creó"
             value={form.actaId}
             onChange={(e) => setForm({ ...form, actaId: e.target.value })}
@@ -137,10 +137,10 @@ export default function ModalBacklogFuturo({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <Boton variante="secundario" onClick={onCerrar}>
+          <Boton data-analytics-id="backlog.cancelar" variante="secundario" onClick={onCerrar}>
             Cancelar
           </Boton>
-          <Boton variante="primario" type="submit">
+          <Boton data-analytics-id="backlog.guardar" variante="primario" type="submit">
             {form.id ? 'Guardar' : 'Crear'}
           </Boton>
         </div>

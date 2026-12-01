@@ -85,14 +85,14 @@ export function PanelPersona(props: Props) {
   const pie = (
     <>
       {persona && puedeEliminar && (
-        <Boton variante="peligro-suave" onClick={() => props.onEliminar(persona)}>
+        <Boton data-analytics-id="personas.eliminar" variante="peligro-suave" onClick={() => props.onEliminar(persona)}>
           Eliminar persona…
         </Boton>
       )}
       <span className="flex-1" />
-      <Boton onClick={props.onCerrar}>{puedeGuardar ? 'Cancelar' : 'Cerrar'}</Boton>
+      <Boton data-analytics-id="personas.cerrar" onClick={props.onCerrar}>{puedeGuardar ? 'Cancelar' : 'Cerrar'}</Boton>
       {puedeGuardar && (
-        <Boton variante="primario" type="submit" form={idFormulario} disabled={f.guardando}>
+        <Boton data-analytics-id="personas.guardar" variante="primario" type="submit" form={idFormulario} disabled={f.guardando}>
           {f.guardando ? 'Guardando…' : nuevo ? 'Crear' : 'Guardar cambios'}
         </Boton>
       )}
@@ -101,7 +101,7 @@ export function PanelPersona(props: Props) {
 
   return (
     <PanelLateral abierto titulo={titulo} onCerrar={props.onCerrar} pie={pie}>
-      <form id={idFormulario} onSubmit={alEnviar} className="space-y-4">
+      <form data-analytics-form="persona" id={idFormulario} onSubmit={alEnviar} className="space-y-4">
         <div className="flex flex-wrap items-center gap-1.5">
           <ChipRol rol={f.rol} />
           {persona && <InsigniasPersona persona={persona} />}
@@ -114,7 +114,7 @@ export function PanelPersona(props: Props) {
         )}
 
         <Seccion titulo="Identidad">
-          <Campo
+          <Campo data-analytics-id="personas.nombre"
             etiqueta="Nombre *"
             value={f.nombre}
             onChange={(e) => f.setNombre(e.target.value)}
@@ -122,7 +122,7 @@ export function PanelPersona(props: Props) {
             disabled={!puedeGuardar}
             className="w-full"
           />
-          <Campo
+          <Campo data-analytics-id="personas.correo"
             etiqueta="Correo"
             type="email"
             value={f.email}
@@ -142,7 +142,7 @@ export function PanelPersona(props: Props) {
           titulo="Rol operativo"
           nota={sinContratacion && 'LT_EPM es personal del cliente: no lleva contratación ni valores (igual que hoy).'}
         >
-          <Selector
+          <Selector data-analytics-id="personas.rol"
             etiqueta="Rol"
             value={f.rol}
             onChange={(e) => f.setRol(e.target.value)}
@@ -154,7 +154,7 @@ export function PanelPersona(props: Props) {
             ))}
           </Selector>
           {!sinContratacion && (
-            <Selector
+            <Selector data-analytics-id="personas.tipo_contratacion"
               etiqueta="Tipo de contratación"
               value={f.tipo}
               onChange={(e) => f.setTipo(e.target.value)}
@@ -181,7 +181,7 @@ export function PanelPersona(props: Props) {
               }}
             />
             {destino && <p className="text-xs font-semibold text-cyan-700">Se guardará en: {destino}</p>}
-            <Selector
+            <Selector data-analytics-id="personas.aplicacion"
               etiqueta={modoConsolidado ? 'Aplicación (obligatoria en modo consolidado)' : 'Aplicación'}
               value={f.aplicacionEfectiva}
               onChange={(e) => f.setAplicacionManual(e.target.value)}
@@ -218,7 +218,7 @@ export function PanelPersona(props: Props) {
           >
             {esGerente && (
               <div className="grid grid-cols-2 gap-3">
-                <Campo
+                <Campo data-analytics-id="personas.valor"
                   etiqueta="Valor de la persona ($)"
                   type="number"
                   min={0}
@@ -228,7 +228,7 @@ export function PanelPersona(props: Props) {
                   disabled={!puedeGuardar}
                   className="w-full"
                 />
-                <Campo
+                <Campo data-analytics-id="personas.valor_perifericos"
                   etiqueta="Valor de periféricos ($)"
                   type="number"
                   min={0}
@@ -254,7 +254,7 @@ export function PanelPersona(props: Props) {
           }
         >
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <Interruptor
+            <Interruptor data-analytics-id="personas.activo"
               activo={f.activo}
               etiquetaActivo="Persona activa"
               etiquetaInactivo="Persona inactiva"
@@ -264,7 +264,7 @@ export function PanelPersona(props: Props) {
             {f.activo ? 'Activa' : 'Inactiva'}
           </label>
           {!f.activo && (
-            <Campo
+            <Campo data-analytics-id="personas.fecha_efecto"
               etiqueta="Fecha de efecto de la desactivación"
               type="date"
               value={f.fechaEfecto}

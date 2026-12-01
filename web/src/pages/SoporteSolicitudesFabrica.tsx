@@ -249,14 +249,14 @@ export default function SoporteSolicitudesFabrica() {
         acciones={
           puedeActualizar ? (
             <>
-              <input
+              <input data-analytics-id="solicitudes.archivo"
                 ref={inputArchivoRef}
                 type="file"
                 accept=".xlsx,.xlsm"
                 className="hidden"
                 onChange={(e) => onArchivoSeleccionado(e.target.files?.[0] ?? null)}
               />
-              <Boton
+              <Boton data-analytics-id="solicitudes.actualizar"
                 variante="primario"
                 onClick={abrirSelectorArchivo}
                 disabled={actualizando || sincronizando}
@@ -276,7 +276,7 @@ export default function SoporteSolicitudesFabrica() {
             <b>{ultimaSync.con_error}</b> registro(s) con error que no se cargaron automáticamente.
             Revíselos y cargue el archivo manualmente si hace falta corregirlos.
           </div>
-          <button
+          <button data-analytics-id="solicitudes.errores_detalle"
             type="button"
             onClick={() => setMostrarErroresUltimaSync((v) => !v)}
             className="enlace-accion"
@@ -310,7 +310,7 @@ export default function SoporteSolicitudesFabrica() {
           </div>
           {resultadoSync.registros_omitidos > 0 && (
             <div className="mt-3">
-              <Boton
+              <Boton data-analytics-id="solicitudes.descargar_errores"
                 variante="primario"
                 tamano="sm"
                 onClick={() => void descargarErroresCsv()}
@@ -323,7 +323,7 @@ export default function SoporteSolicitudesFabrica() {
       )}
 
       <BarraFiltros>
-        <Campo
+        <Campo data-analytics-id="solicitudes.work_order"
           etiqueta="Filtrar por Work Order ID"
           type="text"
           value={filtroWorkOrderID}
@@ -332,7 +332,7 @@ export default function SoporteSolicitudesFabrica() {
           className="w-64"
         />
         {filtroWorkOrderID && (
-          <Boton
+          <Boton data-analytics-id="solicitudes.limpiar_filtro"
             variante="fantasma"
             tamano="sm"
             icono={<Icono nombre="x" />}
@@ -349,7 +349,7 @@ export default function SoporteSolicitudesFabrica() {
       {/* Controles de paginación */}
       {data && data.total_paginas > 1 && (
         <div className="flex items-center justify-center gap-2">
-          <Boton
+          <Boton data-analytics-id="solicitudes.pagina_primera"
             variante="secundario"
             tamano="sm"
             onClick={() => irPagina(1)}
@@ -357,7 +357,7 @@ export default function SoporteSolicitudesFabrica() {
           >
             «
           </Boton>
-          <Boton
+          <Boton data-analytics-id="solicitudes.pagina_anterior"
             variante="secundario"
             tamano="sm"
             onClick={() => irPagina(pagina - 1)}
@@ -368,7 +368,7 @@ export default function SoporteSolicitudesFabrica() {
           <span className="text-sm font-medium text-slate-700">
             {pagina} / {data.total_paginas}
           </span>
-          <Boton
+          <Boton data-analytics-id="solicitudes.pagina_siguiente"
             variante="secundario"
             tamano="sm"
             onClick={() => irPagina(pagina + 1)}
@@ -376,7 +376,7 @@ export default function SoporteSolicitudesFabrica() {
           >
             Siguiente ›
           </Boton>
-          <Boton
+          <Boton data-analytics-id="solicitudes.pagina_ultima"
             variante="secundario"
             tamano="sm"
             onClick={() => irPagina(data.total_paginas)}
@@ -448,7 +448,7 @@ export default function SoporteSolicitudesFabrica() {
             {(preview.errores?.length ?? 0) > 0 && <TablaErroresValidacion errores={preview.errores} />}
 
             <div className="flex justify-end gap-2">
-              <Boton
+              <Boton data-analytics-id="solicitudes.cancelar_sincronizacion"
                 variante="secundario"
                 tamano="sm"
                 onClick={() => setModalAbierto(false)}
@@ -457,7 +457,7 @@ export default function SoporteSolicitudesFabrica() {
                 Cancelar
               </Boton>
               {puedeActualizar && (
-                <Boton
+                <Boton data-analytics-id="solicitudes.confirmar_sincronizacion"
                   variante="primario"
                   tamano="sm"
                   onClick={() => void confirmarSincronizacion()}
@@ -480,7 +480,7 @@ export default function SoporteSolicitudesFabrica() {
           {descripcionSeleccionada || '—'}
         </div>
         <div className="mt-4 flex justify-end">
-          <Boton
+          <Boton data-analytics-id="solicitudes.cerrar_descripcion"
             variante="secundario"
             tamano="sm"
             onClick={() => setDescripcionSeleccionada(null)}
@@ -506,7 +506,7 @@ export default function SoporteSolicitudesFabrica() {
               ))}
             </dl>
             <div className="flex justify-end pt-1">
-              <Boton
+              <Boton data-analytics-id="solicitudes.cerrar_tarea"
                 variante="secundario"
                 tamano="sm"
                 onClick={() => setTaskSeleccionada(null)}

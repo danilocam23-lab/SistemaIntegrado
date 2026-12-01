@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import { analitica } from '../../analitica'
 import { Aviso, AreaTexto, Boton, Campo, Chip, Selector } from '../../components/ui'
 import { AvatarPersona } from '../asignaciones/AvatarPersona'
 import { MedidorCarga } from '../asignaciones/MedidorCarga'
@@ -108,6 +109,7 @@ export function PanelCapacidad({
       return
     }
     const nota = notasCambiaron ? notas.trim() : undefined
+    const confirmarFormulario = analitica.prepararEnvioFormulario('capacidad')
 
     if (alcance === 'mes') {
       if (registro && v.horas === Number(registro.horas_disponibles) && !notasCambiaron) {
@@ -118,7 +120,7 @@ export function PanelCapacidad({
         registro, personaId: fila.persona.id, mes: celda.mes, horas: v.horas, notas: nota,
       })
       if (mensaje) setError(mensaje)
-      else onCerrar()
+      else { confirmarFormulario(); onCerrar() }
       return
     }
 
@@ -135,7 +137,7 @@ export function PanelCapacidad({
     const resultado = await escrituras.aplicarLote(planLote)
     errores.push(...resultado.errores)
     if (errores.length > 0) setErroresLote(errores)
-    else onCerrar()
+    else { confirmarFormulario(); onCerrar() }
   }
 
   async function conservar(elegido: CapacidadFila) {
@@ -153,12 +155,12 @@ export function PanelCapacidad({
 
   const pie = fila ? (
     <>
-      <Boton variante="primario" onClick={() => void guardar()} disabled={escrituras.guardando}>
+      <Boton data-analytics-id="capacidades.guardar" variante="primario" onClick={() => void guardar()} disabled={escrituras.guardando}>
         {escrituras.guardando ? 'Guardando…' : 'Guardar'}
       </Boton>
-      <Boton onClick={onCerrar} disabled={escrituras.guardando}>Cancelar</Boton>
+      <Boton data-analytics-id="capacidades.cancelar" onClick={onCerrar} disabled={escrituras.guardando}>Cancelar</Boton>
       {registro && (
-        <Boton
+        <Boton data-analytics-id="capacidades.eliminar"
           variante="peligro-suave"
           className="ml-auto"
           disabled={escrituras.guardando}
@@ -178,9 +180,9 @@ export function PanelCapacidad({
 
   return (
     <PanelLateral abierto titulo={titulo} onCerrar={onCerrar} pie={pie}>
-      <form onSubmit={(e) => void guardar(e)} onKeyDown={alTeclear} className="grid gap-4">
+      <form data-analytics-form="capacidad" onSubmit={(e) => void guardar(e)} onKeyDown={alTeclear} className="grid gap-4">
         <div className="grid grid-cols-2 gap-3">
-          <Selector
+          <Selector data-analytics-id="capacidades.persona"
             etiqueta="Persona"
             value={fila?.persona.id ?? ''}
             onChange={(e) => e.target.value && onNavegar(e.target.value, indice)}
@@ -191,7 +193,7 @@ export function PanelCapacidad({
               <option key={f.persona.id} value={f.persona.id}>{f.persona.nombre}</option>
             ))}
           </Selector>
-          <Selector
+          <Selector data-analytics-id="capacidades.mes"
             etiqueta="Mes"
             value={indice}
             onChange={(e) => irA(fila?.persona.id ?? '', Number(e.target.value))}
@@ -234,7 +236,7 @@ export function PanelCapacidad({
                         {d.notas ? ` · ${d.notas}` : ''}
                         {d.id === registro?.id ? ' (el que se ve)' : ''}
                       </span>
-                      <Boton tamano="sm" disabled={escrituras.guardando} onClick={() => void conservar(d)}>
+                      <Boton data-analytics-id="capacidades.conservar" tamano="sm" disabled={escrituras.guardando} onClick={() => void conservar(d)}>
                         Conservar este
                       </Boton>
                     </li>
@@ -244,7 +246,7 @@ export function PanelCapacidad({
             )}
 
             <div>
-              <Campo
+              <Campo data-analytics-id="capacidades.horas"
                 etiqueta="Horas disponibles"
                 ayuda={`Entre 0 y ${HORAS_MAX} h.`}
                 type="number"
@@ -265,7 +267,7 @@ export function PanelCapacidad({
                   { etiqueta: '½ mes', valor: Math.round(base * 5) / 10 },
                   { etiqueta: 'Sin disponibilidad', valor: 0 },
                 ].map((atajo) => (
-                  <Boton
+                  <Boton data-analytics-id="capacidades.horas_rapidas"
                     key={atajo.etiqueta}
                     tamano="sm"
                     variante={horasValidas === atajo.valor ? 'suave' : 'secundario'}
@@ -283,7 +285,7 @@ export function PanelCapacidad({
               <span className="etiqueta">Aplicar a</span>
               <div className="flex flex-wrap gap-1" role="group" aria-label="Aplicar a">
                 {ALCANCES.map((a) => (
-                  <Boton
+                  <Boton data-analytics-id="capacidades.alcance"
                     key={a.valor}
                     tamano="sm"
                     variante={alcance === a.valor ? 'primario' : 'secundario'}
@@ -324,7 +326,7 @@ export function PanelCapacidad({
               </div>
             )}
 
-            <AreaTexto
+            <AreaTexto data-analytics-id="capacidades.notas"
               etiqueta="Notas"
               rows={3}
               value={notas}

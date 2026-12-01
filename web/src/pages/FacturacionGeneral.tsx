@@ -231,10 +231,10 @@ export default function FacturacionGeneral() {
         acciones={
           puedeEditarFacturacion ? (
             <>
-              <Boton variante="primario" tamano="sm" onClick={agregarFila}>
+              <Boton data-analytics-id="facturacion_general.agregar_fila" variante="primario" tamano="sm" onClick={agregarFila}>
                 Agregar fila
               </Boton>
-              <Boton
+              <Boton data-analytics-id="facturacion_general.guardar"
                 variante="primario"
                 tamano="sm"
                 onClick={() => void guardarCambios()}
@@ -280,7 +280,7 @@ export default function FacturacionGeneral() {
                   return (
                     <>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="facturacion_general.periodo"
                     value={f.periodo}
                     onChange={(e) => actualizar(f.id, 'periodo', e.target.value)}
                     readOnly={!puedeEditarFacturacion}
@@ -298,7 +298,7 @@ export default function FacturacionGeneral() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="facturacion_general.horas_comprometidas"
                     value={f.horasComprometidas}
                     onChange={(e) => actualizar(f.id, 'horasComprometidas', e.target.value)}
                     readOnly={!puedeEditarFacturacion}
@@ -315,7 +315,7 @@ export default function FacturacionGeneral() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="facturacion_general.horas_facturadas"
                     value={f.horasFacturadas}
                     onChange={(e) => actualizar(f.id, 'horasFacturadas', e.target.value)}
                     readOnly={!puedeEditarFacturacion}
@@ -332,7 +332,7 @@ export default function FacturacionGeneral() {
                   />
                 </td>
                 <td>
-                  <Campo
+                  <Campo data-analytics-id="facturacion_general.deuda"
                     value={f.deuda}
                     onChange={(e) => actualizar(f.id, 'deuda', e.target.value)}
                     onBlur={(e) => {
@@ -346,7 +346,7 @@ export default function FacturacionGeneral() {
                   />
                 </td>
                 <td className="min-w-[260px]">
-                  <AreaTexto
+                  <AreaTexto data-analytics-id="facturacion_general.observacion"
                     rows={2}
                     value={f.observacion}
                     onChange={(e) => actualizar(f.id, 'observacion', e.target.value)}
@@ -356,7 +356,7 @@ export default function FacturacionGeneral() {
                 </td>
                 <td className="text-center">
                   {puedeEditarFacturacion && (
-                    <button
+                    <button data-analytics-id="facturacion_general.quitar_fila"
                       type="button"
                       onClick={() => eliminarFila(f.id)}
                       className="enlace-accion enlace-accion-peligro"

@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError, useLista } from '../../api/hooks'
 import type { Festivo } from '../../types'
@@ -20,11 +21,13 @@ export function useFestivos({ setAviso, setOk }: Params) {
     e.preventDefault()
     setAviso('')
     setOk('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('festivo')
     try {
       // INVARIANTE 15: configuracion global; no introducir cabecerasAplicacion.
       await client.post('/festivos', {
         fecha: festFecha,
       })
+      confirmarFormulario()
       setFestFecha('')
       recargarFestivos()
     } catch (err) {

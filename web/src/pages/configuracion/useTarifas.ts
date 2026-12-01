@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError, useLista } from '../../api/hooks'
 import type { Tarifa } from '../../types'
@@ -49,6 +50,7 @@ export function useTarifas() {
   async function crearTarifa(e: FormEvent): Promise<void> {
     e.preventDefault()
     setTAviso('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('tarifa')
     try {
       // INVARIANTE 15: configuracion global; no introducir cabecerasAplicacion.
       await client.post('/tarifas', {
@@ -56,6 +58,7 @@ export function useTarifas() {
         valor_hora: Number(tValorHora),
         ramificacion: tRamificacion,
       })
+      confirmarFormulario()
       // INVARIANTE 16: crearTarifa limpia solo el valor/hora, no anio ni ramificacion.
       setTValorHora('')
       recargarTarifas()

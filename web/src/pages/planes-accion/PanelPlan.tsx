@@ -3,6 +3,7 @@
 
 import { useId, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../../analitica'
 import { Aviso, AreaTexto, Boton, Campo, Icono, Selector } from '../../components/ui'
 import type { Persona, PlanAccion } from '../../types'
 import { PanelLateral } from '../asignaciones/PanelLateral'
@@ -63,10 +64,11 @@ function ContenidoPanel({
     }
     setError('')
     setGuardando(true)
+    const confirmarFormulario = analitica.prepararEnvioFormulario('plan_accion')
     const mensaje = await onGuardar(form)
     setGuardando(false)
     if (mensaje) setError(mensaje)
-    else onCerrar()
+    else { confirmarFormulario(); onCerrar() }
   }
 
   const marcas = plan
@@ -83,7 +85,7 @@ function ContenidoPanel({
       onCerrar={onCerrar}
       pie={(
         <>
-          <Boton
+          <Boton data-analytics-id="planes.guardar"
             variante="primario"
             type="submit"
             form={idFormulario}
@@ -92,9 +94,9 @@ function ContenidoPanel({
           >
             {guardando ? 'Guardando…' : editando ? 'Guardar' : 'Crear'}
           </Boton>
-          <Boton onClick={onCerrar}>Cancelar</Boton>
+          <Boton data-analytics-id="planes.cancelar" onClick={onCerrar}>Cancelar</Boton>
           {editando && plan && (
-            <Boton
+            <Boton data-analytics-id="planes.eliminar"
               variante="peligro-suave"
               className="ml-auto"
               icono={<Icono nombre="papelera" />}
@@ -109,7 +111,7 @@ function ContenidoPanel({
         </>
       )}
     >
-      <form id={idFormulario} onSubmit={(e) => void enviar(e)} className="grid gap-4">
+      <form data-analytics-form="plan_accion" id={idFormulario} onSubmit={(e) => void enviar(e)} className="grid gap-4">
         {marcas && <p className="text-xs text-slate-500">{marcas}</p>}
 
         {error && (
@@ -118,7 +120,7 @@ function ContenidoPanel({
           </Aviso>
         )}
 
-        <Campo
+        <Campo data-analytics-id="planes.titulo"
           etiqueta="Título *"
           value={form.titulo}
           onChange={(e) => setForm({ ...form, titulo: e.target.value })}
@@ -126,7 +128,7 @@ function ContenidoPanel({
           maxLength={200}
           autoFocus
         />
-        <AreaTexto
+        <AreaTexto data-analytics-id="planes.descripcion"
           etiqueta="Descripción"
           rows={3}
           maxLength={2000}
@@ -135,7 +137,7 @@ function ContenidoPanel({
         />
 
         <div>
-          <Selector
+          <Selector data-analytics-id="planes.responsable"
             etiqueta="Responsable"
             value={form.responsableId}
             onChange={(e) => setForm({ ...form, responsableId: e.target.value })}
@@ -152,17 +154,17 @@ function ContenidoPanel({
         </div>
 
         <div>
-          <Campo
+          <Campo data-analytics-id="planes.fecha_limite"
             etiqueta="Fecha límite"
             type="date"
             value={form.fechaLimite}
             onChange={(e) => setForm({ ...form, fechaLimite: e.target.value })}
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Boton tamano="sm" onClick={() => setForm({ ...form, fechaLimite: sumarDias(hoy, 7) })}>Hoy + 7 d</Boton>
-            <Boton tamano="sm" onClick={() => setForm({ ...form, fechaLimite: finDeMes(hoy) })}>Fin de mes</Boton>
-            <Boton tamano="sm" onClick={() => setForm({ ...form, fechaLimite: sumarDias(hoy, 30) })}>Hoy + 30 d</Boton>
-            <Boton tamano="sm" onClick={() => setForm({ ...form, fechaLimite: '' })}>Sin fecha</Boton>
+            <Boton data-analytics-id="planes.fecha_hoy_7" tamano="sm" onClick={() => setForm({ ...form, fechaLimite: sumarDias(hoy, 7) })}>Hoy + 7 d</Boton>
+            <Boton data-analytics-id="planes.fecha_fin_mes" tamano="sm" onClick={() => setForm({ ...form, fechaLimite: finDeMes(hoy) })}>Fin de mes</Boton>
+            <Boton data-analytics-id="planes.fecha_hoy_30" tamano="sm" onClick={() => setForm({ ...form, fechaLimite: sumarDias(hoy, 30) })}>Hoy + 30 d</Boton>
+            <Boton data-analytics-id="planes.fecha_sin" tamano="sm" onClick={() => setForm({ ...form, fechaLimite: '' })}>Sin fecha</Boton>
           </div>
           {notaFecha && (
             <p className={`mt-1 text-xs ${dias !== null && dias < 0 ? 'font-semibold text-red-700' : 'text-slate-500'}`}>
@@ -176,7 +178,7 @@ function ContenidoPanel({
           <legend className="etiqueta mb-1">Estado</legend>
           <div className="flex flex-wrap gap-1.5">
             {ESTADOS.map((s) => (
-              <Boton
+              <Boton data-analytics-id="planes.estado"
                 key={s}
                 tamano="sm"
                 variante={form.estado === s ? 'primario' : 'secundario'}

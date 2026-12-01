@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../analitica'
 import client from '../api/client'
 import Modal from '../components/Modal'
 import { useAuth } from '../context/AuthContext'
@@ -91,8 +92,10 @@ export default function AdminAplicaciones() {
   async function crear(e: FormEvent): Promise<void> {
     e.preventDefault()
     setErrorCreacion('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('aplicacion_crear')
     try {
       await client.post('/aplicaciones', { codigo, nombre, descripcion: '', iteraciones })
+      confirmarFormulario()
       setCodigo('')
       setNombre('')
       setIteraciones('')
@@ -108,11 +111,13 @@ export default function AdminAplicaciones() {
     e.preventDefault()
     if (!aplicacionEdicion) return
     setErrorEdicion('')
+    const confirmarFormulario = analitica.prepararEnvioFormulario('aplicacion_editar')
     try {
       await client.put(`/aplicaciones/${encodeURIComponent(aplicacionEdicion.codigo)}`, {
         nombre: nombreEdicion,
         iteraciones: iteracionesEdicion,
       })
+      confirmarFormulario()
       cerrarEdicion()
       cargar()
     } catch (err) {
@@ -132,7 +137,7 @@ export default function AdminAplicaciones() {
         titulo="Administración de squads"
         acciones={
           <div className="flex items-center gap-2">
-            <Campo
+            <Campo data-analytics-id="aplicaciones.buscar"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar por código o nombre…"
@@ -140,7 +145,7 @@ export default function AdminAplicaciones() {
               className="w-56"
             />
             {puedeCrear && (
-              <Boton variante="primario" onClick={abrirModal}>
+              <Boton data-analytics-id="aplicaciones.nuevo" variante="primario" onClick={abrirModal}>
                 + Nuevo squad
               </Boton>
             )}
@@ -174,7 +179,7 @@ export default function AdminAplicaciones() {
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   {puedeEditar && (
-                    <Boton
+                    <Boton data-analytics-id="aplicaciones.editar"
                       variante="fantasma"
                       tamano="sm"
                       onClick={() => abrirEdicion(app)}
@@ -185,7 +190,7 @@ export default function AdminAplicaciones() {
                       Editar
                     </Boton>
                   )}
-                  <Interruptor
+                  <Interruptor data-analytics-id="aplicaciones.estado"
                     activo={app.activa}
                     etiquetaActivo="Desactivar squad"
                     etiquetaInactivo="Activar squad"
@@ -205,9 +210,9 @@ export default function AdminAplicaciones() {
       </div>
 
       <Modal titulo="Nuevo squad" abierto={modalCreacionAbierto} onCerrar={cerrarModal}>
-        <form onSubmit={crear} className="space-y-3">
+        <form data-analytics-form="aplicacion_crear" onSubmit={crear} className="space-y-3">
           {errorCreacion && <div className="aviso aviso-error">{errorCreacion}</div>}
-          <Campo
+          <Campo data-analytics-id="aplicaciones.codigo"
             etiqueta="Código"
             value={codigo}
             onChange={(e) => setCodigo(e.target.value)}
@@ -215,7 +220,7 @@ export default function AdminAplicaciones() {
             placeholder="bi"
             className="w-full"
           />
-          <Campo
+          <Campo data-analytics-id="aplicaciones.nombre"
             etiqueta="Nombre"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -223,7 +228,7 @@ export default function AdminAplicaciones() {
             placeholder="Business Intelligence"
             className="w-full"
           />
-          <AreaTexto
+          <AreaTexto data-analytics-id="aplicaciones.iteraciones"
             etiqueta="Iteraciones"
             value={iteraciones}
             onChange={(e) => setIteraciones(e.target.value)}
@@ -235,7 +240,7 @@ export default function AdminAplicaciones() {
           <p className="-mt-2 text-xs text-slate-400">
             Escribe una ruta por línea o sepáralas con punto y coma (;).
           </p>
-          <Boton variante="primario" type="submit" bloque>
+          <Boton data-analytics-id="aplicaciones.crear" variante="primario" type="submit" bloque>
             Crear squad
           </Boton>
           <p className="text-xs text-slate-400">
@@ -246,7 +251,7 @@ export default function AdminAplicaciones() {
       </Modal>
 
       <Modal titulo="Editar squad" abierto={modalEdicionAbierto} onCerrar={cerrarEdicion}>
-        <form onSubmit={guardarEdicion} className="space-y-3">
+        <form data-analytics-form="aplicacion_editar" onSubmit={guardarEdicion} className="space-y-3">
           {errorEdicion && <div className="aviso aviso-error">{errorEdicion}</div>}
           <Campo
             etiqueta="Código"
@@ -254,14 +259,14 @@ export default function AdminAplicaciones() {
             readOnly
             className="w-full bg-slate-50 font-mono text-slate-500"
           />
-          <Campo
+          <Campo data-analytics-id="aplicaciones.editar_nombre"
             etiqueta="Nombre"
             value={nombreEdicion}
             onChange={(e) => setNombreEdicion(e.target.value)}
             required
             className="w-full"
           />
-          <AreaTexto
+          <AreaTexto data-analytics-id="aplicaciones.editar_iteraciones"
             etiqueta="Iteraciones"
             value={iteracionesEdicion}
             onChange={(e) => setIteracionesEdicion(e.target.value)}
@@ -273,7 +278,7 @@ export default function AdminAplicaciones() {
           <p className="-mt-2 text-xs text-slate-400">
             Escribe una ruta por línea o sepáralas con punto y coma (;).
           </p>
-          <Boton variante="primario" type="submit" bloque>
+          <Boton data-analytics-id="aplicaciones.guardar" variante="primario" type="submit" bloque>
             Guardar cambios
           </Boton>
         </form>

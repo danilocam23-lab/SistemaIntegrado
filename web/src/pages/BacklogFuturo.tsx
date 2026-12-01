@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { analitica } from '../analitica'
 import client from '../api/client'
 import { mensajeError, useLista } from '../api/hooks'
 import { useAplicacion } from '../context/AplicacionContext'
@@ -118,6 +119,7 @@ export default function BacklogFuturoPage() {
       acta_id: form.volvioActa ? (form.actaId || null) : null,
       responsable_id: form.responsableId || null,
     }
+    const confirmarFormulario = analitica.prepararEnvioFormulario('backlog_futuro')
     try {
       const headers = { headers: { 'X-Aplicacion': form.squadId } }
       if (form.id) {
@@ -125,6 +127,7 @@ export default function BacklogFuturoPage() {
       } else {
         await client.post('/backlog-futuro', payload, headers)
       }
+      confirmarFormulario()
       cerrar()
       recargar()
     } catch (err) {

@@ -51,7 +51,7 @@ export function SeccionParametros({
         Parámetros generales de la aplicación. La URL de la organización y el PAT de Azure DevOps
         se configuran en la vista Azure DevOps.
       </p>
-      <form onSubmit={crear} className="barra-filtros mb-4">
+      <form data-analytics-form="parametro" onSubmit={crear} className="barra-filtros mb-4">
         <Campo
           etiqueta="Clave"
           value={nuevaClave}

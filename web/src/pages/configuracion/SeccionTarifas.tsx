@@ -35,7 +35,7 @@ export function SeccionTarifas({
       <p className="mb-4 text-sm text-slate-500">
         Valores hora globales del proyecto. No dependen de un squad específico.
       </p>
-      <form onSubmit={crearTarifa} className="barra-filtros mb-4">
+      <form data-analytics-form="tarifa" onSubmit={crearTarifa} className="barra-filtros mb-4">
         <Campo
           etiqueta="Año"
           value={tAnio}

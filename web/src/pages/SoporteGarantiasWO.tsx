@@ -160,7 +160,7 @@ export default function SoporteGarantiasWO() {
         <h2 className="titulo-seccion text-sm mb-3">Agregar WO de garantía</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1">
-            <Campo
+            <Campo data-analytics-id="garantias.buscar"
               etiqueta="Buscar Work Order ID"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -169,7 +169,7 @@ export default function SoporteGarantiasWO() {
               className="w-full"
             />
           </div>
-          <Boton variante="primario" onClick={buscarWO} disabled={buscando}>
+          <Boton data-analytics-id="garantias.consultar" variante="primario" onClick={buscarWO} disabled={buscando}>
             {buscando ? 'Buscando…' : 'Buscar'}
           </Boton>
         </div>
@@ -191,7 +191,7 @@ export default function SoporteGarantiasWO() {
                 {(resultados ?? []).map((r) => (
                   <tr key={r.work_order_id}>
                     <td className="font-mono font-semibold">
-                      <button
+                      <button data-analytics-id="garantias.detalle"
                         type="button"
                         onClick={() => verDetalleWo(r.work_order_id)}
                         className="enlace-accion"
@@ -204,7 +204,7 @@ export default function SoporteGarantiasWO() {
                     <td className="max-w-xs truncate">{r.descripcion}</td>
                     <td>{r.estado}</td>
                     <td>
-                      <Boton variante="exito" tamano="sm" icono={<Icono nombre="check" />} onClick={() => agregarWO(r.work_order_id)}>
+                      <Boton data-analytics-id="garantias.agregar" variante="exito" tamano="sm" icono={<Icono nombre="check" />} onClick={() => agregarWO(r.work_order_id)}>
                         Agregar
                       </Boton>
                     </td>
@@ -244,7 +244,7 @@ export default function SoporteGarantiasWO() {
                   return (
                     <tr key={getId(g)} className="align-top">
                       <td className="font-mono font-semibold">
-                        <button
+                        <button data-analytics-id="garantias.detalle"
                           type="button"
                           onClick={() => verDetalleWo(g.work_order_id)}
                           className="enlace-accion"
@@ -258,7 +258,7 @@ export default function SoporteGarantiasWO() {
                       <td>{g.estado_wo ?? '—'}</td>
                       <td className="min-w-[180px]">
                         {edicion ? (
-                          <AreaTexto
+                          <AreaTexto data-analytics-id="garantias.observaciones"
                             value={edicion.obs}
                             onChange={(e) => setEditandoObs((p) => ({ ...p, [getId(g)]: { ...p[getId(g)], obs: e.target.value } }))}
                             className="campo-sm w-full"
@@ -270,7 +270,7 @@ export default function SoporteGarantiasWO() {
                       </td>
                       <td className="min-w-[180px]">
                         {edicion ? (
-                          <AreaTexto
+                          <AreaTexto data-analytics-id="garantias.resolucion"
                             value={edicion.res}
                             onChange={(e) => setEditandoObs((p) => ({ ...p, [getId(g)]: { ...p[getId(g)], res: e.target.value } }))}
                             className="campo-sm w-full"
@@ -284,7 +284,7 @@ export default function SoporteGarantiasWO() {
                         <div className="flex flex-col gap-1">
                           {edicion ? (
                             <>
-                              <Boton
+                              <Boton data-analytics-id="garantias.guardar"
                                 variante="primario"
                                 tamano="sm"
                                 onClick={() => guardarObservaciones(getId(g))}
@@ -292,7 +292,7 @@ export default function SoporteGarantiasWO() {
                               >
                                 {guardando.has(getId(g)) ? 'Guardando…' : 'Guardar'}
                               </Boton>
-                              <Boton
+                              <Boton data-analytics-id="garantias.cancelar"
                                 variante="secundario"
                                 tamano="sm"
                                 onClick={() => setEditandoObs((p) => { const n = { ...p }; delete n[getId(g)]; return n })}
@@ -302,10 +302,10 @@ export default function SoporteGarantiasWO() {
                             </>
                           ) : (
                             <>
-                              <button type="button" className="enlace-accion" onClick={() => iniciarEdicion(g)}>
+                              <button data-analytics-id="garantias.editar" type="button" className="enlace-accion" onClick={() => iniciarEdicion(g)}>
                                 Editar
                               </button>
-                              <button
+                              <button data-analytics-id="garantias.eliminar"
                                 type="button"
                                 className="enlace-accion enlace-accion-peligro"
                                 onClick={() => eliminar(getId(g))}

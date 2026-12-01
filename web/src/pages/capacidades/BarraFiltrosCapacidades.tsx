@@ -30,9 +30,9 @@ export function BarraFiltrosCapacidades({
       <div>
         <span className="etiqueta">Año</span>
         <div className="flex items-center gap-1" role="group" aria-label="Año">
-          <Boton tamano="sm" aria-label="Año anterior" onClick={() => onAnio(anio - 1)}>‹</Boton>
+          <Boton data-analytics-id="capacidades.anio_anterior" tamano="sm" aria-label="Año anterior" onClick={() => onAnio(anio - 1)}>‹</Boton>
           {[anio - 1, anio, anio + 1].map((a) => (
-            <Boton
+            <Boton data-analytics-id="capacidades.anio"
               key={a}
               tamano="sm"
               variante={a === anio ? 'primario' : 'secundario'}
@@ -42,16 +42,16 @@ export function BarraFiltrosCapacidades({
               {a}
             </Boton>
           ))}
-          <Boton tamano="sm" aria-label="Año siguiente" onClick={() => onAnio(anio + 1)}>›</Boton>
+          <Boton data-analytics-id="capacidades.anio_siguiente" tamano="sm" aria-label="Año siguiente" onClick={() => onAnio(anio + 1)}>›</Boton>
         </div>
       </div>
 
       <div>
         <span className="etiqueta">Vista</span>
         <div className="flex gap-1" role="group" aria-label="Vista">
-          <Boton tamano="sm" variante={vista === 'persona' ? 'primario' : 'secundario'}
+          <Boton data-analytics-id="capacidades.vista_persona" tamano="sm" variante={vista === 'persona' ? 'primario' : 'secundario'}
             aria-pressed={vista === 'persona'} onClick={() => onVista('persona')}>Por persona</Boton>
-          <Boton tamano="sm" variante={vista === 'equipo' ? 'primario' : 'secundario'}
+          <Boton data-analytics-id="capacidades.vista_equipo" tamano="sm" variante={vista === 'equipo' ? 'primario' : 'secundario'}
             aria-pressed={vista === 'equipo'} onClick={() => onVista('equipo')}>Por equipo</Boton>
         </div>
       </div>
@@ -59,14 +59,14 @@ export function BarraFiltrosCapacidades({
       <div>
         <span className="etiqueta">Mostrar</span>
         <div className="flex gap-1" role="group" aria-label="Mostrar">
-          <Boton tamano="sm" variante={modo === 'horas' ? 'primario' : 'secundario'}
+          <Boton data-analytics-id="capacidades.modo_horas" tamano="sm" variante={modo === 'horas' ? 'primario' : 'secundario'}
             aria-pressed={modo === 'horas'} onClick={() => onModo('horas')}>Horas</Boton>
-          <Boton tamano="sm" variante={modo === 'pct' ? 'primario' : 'secundario'}
+          <Boton data-analytics-id="capacidades.modo_porcentaje" tamano="sm" variante={modo === 'pct' ? 'primario' : 'secundario'}
             aria-pressed={modo === 'pct'} onClick={() => onModo('pct')}>% de la base</Boton>
         </div>
       </div>
 
-      <Campo
+      <Campo data-analytics-id="capacidades.buscar"
         etiqueta="Buscar"
         compacto
         type="search"
@@ -77,7 +77,7 @@ export function BarraFiltrosCapacidades({
         className="w-48"
       />
 
-      <Selector
+      <Selector data-analytics-id="capacidades.rol"
         etiqueta="Rol"
         compacto
         value={filtros.rol}
@@ -89,7 +89,7 @@ export function BarraFiltrosCapacidades({
 
       <div>
         <span className="etiqueta">&nbsp;</span>
-        <Boton
+        <Boton data-analytics-id="capacidades.solo_alertas"
           tamano="sm"
           variante={filtros.soloAlertas ? 'primario' : 'secundario'}
           aria-pressed={filtros.soloAlertas}
