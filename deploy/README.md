@@ -31,6 +31,24 @@ El script: compila el frontend, copia `api/` y `web/dist/` a `PUBLISH_DIR`, crea
 entorno virtual e instala dependencias, verifica que la app importa, genera el
 `web.config`, crea/actualiza la aplicaciÃ³n IIS y ajusta permisos.
 
+## Actualizar sin administrador (modo ACT)
+
+Para actualizar una instalación ya publicada y configurada (sitio, grupo de aplicaciones,
+HttpPlatformHandler y permisos existentes) basta con poder escribir en la carpeta del sitio:
+
+```
+bat\publicar-iis.bat ACT        (o la opción [3] del menú)
+```
+
+- Usa la misma carpeta que PND (`E:\IIS_PRD\Sistema Integrado`) y no exige administrador.
+- Compila el frontend (`npm ci`), copia los archivos, fusiona `.env`, ejecuta `pip install` solo
+  si cambió `api\pyproject.toml`, verifica el import y regenera `web.config`.
+- Omite Python, HttpPlatformHandler, `appcmd` e `icacls`. La aplicación se reinicia sola porque
+  HttpPlatformHandler reinicia el proceso al cambiar `web.config`.
+- Requiere que exista `api\.venv`; la primera publicación necesita administrador (opción 1).
+- Si `pip` falla por archivos `.pyd` bloqueados, recicla el grupo de aplicaciones desde el
+  Administrador de IIS (o pídelo a infraestructura) y repite.
+
 ## Estructura publicada
 
 ```
