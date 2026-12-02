@@ -34,6 +34,7 @@ const GRUPOS: Grupo[] = [
       { to: '/dashboard-analistas', label: 'Analista de requerimientos', icono: 'personas', permiso: 'dashboard.ver' },
       { to: '/dashboard-estados', label: 'Estados', icono: 'marcador', permiso: 'dashboard.estados.ver' },
       { to: '/dashboard-backlog', label: 'Backlog', icono: 'portafolio', permiso: 'dashboard.squad.ver' },
+            { to: '/dashboard-soporte', label: 'Soporte', icono: 'fabrica', permiso: 'soporte.solicitudes_fabrica.ver' },
     ],
   },
   {
