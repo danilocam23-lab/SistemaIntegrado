@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 """API de Soporte / Solicitudes Fábrica."""
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -20,6 +22,9 @@ from app.services.vigencia import hoy_bogota
 router = APIRouter(prefix="/soporte/solicitudes-fabrica", tags=["soporte"])
 # Alias con el contrato corto ``/soporte/wo-proximas-vencer`` (mismo handler).
 router_alias = APIRouter(prefix="/soporte", tags=["soporte"])
+
+
+_PATRON_FECHA = r"^\d{4}-\d{2}-\d{2}$"
 
 
 class DetalleAnsUpdate(BaseModel):
@@ -57,6 +62,59 @@ async def resumen(
 ) -> dict:
     """Resumen ligero: solo campos clave por registro, sin datos completos."""
     return await SoporteSolicitudesFabricaService.resumen(ctx)
+
+
+@router.get("/dashboard-agregado")
+@router_alias.get("/dashboard-agregado")
+async def dashboard_agregado(
+    lider: list[str] | None = Query(None),
+    task: list[str] | None = Query(None),
+    ci: list[str] | None = Query(None),
+    asgrp: list[str] | None = Query(None),
+    fecha_fin_real_desde: str | None = Query(None, pattern=_PATRON_FECHA),
+    fecha_fin_real_hasta: str | None = Query(None, pattern=_PATRON_FECHA),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+) -> dict:
+    """Conteos de WO únicas por líder, task, ASGRP y CI, agregados en MongoDB.
+
+    Filtros opcionales (listas con parámetro repetido) aplicados antes de agrupar."""
+    return await SoporteSolicitudesFabricaService.dashboard_agregado(
+        ctx, lider, task, ci, asgrp, fecha_fin_real_desde, fecha_fin_real_hasta
+    )
+
+
+@router.get("/dashboard-opciones")
+@router_alias.get("/dashboard-opciones")
+async def dashboard_opciones(
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+) -> dict:
+    """Valores distintos ordenados de líder, task, ASGRP y CI (sin filtros)."""
+    return await SoporteSolicitudesFabricaService.dashboard_opciones(ctx)
+
+
+@router.get("/dashboard-detalle")
+@router_alias.get("/dashboard-detalle")
+async def dashboard_detalle(
+    dimension: Literal["lider", "task", "asgrp", "ci"],
+    valor: str | None = Query(None),
+    lider: list[str] | None = Query(None),
+    task: list[str] | None = Query(None),
+    ci: list[str] | None = Query(None),
+    asgrp: list[str] | None = Query(None),
+    fecha_fin_real_desde: str | None = Query(None, pattern=_PATRON_FECHA),
+    fecha_fin_real_hasta: str | None = Query(None, pattern=_PATRON_FECHA),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+) -> dict:
+    """WO (solo campos mínimos) de un grupo del dashboard; sin ``valor`` devuelve todas.
+
+    Los filtros opcionales se combinan con ``dimension``/``valor``."""
+    return await SoporteSolicitudesFabricaService.dashboard_detalle(
+        ctx, dimension, valor, lider, task, ci, asgrp,
+        fecha_fin_real_desde, fecha_fin_real_hasta,
+    )
 
 
 @router.get("/ans-datos")

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, LabelList, Tooltip, XAxis, YAxis } from 'recharts'
 import client from '../api/client'
 import { mensajeError } from '../api/hooks'
 import Modal from '../components/Modal'
-import { Aviso, Boton, EncabezadoPagina, Icono, Kpi, TablaScroll } from '../components/ui'
+import { Aviso, BarraFiltros, Boton, Campo, EncabezadoPagina, FiltroDesplegable, Icono, Kpi, TablaScroll } from '../components/ui'
 import {
   COLOR_GRAFICA,
   ContenedorGrafica,
@@ -16,158 +16,266 @@ import {
   etiquetaBarra,
   rejilla,
 } from '../components/ui/graficas'
-import type { ListadoPaginadoResponse } from './solicitudes-fabrica/tiposSolicitudes'
-
-const SIN_DATO = '(Sin dato)'
-const SIN_TASK = '(Sin task)'
-const MAX_BARRAS = 15
-const CAMPOS_TASK_NOMBRE = ['Task Name 10', 'Task Name 20', 'Task Name 30']
-
-interface FilaWO {
-  id: string
-  ci: string
-  asgrp: string
-  lider: string
-  status: string
-  tasks: string[]
-}
 
 type Dimension = 'lider' | 'task' | 'asgrp' | 'ci'
-
-interface DefinicionGrafica {
-  dimension: Dimension
-  titulo: string
-  descripcion: string
-  etiqueta: string
-}
-
-const GRAFICAS: DefinicionGrafica[] = [
-  { dimension: 'lider', titulo: 'WO por Líder', descripcion: 'Work Orders únicas por líder', etiqueta: 'Líder' },
-  {
-    dimension: 'task',
-    titulo: 'WO por Task',
-    descripcion: 'Una WO cuenta una vez por cada Task Name (10/20/30) no vacío',
-    etiqueta: 'Task',
-  },
-  { dimension: 'asgrp', titulo: 'WO por ASGRP', descripcion: 'Work Orders únicas por grupo asignado', etiqueta: 'ASGRP' },
-  { dimension: 'ci', titulo: 'WO por CI', descripcion: 'Work Orders únicas por Configuration Item', etiqueta: 'CI' },
-]
 
 interface Grupo {
   nombre: string
   cantidad: number
-  filas: FilaWO[]
+}
+
+interface AgregadoDashboard {
+  total_wo: number
+  lideres: Grupo[]
+  tasks: Grupo[]
+  asgrp: Grupo[]
+  ci: Grupo[]
+}
+
+interface OpcionesDashboard {
+  lideres: string[]
+  tasks: string[]
+  asgrp: string[]
+  ci: string[]
+}
+
+interface FilaWO {
+  wo: string
+  ci: string
+  asgrp: string
+  lider: string
+  status: string
+  task: string
+}
+
+interface RespuestaDetalle {
+  dimension: string
+  valor: string | null
+  total: number
+  wos: FilaWO[]
 }
 
 interface DetalleAbierto {
   titulo: string
   subtitulo: string
-  /** Filas con la categoría a la que pertenecen (útil en el detalle completo). */
-  filas: Array<{ fila: FilaWO; categoria: string }>
-  mostrarCategoria: boolean
+  cargando: boolean
+  error: string
+  filas: FilaWO[]
 }
 
-function limpiar(valor: string | undefined | null): string {
-  return (valor ?? '').trim()
+const ETIQUETAS: Record<Dimension, string> = { lider: 'Líder', task: 'Task', asgrp: 'ASGRP', ci: 'CI' }
+const TITULOS: Record<Dimension, string> = {
+  lider: 'WO por Líder',
+  task: 'WO por Task',
+  asgrp: 'WO por ASGRP',
+  ci: 'WO por CI',
+}
+const DESCRIPCIONES: Record<Dimension, string> = {
+  lider: 'Work Orders únicas por líder',
+  task: 'Una WO cuenta una vez por cada Task Name (10/20/30) no vacío',
+  asgrp: 'Work Orders únicas por grupo asignado',
+  ci: 'Work Orders únicas por Configuration Item',
 }
 
-/** Valores de la WO para una dimensión (la de Task puede tener varios). */
-function valoresDe(fila: FilaWO, dimension: Dimension): string[] {
-  switch (dimension) {
-    case 'lider':
-      return [fila.lider || SIN_DATO]
-    case 'asgrp':
-      return [fila.asgrp || SIN_DATO]
-    case 'ci':
-      return [fila.ci || SIN_DATO]
-    case 'task':
-      return fila.tasks.length > 0 ? fila.tasks : [SIN_TASK]
-  }
-}
-
-function agrupar(filas: FilaWO[], dimension: Dimension): Grupo[] {
-  const mapa = new Map<string, FilaWO[]>()
-  for (const fila of filas) {
-    for (const valor of valoresDe(fila, dimension)) {
-      const lista = mapa.get(valor)
-      if (lista) lista.push(fila)
-      else mapa.set(valor, [fila])
-    }
-  }
-  return Array.from(mapa, ([nombre, lista]) => ({ nombre, cantidad: lista.length, filas: lista })).sort(
-    (a, b) => b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre, 'es'),
-  )
-}
+const MAX_BARRAS_CI = 15
+const ALTO_MAXIMO_TARJETA = 480
+const PX_POR_CARACTER = 6.6
+const ANCHO_EJE_MIN = 120
+const ANCHO_EJE_MAX = 380
 
 function recortar(texto: string, max = 22): string {
   return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto
 }
 
+/** Tarjeta con tabla Nombre | Cantidad de WO; todas las filas, con scroll vertical interno. */
+function TarjetaTabla({
+  titulo,
+  descripcion,
+  etiqueta,
+  grupos,
+  onAbrirGrupo,
+  onAbrirTodo,
+}: {
+  titulo: string
+  descripcion: string
+  etiqueta: string
+  grupos: Grupo[]
+  onAbrirGrupo: (grupo: Grupo) => void
+  onAbrirTodo: () => void
+}) {
+  return (
+    <div className="tarjeta min-w-0">
+      <div className="tarjeta-encabezado">
+        <div className="min-w-0">
+          <h3 className="titulo-seccion truncate">{titulo}</h3>
+          <p className="subtitulo-pagina">{`${descripcion}. Clic en una fila para ver el detalle`}</p>
+        </div>
+        <Boton tamano="sm" variante="secundario" onClick={onAbrirTodo} disabled={grupos.length === 0}>
+          Ver detalle
+        </Boton>
+      </div>
+      <div className="tarjeta-pad">
+        {grupos.length === 0 ? (
+          <div className="flex h-[220px] items-center justify-center text-center text-sm text-slate-400">
+            Sin datos para el filtro actual
+          </div>
+        ) : (
+          <div className="overflow-y-auto" style={{ maxHeight: ALTO_MAXIMO_TARJETA }}>
+            <TablaScroll plano>
+              <table className="tabla">
+                <thead>
+                  <tr>
+                    <th>{etiqueta}</th>
+                    <th className="text-right">Cantidad de WO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grupos.map((g) => (
+                    <tr
+                      key={g.nombre}
+                      className="cursor-pointer"
+                      tabIndex={0}
+                      onClick={() => onAbrirGrupo(g)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          onAbrirGrupo(g)
+                        }
+                      }}
+                    >
+                      <td>{g.nombre}</td>
+                      <td className="text-right tabular-nums">{g.cantidad.toLocaleString('es-CO')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TablaScroll>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function DashboardSoporte() {
-  const [respuesta, setRespuesta] = useState<ListadoPaginadoResponse | null>(null)
+  const [agregado, setAgregado] = useState<AgregadoDashboard | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [detalle, setDetalle] = useState<DetalleAbierto | null>(null)
+  const peticionDetalle = useRef(0)
+  const peticionAgregado = useRef(0)
 
-  const recargar = useCallback(async (): Promise<void> => {
-    setCargando(true)
-    setError('')
-    try {
-      const { data } = await client.get<ListadoPaginadoResponse>('/soporte/solicitudes-fabrica')
-      setRespuesta(data)
-    } catch (err) {
-      setError(mensajeError(err))
-    } finally {
-      setCargando(false)
-    }
-  }, [])
+  const [opciones, setOpciones] = useState<OpcionesDashboard>({ lideres: [], tasks: [], asgrp: [], ci: [] })
+  const [filtroLider, setFiltroLider] = useState<Set<string>>(new Set())
+  const [filtroTask, setFiltroTask] = useState<Set<string>>(new Set())
+  const [filtroCi, setFiltroCi] = useState<Set<string>>(new Set())
+  const [filtroAsgrp, setFiltroAsgrp] = useState<Set<string>>(new Set())
+  const [fechaDesde, setFechaDesde] = useState('')
+  const [fechaHasta, setFechaHasta] = useState('')
 
-  useEffect(() => {
-    void recargar()
-  }, [recargar])
+  const hayFiltros =
+    filtroLider.size > 0 ||
+    filtroTask.size > 0 ||
+    filtroCi.size > 0 ||
+    filtroAsgrp.size > 0 ||
+    fechaDesde !== '' ||
+    fechaHasta !== ''
 
-  // Una fila por Work Order ID (si se repite, se conserva la primera).
-  const filas = useMemo<FilaWO[]>(() => {
-    const vistos = new Map<string, FilaWO>()
-    for (const registro of respuesta?.registros ?? []) {
-      const datos = registro.datos ?? {}
-      const id = limpiar(datos['Work Order ID'])
-      if (!id || vistos.has(id)) continue
-      const tasks = Array.from(new Set(CAMPOS_TASK_NOMBRE.map((campo) => limpiar(datos[campo])).filter(Boolean)))
-      vistos.set(id, {
-        id,
-        ci: limpiar(datos['CI']),
-        asgrp: limpiar(datos['ASGRP']),
-        lider: limpiar(registro.lider) || limpiar(datos['Lider']),
-        status: limpiar(datos['Status WO']),
-        tasks,
-      })
-    }
-    return Array.from(vistos.values())
-  }, [respuesta])
-
-  const grupos = useMemo(
-    () => Object.fromEntries(GRAFICAS.map((g) => [g.dimension, agrupar(filas, g.dimension)])) as Record<Dimension, Grupo[]>,
-    [filas],
+  /** Parámetros de consulta con los filtros activos (los multivalor se repiten). */
+  const construirParams = useCallback(
+    (extra?: Record<string, string>): URLSearchParams => {
+      const p = new URLSearchParams()
+      filtroLider.forEach((v) => p.append('lider', v))
+      filtroTask.forEach((v) => p.append('task', v))
+      filtroCi.forEach((v) => p.append('ci', v))
+      filtroAsgrp.forEach((v) => p.append('asgrp', v))
+      if (fechaDesde) p.append('fecha_fin_real_desde', fechaDesde)
+      if (fechaHasta) p.append('fecha_fin_real_hasta', fechaHasta)
+      if (extra) Object.entries(extra).forEach(([k, v]) => p.append(k, v))
+      return p
+    },
+    [filtroLider, filtroTask, filtroCi, filtroAsgrp, fechaDesde, fechaHasta],
   )
 
-  function abrirGrupo(def: DefinicionGrafica, grupo: Grupo): void {
-    setDetalle({
-      titulo: `${def.etiqueta}: ${grupo.nombre}`,
-      subtitulo: `${grupo.cantidad} WO`,
-      filas: grupo.filas.map((fila) => ({ fila, categoria: grupo.nombre })),
-      mostrarCategoria: false,
-    })
+  useEffect(() => {
+    client
+      .get<OpcionesDashboard>('/soporte/dashboard-opciones')
+      .then(({ data }) => setOpciones(data))
+      .catch((err) => setError(mensajeError(err)))
+  }, [])
+
+  // Recarga con debounce al cambiar cualquier filtro; descarta respuestas viejas
+  useEffect(() => {
+    const id = ++peticionAgregado.current
+    setCargando(true)
+    const temporizador = window.setTimeout(async () => {
+      try {
+        const { data } = await client.get<AgregadoDashboard>('/soporte/dashboard-agregado', {
+          params: construirParams(),
+        })
+        if (id !== peticionAgregado.current) return
+        setAgregado(data)
+        setError('')
+      } catch (err) {
+        if (id !== peticionAgregado.current) return
+        setError(mensajeError(err))
+      } finally {
+        if (id === peticionAgregado.current) setCargando(false)
+      }
+    }, 300)
+    return () => window.clearTimeout(temporizador)
+  }, [construirParams])
+
+  function limpiarFiltros(): void {
+    setFiltroLider(new Set())
+    setFiltroTask(new Set())
+    setFiltroCi(new Set())
+    setFiltroAsgrp(new Set())
+    setFechaDesde('')
+    setFechaHasta('')
   }
 
-  function abrirTodo(def: DefinicionGrafica): void {
+  const lideres = agregado?.lideres ?? []
+  const tasks = agregado?.tasks ?? []
+  const asgrp = agregado?.asgrp ?? []
+  const ci = agregado?.ci ?? []
+  const totalWo = agregado?.total_wo ?? 0
+
+  async function abrirDetalle(dimension: Dimension, valor?: string, cantidad?: number): Promise<void> {
+    const id = ++peticionDetalle.current
     setDetalle({
-      titulo: `Detalle ${def.titulo}`,
-      subtitulo: `${filas.length} WO únicas`,
-      filas: grupos[def.dimension].flatMap((g) => g.filas.map((fila) => ({ fila, categoria: g.nombre }))),
-      mostrarCategoria: true,
+      titulo: valor !== undefined ? `${ETIQUETAS[dimension]}: ${valor}` : `Detalle ${TITULOS[dimension]}`,
+      subtitulo: cantidad !== undefined ? `${cantidad} WO` : `${totalWo} WO únicas`,
+      cargando: true,
+      error: '',
+      filas: [],
     })
+    try {
+      const { data } = await client.get<RespuestaDetalle>('/soporte/dashboard-detalle', {
+        params: construirParams(valor !== undefined ? { dimension, valor } : { dimension }),
+      })
+      if (id !== peticionDetalle.current) return
+      setDetalle((previo) =>
+        previo ? { ...previo, cargando: false, filas: data.wos, subtitulo: `${data.total} WO` } : previo,
+      )
+    } catch (err) {
+      if (id !== peticionDetalle.current) return
+      setDetalle((previo) => (previo ? { ...previo, cargando: false, error: mensajeError(err) } : previo))
+    }
   }
+
+  function cerrarDetalle(): void {
+    peticionDetalle.current++
+    setDetalle(null)
+  }
+
+  const anchoEjeAsgrp = Math.min(
+    ANCHO_EJE_MAX,
+    Math.max(ANCHO_EJE_MIN, Math.ceil(asgrp.reduce((m, g) => Math.max(m, g.nombre.length), 0) * PX_POR_CARACTER) + 16),
+  )
+  const altoAsgrp = Math.max(220, asgrp.length * 30 + 40)
+  const barrasCi = ci.slice(0, MAX_BARRAS_CI)
+  const altoCi = Math.max(220, barrasCi.length * 30 + 40)
 
   return (
     <>
@@ -175,81 +283,146 @@ export default function DashboardSoporte() {
         icono={<Icono nombre="grafico-barras" />}
         titulo="Dashboard de Soporte"
         descripcion="Work Orders de Solicitudes Fábrica por líder, task, ASGRP y CI"
-        acciones={
-          <Boton variante="secundario" onClick={() => void recargar()} disabled={cargando}>
-            {cargando ? 'Cargando…' : 'Actualizar'}
-          </Boton>
-        }
       />
 
       <div className="pagina">
+        <BarraFiltros className="mb-4">
+          <FiltroDesplegable label="Líder" opciones={opciones.lideres} activos={filtroLider} setActivos={setFiltroLider} anchoPanel="260px" />
+          <FiltroDesplegable label="Task" opciones={opciones.tasks} activos={filtroTask} setActivos={setFiltroTask} anchoPanel="260px" />
+          <FiltroDesplegable label="CI" opciones={opciones.ci} activos={filtroCi} setActivos={setFiltroCi} anchoPanel="300px" />
+          <FiltroDesplegable label="ASGRP" opciones={opciones.asgrp} activos={filtroAsgrp} setActivos={setFiltroAsgrp} anchoPanel="300px" />
+          <Campo
+            type="date"
+            compacto
+            etiqueta="Fecha Fin Real desde"
+            value={fechaDesde}
+            max={fechaHasta || undefined}
+            onChange={(e) => setFechaDesde(e.target.value)}
+          />
+          <Campo
+            type="date"
+            compacto
+            etiqueta="Fecha Fin Real hasta"
+            value={fechaHasta}
+            min={fechaDesde || undefined}
+            onChange={(e) => setFechaHasta(e.target.value)}
+          />
+          <Boton variante="secundario" onClick={limpiarFiltros} disabled={!hayFiltros}>
+            Limpiar filtros
+          </Boton>
+          {cargando && agregado && (
+            <span className="text-xs text-slate-500" role="status">
+              Actualizando…
+            </span>
+          )}
+        </BarraFiltros>
+
         {error && (
           <Aviso tono="error" className="mb-4">
             {error}
           </Aviso>
         )}
 
-        {cargando && !respuesta ? (
+        {cargando && !agregado ? (
           <p className="py-16 text-center text-sm text-slate-500" role="status">
             Cargando Work Orders…
           </p>
         ) : (
           <>
             <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <Kpi rotulo="WO únicas" valor={filas.length.toLocaleString('es-CO')} nota="en la aplicación activa" acento={COLOR_GRAFICA.serie} />
-              <Kpi rotulo="Líderes" valor={grupos.lider.length} nota="con WO" acento={COLOR_GRAFICA.serie} />
-              <Kpi rotulo="ASGRP" valor={grupos.asgrp.length} nota="grupos distintos" acento={COLOR_GRAFICA.serie} />
-              <Kpi rotulo="CI" valor={grupos.ci.length} nota="distintos" acento={COLOR_GRAFICA.serie} />
+              <Kpi rotulo="WO únicas" valor={totalWo.toLocaleString('es-CO')} nota="en la aplicación activa" acento={COLOR_GRAFICA.serie} />
+              <Kpi rotulo="Líderes" valor={lideres.length} nota="con WO" acento={COLOR_GRAFICA.serie} />
+              <Kpi rotulo="ASGRP" valor={asgrp.length} nota="grupos distintos" acento={COLOR_GRAFICA.serie} />
+              <Kpi rotulo="CI" valor={ci.length} nota="distintos" acento={COLOR_GRAFICA.serie} />
             </div>
 
             <div className="grid gap-6 xl:grid-cols-2">
-              {GRAFICAS.map((def) => {
-                const todos = grupos[def.dimension]
-                const visibles = todos.slice(0, MAX_BARRAS)
-                const alto = Math.max(220, visibles.length * 30 + 40)
-                return (
-                  <ContenedorGrafica
-                    key={def.dimension}
-                    titulo={def.titulo}
-                    descripcion={
-                      todos.length > MAX_BARRAS
-                        ? `${def.descripcion} · Top ${MAX_BARRAS} de ${todos.length}. Clic en una barra para ver el detalle`
-                        : `${def.descripcion}. Clic en una barra para ver el detalle`
-                    }
-                    alto={alto}
-                    vacio={visibles.length === 0}
-                    acciones={
-                      <Boton tamano="sm" variante="secundario" onClick={() => abrirTodo(def)} disabled={filas.length === 0}>
-                        Ver detalle
-                      </Boton>
-                    }
+              <TarjetaTabla
+                titulo={TITULOS.lider}
+                descripcion={DESCRIPCIONES.lider}
+                etiqueta={ETIQUETAS.lider}
+                grupos={lideres}
+                onAbrirGrupo={(g) => void abrirDetalle('lider', g.nombre, g.cantidad)}
+                onAbrirTodo={() => void abrirDetalle('lider')}
+              />
+              <TarjetaTabla
+                titulo={TITULOS.task}
+                descripcion={DESCRIPCIONES.task}
+                etiqueta={ETIQUETAS.task}
+                grupos={tasks}
+                onAbrirGrupo={(g) => void abrirDetalle('task', g.nombre, g.cantidad)}
+                onAbrirTodo={() => void abrirDetalle('task')}
+              />
+
+              <ContenedorGrafica
+                titulo={TITULOS.asgrp}
+                descripcion={`${DESCRIPCIONES.asgrp} · ${asgrp.length} ASGRP. Clic en una barra para ver el detalle`}
+                alto={altoAsgrp}
+                altoMaximo={ALTO_MAXIMO_TARJETA}
+                vacio={asgrp.length === 0}
+                acciones={
+                  <Boton tamano="sm" variante="secundario" onClick={() => void abrirDetalle('asgrp')} disabled={asgrp.length === 0}>
+                    Ver detalle
+                  </Boton>
+                }
+              >
+                <BarChart data={asgrp} layout="vertical" margin={{ top: 4, right: 32, left: 4, bottom: 4 }}>
+                  <CartesianGrid {...rejilla('vertical')} />
+                  <XAxis type="number" {...ejeValor()} />
+                  <YAxis type="category" dataKey="nombre" width={anchoEjeAsgrp} interval={0} {...ejeCategoria()} />
+                  <Tooltip content={<TooltipGrafica sufijo=" WO" />} cursor={{ fill: '#f1f5f9' }} />
+                  <Bar
+                    dataKey="cantidad"
+                    name="WO"
+                    fill={COLOR_GRAFICA.serie}
+                    radius={[0, 4, 4, 0]}
+                    cursor="pointer"
+                    onClick={(_barra, indice) => void abrirDetalle('asgrp', asgrp[indice].nombre, asgrp[indice].cantidad)}
                   >
-                    <BarChart data={visibles} layout="vertical" margin={{ top: 4, right: 32, left: 4, bottom: 4 }}>
-                      <CartesianGrid {...rejilla('vertical')} />
-                      <XAxis type="number" {...ejeValor()} />
-                      <YAxis
-                        type="category"
-                        dataKey="nombre"
-                        width={150}
-                        interval={0}
-                        tickFormatter={(v: string) => recortar(v)}
-                        {...ejeCategoria()}
-                      />
-                      <Tooltip content={<TooltipGrafica sufijo=" WO" />} cursor={{ fill: '#f1f5f9' }} />
-                      <Bar
-                        dataKey="cantidad"
-                        name="WO"
-                        fill={COLOR_GRAFICA.serie}
-                        radius={[0, 4, 4, 0]}
-                        cursor="pointer"
-                        onClick={(_barra, indice) => abrirGrupo(def, visibles[indice])}
-                      >
-                        <LabelList dataKey="cantidad" {...etiquetaBarra('right')} />
-                      </Bar>
-                    </BarChart>
-                  </ContenedorGrafica>
-                )
-              })}
+                    <LabelList dataKey="cantidad" {...etiquetaBarra('right')} />
+                  </Bar>
+                </BarChart>
+              </ContenedorGrafica>
+
+              <ContenedorGrafica
+                titulo={TITULOS.ci}
+                descripcion={
+                  ci.length > MAX_BARRAS_CI
+                    ? `${DESCRIPCIONES.ci} · Top ${MAX_BARRAS_CI} de ${ci.length}. Clic en una barra para ver el detalle`
+                    : `${DESCRIPCIONES.ci}. Clic en una barra para ver el detalle`
+                }
+                alto={altoCi}
+                vacio={barrasCi.length === 0}
+                acciones={
+                  <Boton tamano="sm" variante="secundario" onClick={() => void abrirDetalle('ci')} disabled={ci.length === 0}>
+                    Ver detalle
+                  </Boton>
+                }
+              >
+                <BarChart data={barrasCi} layout="vertical" margin={{ top: 4, right: 32, left: 4, bottom: 4 }}>
+                  <CartesianGrid {...rejilla('vertical')} />
+                  <XAxis type="number" {...ejeValor()} />
+                  <YAxis
+                    type="category"
+                    dataKey="nombre"
+                    width={150}
+                    interval={0}
+                    tickFormatter={(v: string) => recortar(v)}
+                    {...ejeCategoria()}
+                  />
+                  <Tooltip content={<TooltipGrafica sufijo=" WO" />} cursor={{ fill: '#f1f5f9' }} />
+                  <Bar
+                    dataKey="cantidad"
+                    name="WO"
+                    fill={COLOR_GRAFICA.serie}
+                    radius={[0, 4, 4, 0]}
+                    cursor="pointer"
+                    onClick={(_barra, indice) => void abrirDetalle('ci', barrasCi[indice].nombre, barrasCi[indice].cantidad)}
+                  >
+                    <LabelList dataKey="cantidad" {...etiquetaBarra('right')} />
+                  </Bar>
+                </BarChart>
+              </ContenedorGrafica>
             </div>
           </>
         )}
@@ -257,17 +430,22 @@ export default function DashboardSoporte() {
 
       <Modal
         abierto={detalle !== null}
-        onCerrar={() => setDetalle(null)}
+        onCerrar={cerrarDetalle}
         titulo={detalle?.titulo ?? ''}
         subtitulo={detalle?.subtitulo}
         ancho="completo"
       >
-        {detalle && (
+        {detalle?.cargando && (
+          <p className="py-12 text-center text-sm text-slate-500" role="status">
+            Cargando detalle…
+          </p>
+        )}
+        {detalle && !detalle.cargando && detalle.error && <Aviso tono="error">{detalle.error}</Aviso>}
+        {detalle && !detalle.cargando && !detalle.error && (
           <TablaScroll>
             <table className="tabla">
               <thead>
                 <tr>
-                  {detalle.mostrarCategoria && <th>Categoría</th>}
                   <th>Work Order ID</th>
                   <th>CI</th>
                   <th>ASGRP</th>
@@ -277,15 +455,21 @@ export default function DashboardSoporte() {
                 </tr>
               </thead>
               <tbody>
-                {detalle.filas.map(({ fila, categoria }, i) => (
-                  <tr key={`${categoria}-${fila.id}-${i}`}>
-                    {detalle.mostrarCategoria && <td>{categoria}</td>}
-                    <td className="font-mono">{fila.id}</td>
+                {detalle.filas.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="text-center text-slate-400">
+                      Sin Work Orders
+                    </td>
+                  </tr>
+                )}
+                {detalle.filas.map((fila, i) => (
+                  <tr key={`${fila.wo}-${i}`}>
+                    <td className="font-mono">{fila.wo}</td>
                     <td>{fila.ci || '—'}</td>
                     <td>{fila.asgrp || '—'}</td>
                     <td>{fila.lider || '—'}</td>
                     <td>{fila.status || '—'}</td>
-                    <td>{fila.tasks.length > 0 ? fila.tasks.join(' · ') : '—'}</td>
+                    <td>{fila.task || '—'}</td>
                   </tr>
                 ))}
               </tbody>

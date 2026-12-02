@@ -98,6 +98,8 @@ interface PropsContenedorGrafica {
   icono?: ReactNode
   acciones?: ReactNode
   alto: number
+  /** Si se define, la gráfica mide `alto` pero la tarjeta muestra como máximo este alto con scroll vertical. */
+  altoMaximo?: number
   vacio: boolean
   children: ReactElement
 }
@@ -113,6 +115,7 @@ export function ContenedorGrafica({
   icono,
   acciones,
   alto,
+  altoMaximo,
   vacio,
   children,
 }: PropsContenedorGrafica) {
@@ -141,9 +144,11 @@ export function ContenedorGrafica({
             Sin datos para el filtro actual
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={alto}>
-            {children}
-          </ResponsiveContainer>
+          <div className={altoMaximo ? 'overflow-y-auto' : undefined} style={altoMaximo ? { maxHeight: altoMaximo } : undefined}>
+            <ResponsiveContainer width="100%" height={alto}>
+              {children}
+            </ResponsiveContainer>
+          </div>
         )}
       </div>
     </div>

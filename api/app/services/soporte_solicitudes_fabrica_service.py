@@ -40,6 +40,10 @@ logger = logging.getLogger(__name__)
 # la carpeta donde el proceso automático busca el Excel de Solicitudes Fábrica.
 CLAVE_RUTA_CARGA_LOCAL = "soporte.solicitudes_fabrica.ruta_carga_local"
 
+# Etiquetas del dashboard de soporte para valores vacíos.
+SIN_DATO = "(Sin dato)"
+SIN_TASK = "(Sin task)"
+
 
 DEFAULT_FUENTE_URL = (
     "https://globalhitss-my.sharepoint.com/:f:/r/personal/storage01_col_hitss_com/Documents/"
@@ -777,6 +781,220 @@ class SoporteSolicitudesFabricaService:
                 },
             })
         return {"total": len(registros_ans), "registros": registros_ans}
+
+    @staticmethod
+    def _pipeline_wo_unicas(ctx: ContextoAplicacion) -> list[dict]:
+        """Pipeline base del dashboard: una fila por ``Work Order ID`` (la primera
+        por ``fila_origen``), con ``ci/asgrp/lider/status`` recortados y ``tasks``
+        (nombres distintos no vacíos de Task Name 10/20/30, en orden)."""
+
+        def txt(ruta: str) -> dict:
+            return {"$trim": {"input": {"$toString": {"$ifNull": [ruta, ""]}}}}
+
+        return [
+            {"$match": ctx.filtro()},
+            {"$project": {
+                "fila_origen": 1,
+                "wo": txt("$datos.Work Order ID"),
+                "ci": txt("$datos.CI"),
+                "asgrp": txt("$datos.ASGRP"),
+                "lider_reg": txt("$lider"),
+                "lider_dat": txt("$datos.Lider"),
+                "status": txt("$datos.Status WO"),
+                "t": [txt(f"$datos.Task Name {n}") for n in (10, 20, 30)],
+                "fecha": {"$substrCP": [txt("$datos.Fecha_Fin_Real"), 0, 10]},
+            }},
+            {"$match": {"wo": {"$ne": ""}}},
+            {"$sort": {"fila_origen": 1, "_id": 1}},
+            {"$group": {
+                "_id": "$wo",
+                "ci": {"$first": "$ci"},
+                "asgrp": {"$first": "$asgrp"},
+                "lider_reg": {"$first": "$lider_reg"},
+                "lider_dat": {"$first": "$lider_dat"},
+                "status": {"$first": "$status"},
+                "t": {"$first": "$t"},
+                "fecha": {"$first": "$fecha"},
+            }},
+            {"$project": {
+                "_id": 0,
+                "wo": "$_id",
+                "ci": 1,
+                "asgrp": 1,
+                "status": 1,
+                "fecha": 1,
+                "lider": {"$cond": [{"$ne": ["$lider_reg", ""]}, "$lider_reg", "$lider_dat"]},
+                "tasks": {"$reduce": {
+                    "input": {"$filter": {"input": "$t", "as": "x", "cond": {"$ne": ["$$x", ""]}}},
+                    "initialValue": [],
+                    "in": {"$cond": [
+                        {"$in": ["$$this", "$$value"]},
+                        "$$value",
+                        {"$concatArrays": ["$$value", ["$$this"]]},
+                    ]},
+                }},
+            }},
+        ]
+
+    @staticmethod
+    def _etapas_filtros_dashboard(
+        lider: list[str] | None = None,
+        task: list[str] | None = None,
+        ci: list[str] | None = None,
+        asgrp: list[str] | None = None,
+        fecha_fin_real_desde: str | None = None,
+        fecha_fin_real_hasta: str | None = None,
+    ) -> list[dict]:
+        """Etapas ``$match`` sobre las WO únicas (se aplican antes de agrupar).
+
+        ``(Sin dato)``/``(Sin task)`` coinciden con vacíos. El rango de
+        ``Fecha_Fin_Real`` (ISO ``YYYY-MM-DD``, inclusivo) excluye WO sin fecha."""
+        cond: dict = {}
+        for campo, valores in (("lider", lider), ("ci", ci), ("asgrp", asgrp)):
+            if valores:
+                cond[campo] = {"$in": ["" if v == SIN_DATO else v for v in valores]}
+        etapas: list[dict] = []
+        if cond:
+            etapas.append({"$match": cond})
+        if task:
+            alternativas: list[dict] = []
+            reales = [v for v in task if v != SIN_TASK]
+            if len(reales) != len(task):
+                alternativas.append({"tasks": {"$size": 0}})
+            if reales:
+                alternativas.append({"tasks": {"$in": reales}})
+            etapas.append({"$match": {"$or": alternativas}})
+        if fecha_fin_real_desde or fecha_fin_real_hasta:
+            rango: dict = {"$regex": r"^\d{4}-\d{2}-\d{2}$"}
+            if fecha_fin_real_desde:
+                rango["$gte"] = fecha_fin_real_desde
+            if fecha_fin_real_hasta:
+                rango["$lte"] = fecha_fin_real_hasta
+            etapas.append({"$match": {"fecha": rango}})
+        return etapas
+
+    @staticmethod
+    async def dashboard_opciones(ctx: ContextoAplicacion) -> dict:
+        """Valores distintos (ordenados, sin filtros) para poblar los selectores."""
+        pipeline = SoporteSolicitudesFabricaService._pipeline_wo_unicas(ctx) + [
+            {"$facet": {
+                "lideres": [{"$group": {"_id": "$lider"}}],
+                "asgrp": [{"$group": {"_id": "$asgrp"}}],
+                "ci": [{"$group": {"_id": "$ci"}}],
+                "tasks": [{"$unwind": "$tasks"}, {"$group": {"_id": "$tasks"}}],
+            }},
+        ]
+        res = await SoporteSolicitudFabrica.aggregate(pipeline).to_list()
+        f = res[0] if res else {}
+
+        def valores(clave: str) -> list[str]:
+            vistos = {d["_id"] for d in f.get(clave, []) if d.get("_id")}
+            return sorted(vistos, key=lambda s: (s.casefold(), s))
+
+        return {
+            "lideres": valores("lideres"),
+            "tasks": valores("tasks"),
+            "asgrp": valores("asgrp"),
+            "ci": valores("ci"),
+        }
+
+    @staticmethod
+    async def dashboard_agregado(
+        ctx: ContextoAplicacion,
+        lider: list[str] | None = None,
+        task: list[str] | None = None,
+        ci: list[str] | None = None,
+        asgrp: list[str] | None = None,
+        fecha_fin_real_desde: str | None = None,
+        fecha_fin_real_hasta: str | None = None,
+    ) -> dict:
+        """Conteos del dashboard de soporte agregados en MongoDB (solo cifras)."""
+
+        def conteo(campo: str, sin: str) -> list[dict]:
+            return [
+                {"$group": {
+                    "_id": {"$cond": [{"$eq": [f"${campo}", ""]}, sin, f"${campo}"]},
+                    "cantidad": {"$sum": 1},
+                }},
+                {"$project": {"_id": 0, "nombre": "$_id", "cantidad": 1}},
+                {"$sort": {"cantidad": -1, "nombre": 1}},
+            ]
+
+        pipeline = SoporteSolicitudesFabricaService._pipeline_wo_unicas(ctx) + (
+            SoporteSolicitudesFabricaService._etapas_filtros_dashboard(
+                lider, task, ci, asgrp, fecha_fin_real_desde, fecha_fin_real_hasta
+            )
+        ) + [
+            {"$facet": {
+                "total": [{"$count": "n"}],
+                "lideres": conteo("lider", SIN_DATO),
+                "asgrp": conteo("asgrp", SIN_DATO),
+                "ci": conteo("ci", SIN_DATO),
+                "tasks": [
+                    {"$project": {"tasks": {"$cond": [
+                        {"$eq": [{"$size": "$tasks"}, 0]}, [SIN_TASK], "$tasks"]}}},
+                    {"$unwind": "$tasks"},
+                    {"$group": {"_id": "$tasks", "cantidad": {"$sum": 1}}},
+                    {"$project": {"_id": 0, "nombre": "$_id", "cantidad": 1}},
+                    {"$sort": {"cantidad": -1, "nombre": 1}},
+                ],
+            }},
+        ]
+        res = await SoporteSolicitudFabrica.aggregate(pipeline).to_list()
+        f = res[0] if res else {}
+        total = f.get("total") or []
+        return {
+            "total_wo": total[0]["n"] if total else 0,
+            "lideres": f.get("lideres", []),
+            "tasks": f.get("tasks", []),
+            "asgrp": f.get("asgrp", []),
+            "ci": f.get("ci", []),
+        }
+
+    @staticmethod
+    async def dashboard_detalle(
+        ctx: ContextoAplicacion,
+        dimension: str,
+        valor: str | None,
+        lider: list[str] | None = None,
+        task: list[str] | None = None,
+        ci: list[str] | None = None,
+        asgrp: list[str] | None = None,
+        fecha_fin_real_desde: str | None = None,
+        fecha_fin_real_hasta: str | None = None,
+    ) -> dict:
+        """WO (campos mínimos) de una dimensión. ``valor=None`` devuelve todas las
+        WO únicas; ``(Sin dato)``/``(Sin task)`` seleccionan las vacías. Los
+        filtros opcionales se combinan (AND) con ``dimension``/``valor``."""
+        campo = "lider" if dimension == "lider" else dimension
+        etapas: list[dict] = SoporteSolicitudesFabricaService._etapas_filtros_dashboard(
+            lider, task, ci, asgrp, fecha_fin_real_desde, fecha_fin_real_hasta
+        )
+        if valor is not None:
+            if dimension == "task":
+                if valor == SIN_TASK:
+                    etapas.append({"$match": {"tasks": {"$size": 0}}})
+                else:
+                    etapas.append({"$match": {"tasks": valor}})
+            else:
+                etapas.append({"$match": {campo: "" if valor == SIN_DATO else valor}})
+        pipeline = SoporteSolicitudesFabricaService._pipeline_wo_unicas(ctx) + etapas + [
+            {"$project": {
+                "wo": 1, "ci": 1, "asgrp": 1, "lider": 1, "status": 1,
+                "task": {"$reduce": {
+                    "input": "$tasks",
+                    "initialValue": "",
+                    "in": {"$cond": [
+                        {"$eq": ["$$value", ""]},
+                        "$$this",
+                        {"$concat": ["$$value", ", ", "$$this"]},
+                    ]},
+                }},
+            }},
+            {"$sort": {"wo": 1}},
+        ]
+        wos = await SoporteSolicitudFabrica.aggregate(pipeline).to_list()
+        return {"dimension": dimension, "valor": valor, "total": len(wos), "wos": wos}
 
     @staticmethod
     async def actualizar_detalle_ans(
