@@ -145,7 +145,11 @@ def registrar(tareas: list[dict]) -> int:
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    origen = sys.stdin.read() if sys.argv[1] == "-" else Path(sys.argv[1]).read_text("utf-8")
+    # stdin se lee en bytes: en Windows sys.stdin decodifica con cp1252 y rompe el UTF-8.
+    if sys.argv[1] == "-":
+        origen = sys.stdin.buffer.read().decode("utf-8-sig")
+    else:
+        origen = Path(sys.argv[1]).read_text("utf-8-sig")
     datos = json.loads(origen)
     tareas = datos if isinstance(datos, list) else [datos]
     print(f"{registrar(tareas)} tarea(s) registradas en {RUTA}")
