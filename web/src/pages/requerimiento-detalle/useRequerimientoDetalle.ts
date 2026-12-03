@@ -27,6 +27,7 @@ export interface ValoresRequerimiento {
   ltEpmId: string
   scrumId: string
   analistaId: string
+  horasIniciales: string
   horas: string
   horasSiguienteAnio: string
   fechaEntregaComprometidaSiguienteAnio: string
@@ -48,6 +49,7 @@ const VALORES_VACIOS: ValoresRequerimiento = {
   ltEpmId: '',
   scrumId: '',
   analistaId: '',
+  horasIniciales: '',
   horas: '',
   horasSiguienteAnio: '',
   fechaEntregaComprometidaSiguienteAnio: '',
@@ -129,6 +131,7 @@ export function useRequerimientoDetalle(
         ltEpmId: data.solicitud?.lt_epm_id ?? '',
         scrumId: data.solicitud?.scrum_id ?? '',
         analistaId: data.solicitud?.analista_requerimientos_id ?? '',
+        horasIniciales: data.horas_estimadas_inicialmente != null ? String(data.horas_estimadas_inicialmente) : '',
         horas: data.total_horas_estimadas != null ? String(data.total_horas_estimadas) : '',
         horasSiguienteAnio: data.horas_siguiente_anio != null ? String(data.horas_siguiente_anio) : '',
         fechaEntregaComprometidaSiguienteAnio: data.fecha_entrega_comprometida_siguiente_anio?.slice(0, 16) ?? '',
@@ -293,6 +296,7 @@ export function useRequerimientoDetalle(
           scrum_id: valores.scrumId || null,
           analista_requerimientos_id: valores.analistaId || null,
         },
+        horas_estimadas_inicialmente: valores.horasIniciales ? Number(valores.horasIniciales) : null,
         total_horas_estimadas: valores.horas ? Number(valores.horas) : null,
         ...(puedeVerHorasSiguienteAnio && puedeEditarHorasSiguienteAnio ? cuerpoHorasSiguienteAnio() : {}),
         fecha_solicitud_acta: valores.fechaSolicitudActa || null,

@@ -459,6 +459,7 @@ async def crear(
         solicitud=Solicitud(**datos.solicitud.model_dump()),
         estado=datos.estado,
         total_horas_estimadas=datos.total_horas_estimadas,
+        horas_estimadas_inicialmente=datos.horas_estimadas_inicialmente,
         horas_siguiente_anio=datos.horas_siguiente_anio,
         fecha_entrega_comprometida_siguiente_anio=datos.fecha_entrega_comprometida_siguiente_anio,
         fecha_real_entrega_siguiente_anio=datos.fecha_real_entrega_siguiente_anio,
@@ -556,6 +557,7 @@ async def actualizar(
     etiquetas = {
         "nombre": "Nombre de acta",
         "total_horas_estimadas": "Horas estimadas",
+        "horas_estimadas_inicialmente": "Horas estimadas inicialmente",
         "horas_siguiente_anio": "Horas para el siguiente año",
         "fecha_entrega_comprometida_siguiente_anio": "Fecha entrega comprometida siguiente año",
         "fecha_real_entrega_siguiente_anio": "Fecha real entrega siguiente año",

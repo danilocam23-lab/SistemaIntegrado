@@ -28,6 +28,7 @@ export function useAccesoresRequerimiento(
     ansEstimacion: (r) => normalizarAns(r.ans_acta),
     ltHitss: (r) => nombrePersona(r.solicitud?.lt_hitss_id ?? null),
     scrum: (r) => nombrePersona(r.solicitud?.scrum_id ?? null),
+    horasIniciales: (r) => r.horas_estimadas_inicialmente ?? '',
     horas: (r) => r.total_horas_estimadas ?? '',
     fechaSolicitud: (r) => (r.fecha_solicitud_acta ? r.fecha_solicitud_acta.slice(0, 10) : ''),
     fechaLimite: (r) => (r.fecha_limite ? r.fecha_limite.slice(0, 10) : ''),

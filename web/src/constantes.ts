@@ -180,6 +180,7 @@ export const REQUERIMIENTOS_COLUMNAS: EntregasActasCampo[] = [
   { key: 'ansEstimacion', label: 'ANS Estimación', grupo: 'Requerimiento', porDefecto: true },
   { key: 'ltHitss', label: 'Líder técnico', grupo: 'Solicitud', porDefecto: true },
   { key: 'scrum', label: 'Scrum', grupo: 'Solicitud', porDefecto: true },
+  { key: 'horasIniciales', label: 'Horas estimadas inicialmente', grupo: 'Requerimiento', porDefecto: true },
   { key: 'horas', label: 'Horas', grupo: 'Requerimiento', porDefecto: true },
   { key: 'fechaSolicitud', label: 'F. Solicitud', grupo: 'Requerimiento', porDefecto: true },
   { key: 'fechaLimite', label: 'F. Límite', grupo: 'Requerimiento', porDefecto: true },

@@ -416,6 +416,11 @@ export default function SeccionDatosGenerales({
       />
       <fieldset disabled={!puedeEditarReq} style={{ display: 'contents' }}>
         <label className="text-sm">
+          <span className="mb-1 block text-slate-600">Horas estimadas inicialmente</span>
+          <Campo data-analytics-id="requerimiento.horas_iniciales" value={valores.horasIniciales} onChange={(e) => actualizar('horasIniciales', e.target.value)} type="number" step="any"
+            className="w-full" />
+        </label>
+        <label className="text-sm">
           <span className="mb-1 block text-slate-600">Horas estimadas</span>
           <Campo data-analytics-id="requerimiento.horas" value={valores.horas} onChange={(e) => actualizar('horas', e.target.value)} type="number" step="any"
             className="w-full" />

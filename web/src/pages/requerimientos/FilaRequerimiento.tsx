@@ -104,6 +104,9 @@ export function FilaRequerimiento({
       {columna.key === 'scrum' && (
       <td className="p-2">{renderCelda(req, 'scrum_id', nombrePersona(req.solicitud?.scrum_id ?? null), 'select-persona', 'SCRUM')}</td>
       )}
+      {columna.key === 'horasIniciales' && (
+      <td className="p-2 text-right">{renderCelda(req, 'horas_estimadas_inicialmente', req.horas_estimadas_inicialmente != null ? String(req.horas_estimadas_inicialmente) : '', 'number')}</td>
+      )}
       {columna.key === 'horas' && (
       <td className="p-2 text-right">{renderCelda(req, 'total_horas_estimadas', req.total_horas_estimadas != null ? String(req.total_horas_estimadas) : '', 'number')}</td>
       )}

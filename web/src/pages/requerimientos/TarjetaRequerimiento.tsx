@@ -129,6 +129,11 @@ export function TarjetaRequerimiento({
             {renderCelda(req, 'scrum_id', nombrePersona(req.solicitud?.scrum_id ?? null), 'select-persona', 'SCRUM')}
           </CampoTarjeta>
         )}
+        {columnasActivas.has('horasIniciales') && (
+          <CampoTarjeta label="Horas estimadas inicialmente">
+            {renderCelda(req, 'horas_estimadas_inicialmente', req.horas_estimadas_inicialmente != null ? String(req.horas_estimadas_inicialmente) : '', 'number')}
+          </CampoTarjeta>
+        )}
         {columnasActivas.has('horas') && (
           <CampoTarjeta label="Horas">
             {renderCelda(req, 'total_horas_estimadas', req.total_horas_estimadas != null ? String(req.total_horas_estimadas) : '', 'number')}

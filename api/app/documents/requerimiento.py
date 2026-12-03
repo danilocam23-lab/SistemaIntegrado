@@ -115,6 +115,10 @@ class Requerimiento(DocumentoOperativo):
     solicitud: Solicitud
     estado: str
     total_horas_estimadas: MongoDecimal | None = None
+    # Horas estimadas en la primera estimación; informativo, opcional (sin migración).
+    horas_estimadas_inicialmente: MongoDecimal | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
     # Bloque informativo único; no participa en liquidación ni ANS.
     horas_siguiente_anio: MongoDecimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     fecha_entrega_comprometida_siguiente_anio: datetime | None = None

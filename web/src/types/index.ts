@@ -113,6 +113,7 @@ export interface Requerimiento {
   nombre: string | null
   estado: string
   solicitud: Solicitud
+  horas_estimadas_inicialmente?: number | null
   total_horas_estimadas: number | null
   horas_siguiente_anio?: string | number | null
   fecha_entrega_comprometida_siguiente_anio?: string | null

@@ -50,6 +50,6 @@ export interface GrupoHU {
 }
 
 // INVARIANTE 13: CORE_COLUMNAS sube a tipos.ts; columnasExtra es el catalogo menos estas 15 historicas.
-export const CORE_COLUMNAS = ['codigoReq', 'sc', 'squad', 'nombreActa', 'aplicacionEpm', 'estado', 'ansEstimacion', 'ltHitss', 'scrum', 'horas', 'fechaSolicitud', 'fechaLimite', 'fechaReal', 'diasTranscurridos', 'entregasCount']
+export const CORE_COLUMNAS = ['codigoReq', 'sc', 'squad', 'nombreActa', 'aplicacionEpm', 'estado', 'ansEstimacion', 'ltHitss', 'scrum', 'horasIniciales', 'horas', 'fechaSolicitud', 'fechaLimite', 'fechaReal', 'diasTranscurridos', 'entregasCount']
 
 export type ClaveSeccionResumen = 'type' | 'sprint' | 'complexity'

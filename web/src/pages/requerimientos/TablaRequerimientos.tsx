@@ -71,7 +71,7 @@ export function TablaRequerimientos({
                 <th className="w-8"></th>
                 {columnasOrdenadas.map((columna) => (
                   <th key={columna.key} className={
-                    ['horas', 'diasTranscurridos'].includes(columna.key) ? 'text-right'
+                    ['horasIniciales', 'horas', 'diasTranscurridos'].includes(columna.key) ? 'text-right'
                       : ['ansEstimacion', 'fechaSolicitud', 'fechaLimite', 'fechaReal', 'entregasCount'].includes(columna.key)
                         ? 'text-center' : CORE_COLUMNAS.includes(columna.key) ? undefined : 'whitespace-nowrap'
                   }>{columna.label}</th>

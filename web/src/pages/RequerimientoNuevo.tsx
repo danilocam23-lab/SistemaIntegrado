@@ -35,6 +35,7 @@ export default function RequerimientoNuevo() {
   const [ltEpmId, setLtEpmId] = useState('')
   const [scrumId, setScrumId] = useState('')
   const [analistaId, setAnalistaId] = useState('')
+  const [horasIniciales, setHorasIniciales] = useState('')
   const [horas, setHoras] = useState('')
   const [fechaSolicitud, setFechaSolicitud] = useState('')
   const [aviso, setAviso] = useState('')
@@ -194,6 +195,7 @@ export default function RequerimientoNuevo() {
           analista_requerimientos_id: analistaId || null,
         },
         estado: estadosReq[0],
+        horas_estimadas_inicialmente: horasIniciales ? Number(horasIniciales) : null,
         total_horas_estimadas: horas ? Number(horas) : null,
         fecha_solicitud_acta: fechaSolicitud || null,
       }, config)
@@ -308,6 +310,8 @@ export default function RequerimientoNuevo() {
                 <option value="">{squadId ? '— Seleccionar —' : 'Elige un squad primero'}</option>
                 {analistas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </Selector>
+              <Campo data-analytics-id="requerimiento_nuevo.horas_iniciales" etiqueta="Horas estimadas inicialmente" value={horasIniciales} onChange={(e) => setHorasIniciales(e.target.value)} type="number" step="any"
+                className="w-full" />
               <Campo data-analytics-id="requerimiento_nuevo.horas" etiqueta="Horas estimadas" value={horas} onChange={(e) => setHoras(e.target.value)} type="number" step="any"
                 className="w-full" />
               <Campo data-analytics-id="requerimiento_nuevo.fecha_solicitud" etiqueta="Fecha y hora de solicitud" value={fechaSolicitud} onChange={(e) => setFechaSolicitud(e.target.value)}

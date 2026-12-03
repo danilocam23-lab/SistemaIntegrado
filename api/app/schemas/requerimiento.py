@@ -55,6 +55,9 @@ class RequerimientoIn(BaseModel):
     solicitud: SolicitudIn
     estado: str
     total_horas_estimadas: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    horas_estimadas_inicialmente: Decimal | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
     horas_siguiente_anio: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     fecha_entrega_comprometida_siguiente_anio: datetime | None = None
     fecha_real_entrega_siguiente_anio: datetime | None = None
@@ -92,6 +95,9 @@ class RequerimientoUpdate(BaseModel):
     solicitud: SolicitudIn | None = None
     estado: str | None = None
     total_horas_estimadas: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    horas_estimadas_inicialmente: Decimal | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
     horas_siguiente_anio: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     fecha_entrega_comprometida_siguiente_anio: datetime | None = None
     fecha_real_entrega_siguiente_anio: datetime | None = None
