@@ -34,7 +34,9 @@ MODULOS = frozenset({
 
 FORMULARIOS = frozenset({
     "usuario", "rol", "requerimiento_nuevo", "entrega", "entrega_editar",
-    "requerimiento_general",
+    "requerimiento_general", "persona", "asignacion", "capacidad", "plan_accion", "tarifa",
+    "aplicacion_crear", "aplicacion_editar", "backlog_futuro", "categoria", "festivo",
+    "parametro",
 })
 EXPORTACIONES = frozenset({
     "entregas_excel", "requerimientos_excel", "backlog_excel", "personas_excel",
@@ -42,7 +44,10 @@ EXPORTACIONES = frozenset({
 })
 PREFIJOS_INTERACCION = (
     "requerimiento.", "entrega.", "entregas.", "menu.", "modal.", "filtro.", "usuarios.",
-    "roles.", "uso.", "control.", "dashboard_analistas.",
+    "roles.", "uso.", "control.", "dashboard_analistas.", "ans_descontados.", "aplicaciones.",
+    "asignaciones.", "backlog.", "capacidades.", "estados.", "facturacion_general.",
+    "garantias.", "horas.", "personas.", "planes.", "requerimiento_nuevo.", "requerimientos.",
+    "solicitudes.", "tarifas.",
 )
 IDS_CONOCIDOS = FORMULARIOS | EXPORTACIONES
 
