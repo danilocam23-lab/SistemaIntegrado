@@ -20,10 +20,6 @@ ANS_DETALLE_KEYS = (
  
 class SoporteSolicitudesFabricaRepository:
     @staticmethod
-    async def listar(codigos: list[str]) -> list[SoporteSolicitudFabrica]:
-        return await SoporteSolicitudFabrica.find({"aplicacion_id": {"$in": codigos}}).to_list()
-
-    @staticmethod
     async def listar_paginado(
         codigos: list[str],
         pagina: int = 1,
@@ -42,19 +38,31 @@ class SoporteSolicitudesFabricaRepository:
 
     @staticmethod
     async def reemplazar_todo(aplicacion_id: str, filas: list[dict]) -> int:
-        """Reemplaza todos los registros de la aplicación."""
+        """Reemplaza todos los registros de la aplicación sin dejar la colección vacía.
+
+        Estrategia (sin transacciones, que exigirían replica set): 1) se leen los ids
+        y las anotaciones ANS de los registros actuales; 2) se insertan los nuevos con
+        un ``sincronizado_en`` propio (el lote); 3) solo entonces se borran los ids
+        viejos. Las pantallas siempre ven datos: a lo sumo, durante el insert, ven
+        ambos lotes a la vez. Si el insert falla, se retira el lote parcial y los
+        registros anteriores quedan intactos. El "Work Order ID" se repite entre
+        filas, por eso no se usa upsert por WO.
+        """
         ahora = datetime.utcnow()
-        existentes = await SoporteSolicitudFabrica.find({"aplicacion_id": aplicacion_id}).to_list()
-        anotaciones_por_wo = {
-            (doc.datos or {}).get("Work Order ID", "").strip(): {
-                key: (doc.datos or {}).get(key, "")
-                for key in ANS_DETALLE_KEYS
-                if key in (doc.datos or {})
-            }
-            for doc in existentes
-            if (doc.datos or {}).get("Work Order ID", "").strip()
-        }
- 
+        coleccion = SoporteSolicitudFabrica.get_pymongo_collection()
+        proyeccion = {"_id": 1, **{f"datos.{k}": 1 for k in ANS_DETALLE_KEYS}}
+        proyeccion["datos.Work Order ID"] = 1
+        ids_anteriores: list[ObjectId] = []
+        anotaciones_por_wo: dict[str, dict[str, str]] = {}
+        async for doc in coleccion.find({"aplicacion_id": aplicacion_id}, proyeccion):
+            ids_anteriores.append(doc["_id"])
+            datos = doc.get("datos") or {}
+            work_order = (datos.get("Work Order ID") or "").strip()
+            if work_order:
+                anotaciones_por_wo[work_order] = {
+                    key: datos.get(key, "") for key in ANS_DETALLE_KEYS if key in datos
+                }
+
         docs: list[SoporteSolicitudFabrica] = []
         for item in filas:
             datos = dict(item["datos"])
@@ -74,9 +82,23 @@ class SoporteSolicitudesFabricaRepository:
                 )
             )
 
-        await SoporteSolicitudFabrica.find({"aplicacion_id": aplicacion_id}).delete()
         if docs:
-            await SoporteSolicitudFabrica.insert_many(docs)
+            try:
+                await SoporteSolicitudFabrica.insert_many(docs)
+            except Exception:
+                # Retira el lote parcial; los registros anteriores siguen intactos.
+                await coleccion.delete_many(
+                    {
+                        "aplicacion_id": aplicacion_id,
+                        "sincronizado_en": ahora,
+                        "_id": {"$nin": ids_anteriores},
+                    }
+                )
+                raise
+        if ids_anteriores:
+            await coleccion.delete_many(
+                {"aplicacion_id": aplicacion_id, "_id": {"$in": ids_anteriores}}
+            )
         return len(docs)
 
     @staticmethod

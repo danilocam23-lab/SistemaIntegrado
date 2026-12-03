@@ -33,14 +33,6 @@ class DetalleAnsUpdate(BaseModel):
     observaciones: str | None = None
 
 
-@router.get("")
-async def listar(
-    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
-    _: object = permiso("soporte.solicitudes_fabrica.ver"),
-) -> dict:
-    return await SoporteSolicitudesFabricaService.listar(ctx)
-
-
 @router.get("/pagina")
 async def listar_paginado(
     pagina: int = 1,
@@ -225,7 +217,7 @@ async def ejecutar_carga_automatica(
     archivo, motivo = await SoporteSolicitudesFabricaService.localizar_archivo_carga_automatica()
     if archivo is None:
         return {"ejecutado": False, "mensaje": motivo}
-    resultado = await SoporteSolicitudesFabricaService.sincronizar_automatico()
+    resultado = await SoporteSolicitudesFabricaService.sincronizar_automatico(forzar=True)
     if resultado is None:
         return {
             "ejecutado": False,

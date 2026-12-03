@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import logging
 import re
@@ -13,9 +14,7 @@ import time
 import unicodedata
 from datetime import UTC, date, datetime
 from pathlib import Path
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 
-import httpx
 import openpyxl
 from beanie.operators import In
 
@@ -45,11 +44,6 @@ SIN_DATO = "(Sin dato)"
 SIN_TASK = "(Sin task)"
 
 
-DEFAULT_FUENTE_URL = (
-    "https://globalhitss-my.sharepoint.com/:f:/r/personal/storage01_col_hitss_com/Documents/"
-    "GERENCIA%20DE%20SOPORTE%20Y%20MONITOREO/12%20-%20FABRICA/DemandaSoporte/"
-    "Sabana%20de%20seguimiento?csf=1&web=1&e=DB9ijh"
-)
 DEFAULT_ARCHIVO_NOMBRE = "Solicitudes Fabrica soporte"
 DEFAULT_ARCHIVO_CANDIDATOS = (
     "Solicitudes Fabrica soporte.xlsx",
@@ -145,17 +139,6 @@ def _headers_sin_fijos(headers: list[str]) -> list[str]:
     return salida
 
 
-def _normalizar_path_sharepoint(path: str) -> str:
-    """
-    Convierte rutas de compartición de SharePoint (/:f:/r/..., /:x:/r/...) a ruta real (/personal/...).
-    """
-    p = path or ""
-    m = re.match(r"^/:.\:/r(/.+)$", p, flags=re.IGNORECASE)
-    if m:
-        return m.group(1)
-    return p
-
-
 def _to_text(v: object) -> str:
     if v is None:
         return ""
@@ -241,9 +224,8 @@ def _extraer_lider_squad(row_por_key: dict[str, str]) -> tuple[str | None, str |
     return (None, None)
 
 
-# ── Caché en memoria para listar() y resumen() ─────────────────────
+# ── Caché en memoria para resumen() ─────────────────────
 _CACHE_TTL = 300  # 5 minutos
-_cache_listar: dict[str, tuple[float, dict]] = {}
 _cache_resumen: dict[str, tuple[float, dict]] = {}
 
 # Campos ligeros que expone resumen() — se proyectan en Mongo para evitar
@@ -287,135 +269,44 @@ def _cache_key(codigos: list[str]) -> str:
 
 def _cache_invalidar() -> None:
     """Limpia toda la caché (llamar tras sincronizar o editar)."""
-    _cache_listar.clear()
     _cache_resumen.clear()
 
 
+# Proyecciones del log de sincronización: su lista de errores pesa ~80 KB y las
+# lecturas de pantallas no la necesitan.
+_PROY_LOG_FECHAS = {"iniciado_en": 1, "finalizado_en": 1}
+_PROY_LOG_HEADERS = {"iniciado_en": 1, "finalizado_en": 1, "headers_excel": 1}
+
+
+async def _ultimo_log_ligero(codigos: list[str], proyeccion: dict) -> dict | None:
+    """Último log de sincronización visible para ``codigos`` (o ``__todas__``),
+    sin traer la lista de errores."""
+    return await SoporteSolicitudFabricaSyncLog.get_pymongo_collection().find_one(
+        {"$or": [{"aplicacion_id": {"$in": codigos}}, {"aplicacion_id": "__todas__"}]},
+        proyeccion,
+        sort=[("iniciado_en", -1)],
+    )
+
+
+def _fecha_log(log: dict | None) -> datetime | None:
+    if not log:
+        return None
+    return log.get("finalizado_en") or log.get("iniciado_en")
+
+
+def _huella_archivo(contenido: bytes) -> str:
+    return hashlib.sha256(contenido).hexdigest()
+
+
 class SoporteSolicitudesFabricaService:
-    """Sincroniza y sirve las Solicitudes de Fábrica cargadas desde el Excel de
-    OneDrive/SharePoint (una fila por WO), con caché de lectura y bitácora de
+    """Sincroniza y sirve las Solicitudes de Fábrica cargadas desde el Excel
+    (una fila por WO), con caché de lectura y bitácora de
     cada sincronización (``SoporteSolicitudFabricaSyncLog``)."""
-
-    @staticmethod
-    async def _url_fuente() -> str:
-        cfg = await Configuracion.find_one(Configuracion.clave == "soporte.solicitudes_fabrica.onedrive_url")
-        return (cfg.valor or "").strip() if cfg and cfg.valor else DEFAULT_FUENTE_URL
-
-    @staticmethod
-    async def _token_fuente() -> str | None:
-        cfg = await Configuracion.find_one(
-            Configuracion.clave == "soporte.solicitudes_fabrica.onedrive_bearer_token"
-        )
-        token = (cfg.valor or "").strip() if cfg and cfg.valor else ""
-        return token or None
-
-    @staticmethod
-    def _build_download_candidates(url: str) -> list[str]:
-        base = (url or "").strip()
-        if not base:
-            return []
-
-        parsed = urlparse(base)
-        if not parsed.scheme or not parsed.netloc:
-            return [base]
-
-        candidatos: list[str] = []
-
-        def add_candidate(path: str, params: list[tuple[str, str]] | None = None) -> None:
-            q = params if params is not None else list(parse_qsl(parsed.query, keep_blank_values=True))
-            qs = urlencode(q, doseq=True)
-            candidatos.append(
-                urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, qs, parsed.fragment))
-            )
-
-        original_q = list(parse_qsl(parsed.query, keep_blank_values=True))
-        share_path = _normalizar_path_sharepoint(parsed.path)
-        add_candidate(parsed.path, original_q)
-        if share_path != parsed.path:
-            add_candidate(share_path, original_q)
-
-        q_download = [(k, v) for k, v in original_q if k.lower() not in {"web", "download", "csf"}]
-        q_download.append(("download", "1"))
-        add_candidate(parsed.path, q_download)
-        if share_path != parsed.path:
-            add_candidate(share_path, q_download)
-
-        path_lower = share_path.lower()
-        has_excel_name = any(path_lower.endswith(ext) for ext in (".xlsx", ".xlsm", ".xls"))
-        if ("/:f:/" in path_lower or not has_excel_name) and not path_lower.endswith("/"):
-            folder_path = share_path
-        elif share_path.endswith("/"):
-            folder_path = share_path[:-1]
-        else:
-            folder_path = share_path.rsplit("/", 1)[0]
-
-        for nombre in DEFAULT_ARCHIVO_CANDIDATOS:
-            nombre_enc = quote(nombre)
-            if folder_path.endswith("/"):
-                file_path = f"{folder_path}{nombre_enc}"
-            else:
-                file_path = f"{folder_path}/{nombre_enc}"
-            add_candidate(file_path, q_download)
-            source_url = f"{parsed.scheme}://{parsed.netloc}{unquote(file_path)}"
-            add_candidate("/_layouts/15/download.aspx", [("SourceUrl", source_url)])
-
-        # Elimina duplicados preservando orden
-        vistos: set[str] = set()
-        unicos: list[str] = []
-        for c in candidatos:
-            if c in vistos:
-                continue
-            vistos.add(c)
-            unicos.append(c)
-        return unicos
-
-    @staticmethod
-    async def _descargar_excel(url: str, bearer_token: str | None = None) -> bytes:
-        headers = {"User-Agent": "SistemaIntegrado/soporte-sync"}
-        if bearer_token:
-            headers["Authorization"] = f"Bearer {bearer_token}"
-
-        candidatos = SoporteSolicitudesFabricaService._build_download_candidates(url)
-        if not candidatos:
-            raise ValueError("No hay URL configurada para descargar el archivo de OneDrive.")
-
-        ultimo_error: str | None = None
-        for candidata in candidatos:
-            try:
-                async with httpx.AsyncClient(timeout=90.0, follow_redirects=True) as cli:
-                    resp = await cli.get(candidata, headers=headers)
-                    resp.raise_for_status()
-                    contenido = resp.content
-                    if not contenido:
-                        ultimo_error = f"Archivo vacío en {candidata}"
-                        continue
-                    # XLSX/XLSM es ZIP (PK)
-                    if contenido.startswith(b"PK"):
-                        return contenido
-                    # Algunas respuestas 200 retornan HTML (página de SharePoint) en lugar del archivo.
-                    content_type = (resp.headers.get("content-type") or "").lower()
-                    if "html" in content_type:
-                        ultimo_error = f"La URL retornó HTML en vez de Excel: {candidata}"
-                        continue
-                    return contenido
-            except httpx.HTTPStatusError as exc:
-                if exc.response.status_code == 403:
-                    ultimo_error = (
-                        "Acceso denegado (403). La URL de OneDrive/SharePoint requiere un enlace de descarga "
-                        "directa con permisos para el backend o un token Bearer válido en la configuración "
-                        "'soporte.solicitudes_fabrica.onedrive_bearer_token'."
-                    )
-                else:
-                    ultimo_error = f"HTTP {exc.response.status_code} en {candidata}"
-            except httpx.HTTPError as exc:
-                ultimo_error = str(exc)
-
-        raise ValueError(f"No se pudo descargar el archivo desde OneDrive: {ultimo_error or 'sin detalle'}")
 
     @staticmethod
     async def _parsear_y_validar(contenido: bytes, codigos: list[str]) -> dict:
         # ADR-0008 P4: openpyxl es síncrono; se corre en un hilo para no bloquear
-        # el event loop mientras se parsea el archivo descargado de OneDrive.
+        # el event loop mientras se parsea el archivo recibido.
         wb = await asyncio.to_thread(openpyxl.load_workbook, io.BytesIO(contenido), data_only=True)
         if not wb.worksheets:
             raise ValueError("El archivo Excel no contiene hojas.")
@@ -547,62 +438,6 @@ class SoporteSolicitudesFabricaService:
         }
 
     @staticmethod
-    async def listar(ctx: ContextoAplicacion) -> dict:
-        """Registros visibles para ``ctx`` con sus columnas dinámicas, cacheados
-        un tiempo corto (``_CACHE_TTL``) por combinación de aplicaciones."""
-        key = _cache_key(ctx.codigos)
-        ahora = time.monotonic()
-        cached = _cache_listar.get(key)
-        if cached and (ahora - cached[0]) < _CACHE_TTL:
-            return cached[1]
-
-        registros = await SoporteSolicitudesFabricaRepository.listar(ctx.codigos)
-        registros_payload = []
-        for r in registros:
-            registros_payload.append(
-                {
-                    "id": str(r.id),
-                    "aplicacion_id": r.aplicacion_id,
-                    "fila_origen": r.fila_origen,
-                    "lider": r.lider,
-                    "squad": r.squad,
-                    "datos": r.datos,
-                    "sincronizado_en": r.sincronizado_en,
-                }
-            )
-
-        log = await SoporteSolicitudFabricaSyncLog.find(
-            {"$or": [{"aplicacion_id": {"$in": ctx.codigos}}, {"aplicacion_id": "__todas__"}]}
-        ).sort("-iniciado_en").first_or_none()
-
-        headers: list[str] = []
-        vistos: set[str] = set()
-
-        headers_log = _headers_sin_fijos(list(log.headers_excel or COLUMNAS_OBJETIVO)) if log else _headers_sin_fijos(COLUMNAS_OBJETIVO)
-        for h in headers_log:
-            if h in vistos:
-                continue
-            vistos.add(h)
-            headers.append(h)
-
-        for r in registros:
-            for h in _headers_sin_fijos(list((r.datos or {}).keys())):
-                if h in vistos:
-                    continue
-                vistos.add(h)
-                headers.append(h)
-
-        resultado = {
-            "total": len(registros_payload),
-            "ultima_actualizacion": (log.finalizado_en or log.iniciado_en) if log else None,
-            "headers": headers,
-            "registros": registros_payload,
-        }
-
-        _cache_listar[key] = (time.monotonic(), resultado)
-        return resultado
-
-    @staticmethod
     async def listar_paginado(
         ctx: ContextoAplicacion,
         pagina: int = 1,
@@ -610,8 +445,6 @@ class SoporteSolicitudesFabricaService:
         filtro_wo: str | None = None,
     ) -> dict:
         """Devuelve registros con paginación servidor para carga rápida."""
-        from app.documents.soporte_solicitud_fabrica import SoporteSolicitudFabricaSyncLog
-
         registros, total = await SoporteSolicitudesFabricaRepository.listar_paginado(
             ctx.codigos, pagina=pagina, tamanio=tamanio, filtro_wo=filtro_wo
         )
@@ -629,36 +462,28 @@ class SoporteSolicitudesFabricaService:
             for r in registros
         ]
 
-        log = await SoporteSolicitudFabricaSyncLog.find(
-            {"$or": [{"aplicacion_id": {"$in": ctx.codigos}}, {"aplicacion_id": "__todas__"}]}
-        ).sort("-iniciado_en").first_or_none()
+        log = await _ultimo_log_ligero(ctx.codigos, _PROY_LOG_HEADERS)
 
-        # Headers: usar cache si existe, sino calcular de esta página
-        key = _cache_key(ctx.codigos)
-        cached = _cache_listar.get(key)
-        if cached:
-            headers = cached[1].get("headers", [])
-        else:
-            headers_set: set[str] = set()
-            headers_list: list[str] = []
-            headers_log = _headers_sin_fijos(list(log.headers_excel or COLUMNAS_OBJETIVO)) if log else _headers_sin_fijos(COLUMNAS_OBJETIVO)
-            for h in headers_log:
-                if h not in headers_set:
-                    headers_set.add(h)
-                    headers_list.append(h)
-            for r in registros:
-                for h in _headers_sin_fijos(list((r.datos or {}).keys())):
-                    if h not in headers_set:
-                        headers_set.add(h)
-                        headers_list.append(h)
-            headers = headers_list
+        # Headers: los del log (sin la lista de errores) más las claves de esta página.
+        headers: list[str] = []
+        vistos: set[str] = set()
+        headers_log = _headers_sin_fijos(list((log or {}).get("headers_excel") or COLUMNAS_OBJETIVO))
+        for h in headers_log:
+            if h not in vistos:
+                vistos.add(h)
+                headers.append(h)
+        for r in registros:
+            for h in _headers_sin_fijos(list((r.datos or {}).keys())):
+                if h not in vistos:
+                    vistos.add(h)
+                    headers.append(h)
 
         return {
             "total": total,
             "pagina": pagina,
             "tamanio": tamanio,
             "total_paginas": (total + tamanio - 1) // tamanio,
-            "ultima_actualizacion": (log.finalizado_en or log.iniciado_en) if log else None,
+            "ultima_actualizacion": _fecha_log(log),
             "headers": headers,
             "registros": registros_payload,
         }
@@ -703,13 +528,11 @@ class SoporteSolicitudesFabricaService:
                 "Estado_ANS_inicio_trabajo": datos.get("Estado_ANS_inicio_trabajo", ""),
             })
 
-        log = await SoporteSolicitudFabricaSyncLog.find(
-            {"$or": [{"aplicacion_id": {"$in": ctx.codigos}}, {"aplicacion_id": "__todas__"}]}
-        ).sort("-iniciado_en").first_or_none()
+        log = await _ultimo_log_ligero(ctx.codigos, _PROY_LOG_FECHAS)
 
         resultado = {
             "total": len(resumidos),
-            "ultima_actualizacion": (log.finalizado_en or log.iniciado_en) if log else None,
+            "ultima_actualizacion": _fecha_log(log),
             "registros": resumidos,
         }
         _cache_resumen[key] = (time.monotonic(), resultado)
@@ -1006,7 +829,7 @@ class SoporteSolicitudesFabricaService:
     ) -> dict:
         """Actualiza el detalle de ANS (``tipo``: cumplimiento o inicio de
         trabajo) de un registro visible para ``ctx``. Invalida la caché de
-        ``listar``/``listar_paginado`` tras guardar."""
+        ``resumen`` tras guardar."""
         campos = ANS_DETALLE_CAMPOS.get(tipo)
         if campos is None:
             raise ValueError("Tipo de ANS no válido.")
@@ -1076,6 +899,7 @@ class SoporteSolicitudesFabricaService:
         url = "archivo_local"
         if not contenido_excel:
             raise ValueError("El archivo cargado está vacío.")
+        huella = await asyncio.to_thread(_huella_archivo, contenido_excel)
         try:
             resultado = await SoporteSolicitudesFabricaService._parsear_y_validar(contenido_excel, ctx.codigos)
             filas_por_aplicacion: dict[str, list[dict]] = {codigo: [] for codigo in ctx.codigos}
@@ -1102,6 +926,7 @@ class SoporteSolicitudesFabricaService:
                 omitidos=len(resultado["errores"]),
                 duracion_ms=duracion_ms,
                 headers_excel=resultado["headers"],
+                hash_archivo=huella,
                 iniciado_en=inicio,
                 finalizado_en=fin,
                 errores=resultado["errores"],
@@ -1132,6 +957,7 @@ class SoporteSolicitudesFabricaService:
                 omitidos=0,
                 duracion_ms=duracion_ms,
                 headers_excel=[],
+                hash_archivo=huella,
                 iniciado_en=inicio,
                 finalizado_en=fin,
                 error_general=str(exc),
@@ -1193,12 +1019,16 @@ class SoporteSolicitudesFabricaService:
         )
 
     @staticmethod
-    async def sincronizar_automatico() -> dict | None:
+    async def sincronizar_automatico(forzar: bool = False) -> dict | None:
         """Ejecutada por el scheduler (cada hora en punto): busca el Excel en la
         carpeta configurada en Configuración > Carga de Excel y lo sincroniza
         sin pedir confirmación. Los registros con error simplemente se omiten
         (igual que `sincronizar`); quedan registrados en el log para que la
         persona los revise y haga una carga manual si hace falta.
+
+        Si el archivo no cambió (misma huella sha256 que la última carga exitosa
+        consolidada) no parsea ni toca la colección y devuelve
+        ``{"sin_cambios": True, ...}``; ``forzar=True`` omite esa comprobación.
 
         Devuelve None si no hay ruta configurada o no se encontró el archivo
         (no se considera un error: simplemente no había nada que cargar). Para
@@ -1211,7 +1041,28 @@ class SoporteSolicitudesFabricaService:
             logger.info("Carga automática de Solicitudes Fábrica: %s", motivo)
             return None
 
-        contenido = archivo_encontrado.read_bytes()
+        contenido = await asyncio.to_thread(archivo_encontrado.read_bytes)
+        huella = await asyncio.to_thread(_huella_archivo, contenido)
+        if not forzar:
+            # Último log exitoso de cualquier ámbito: si fue una carga manual de una
+            # sola aplicación, el archivo ya no refleja la colección y se reprocesa.
+            ultimo = await SoporteSolicitudFabricaSyncLog.get_pymongo_collection().find_one(
+                {"estado": "exitoso"}, {"aplicacion_id": 1, "hash_archivo": 1},
+                sort=[("iniciado_en", -1)],
+            )
+            if (
+                ultimo is not None
+                and ultimo.get("aplicacion_id") == "__todas__"
+                and ultimo.get("hash_archivo") == huella
+            ):
+                logger.info(
+                    "Carga automática de Solicitudes Fábrica: el archivo '%s' no cambió "
+                    "(sha256 %s); no se procesa.",
+                    archivo_encontrado.name,
+                    huella[:12],
+                )
+                return {"sin_cambios": True, "hash_archivo": huella}
+
         apps = await Aplicacion.find(Aplicacion.activa == True).to_list()  # noqa: E712
         codigos = [a.codigo for a in apps]
         if not codigos:

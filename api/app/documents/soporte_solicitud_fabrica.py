@@ -51,6 +51,7 @@ class SoporteSolicitudFabricaSyncLog(DocumentoOperativo):
     duracion_ms: int = 0
     error_general: str | None = None
     headers_excel: list[str] = Field(default_factory=list)
+    hash_archivo: str | None = None  # sha256 del Excel procesado
     iniciado_en: datetime
     finalizado_en: datetime | None = None
     errores: list[ErrorValidacionSoporte] = Field(default_factory=list)

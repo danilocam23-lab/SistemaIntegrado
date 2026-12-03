@@ -5,7 +5,6 @@
 carga automática de Solicitudes Fábrica y recálculo de squads."""
 import asyncio
 import logging
-from datetime import UTC, datetime
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
@@ -15,6 +14,7 @@ from app.services.vigencia import recalcular_squads_todas
 
 _log = logging.getLogger("scheduler")
 _scheduler: AsyncIOScheduler | None = None
+_tarea_verificacion: asyncio.Task | None = None  # referencia para que no se recolecte
 
 
 async def _tarea_recalcular_squads_membresias() -> None:
@@ -34,7 +34,9 @@ async def _tarea_carga_excel_solicitudes_fabrica() -> None:
     el log) los que tengan error, para que se revisen manualmente en la vista."""
     try:
         resultado = await SoporteSolicitudesFabricaService.sincronizar_automatico()
-        if resultado is not None:
+        if resultado is not None and resultado.get("sin_cambios"):
+            _log.info("[scheduler] Carga automática Solicitudes Fábrica: el archivo no cambió")
+        elif resultado is not None:
             _log.info(
                 "[scheduler] Carga automática Solicitudes Fábrica: %s cargados, %s omitidos por error",
                 resultado.get("registros_creados"),
@@ -55,28 +57,20 @@ async def _tarea_sync_esquema_azdo_automatico() -> None:
         _log.warning("[scheduler] Auto-sync de esquema AzDO falló: %s", exc)
 
 
-async def _verificar_y_recuperar_carga_excel() -> None:
-    """Si el proceso backend se reinició (p. ej. por reciclaje del pool de IIS
-    por inactividad) y con eso se perdió el horario programado más reciente
-    (el inicio de la hora actual), ejecuta la carga una sola vez al arrancar
-    para autorecuperarse, en vez de esperar en silencio a la siguiente hora."""
-    from app.documents.soporte_solicitud_fabrica import SoporteSolicitudFabricaSyncLog
+# Espera tras el arranque antes de verificar la carga, para no competir con las
+# primeras peticiones de los usuarios.
+RETRASO_VERIFICACION_ARRANQUE_S = 150
 
-    slot_objetivo = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
 
-    ultimo = (
-        await SoporteSolicitudFabricaSyncLog.find(SoporteSolicitudFabricaSyncLog.aplicacion_id == "__todas__")
-        .sort("-iniciado_en")
-        .first_or_none()
-    )
-    if ultimo is not None and ultimo.iniciado_en is not None and ultimo.iniciado_en.replace(tzinfo=UTC) >= slot_objetivo:
-        return  # Ya se ejecutó para este horario, nada que recuperar.
-
-    _log.info(
-        "[scheduler] No se encontró carga automática de Solicitudes Fábrica para el horario %s UTC "
-        "(probablemente el proceso se reinició antes de que corriera). Recuperando ahora.",
-        slot_objetivo.isoformat(),
-    )
+async def _verificar_y_recuperar_carga_excel(
+    retraso_s: float = RETRASO_VERIFICACION_ARRANQUE_S,
+) -> None:
+    """Al arrancar (p. ej. tras el reciclaje del pool de IIS) espera ``retraso_s`` y
+    ejecuta la carga automática una vez. La propia carga compara la huella sha256
+    del Excel con la de la última carga exitosa: si coincide no hace nada (aunque
+    falte el log de la hora); si el archivo cambió mientras el proceso estaba
+    caído, lo carga."""
+    await asyncio.sleep(retraso_s)
     await _tarea_carga_excel_solicitudes_fabrica()
 
 
@@ -112,13 +106,16 @@ def iniciar_scheduler() -> None:
     _scheduler.start()
     _log.info("Scheduler de carga automática de Solicitudes Fábrica iniciado (cada hora en punto)")
     _log.info("Scheduler de auto-sync de esquema AzDO iniciado (6:00 y 12:00 hora Colombia)")
-    asyncio.create_task(_verificar_y_recuperar_carga_excel())
+    global _tarea_verificacion
+    _tarea_verificacion = asyncio.create_task(_verificar_y_recuperar_carga_excel())
 
 
 def detener_scheduler() -> None:
     """Apaga el scheduler (sin esperar a que terminen los jobs en curso), si hay
     uno corriendo. Se llama desde el ``lifespan`` de ``app/main.py`` al cerrar."""
     global _scheduler
+    if _tarea_verificacion is not None:
+        _tarea_verificacion.cancel()
     if _scheduler is not None:
         _scheduler.shutdown(wait=False)
         _scheduler = None
