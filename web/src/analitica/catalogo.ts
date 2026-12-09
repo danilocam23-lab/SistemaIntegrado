@@ -65,6 +65,8 @@ export const CONTROLES = {
   'requerimiento.scrum': ['seleccionar_scrum', 'filtro'],
   'requerimiento.analista': ['seleccionar_analista', 'filtro'],
   'requerimiento.tipificacion': ['seleccionar_tipificacion', 'filtro'],
+  'requerimiento.categoria_seguimiento': ['seleccionar_categoria_seguimiento', 'filtro'],
+  'requerimiento.categoria_otra': ['escribir_categoria_otra', 'filtro'],
   'requerimiento.guardar_azure': ['guardar_azure', 'boton'],
   'requerimiento.guardar_analista': ['guardar_analista', 'boton'],
   'entrega.guardar': ['guardar', 'boton'],

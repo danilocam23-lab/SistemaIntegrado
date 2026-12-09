@@ -9,6 +9,7 @@ import { mensajeError } from '../../api/hooks'
 import { ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE } from '../../constantes'
 import type { Entrega, EventoBitacora, Liquidacion, Requerimiento } from '../../types'
 import { convertirHorasSiguienteAnio, convertirMesNoTrabajo } from './horasSiguienteAnio'
+import { CATEGORIA_OTRA, mensajeValidacionSeguimientoHitss } from './validacionSeguimientoHitss'
 
 /**
  * Los campos editables del detalle del requerimiento.
@@ -38,6 +39,10 @@ export interface ValoresRequerimiento {
   fechaRealEntregaEst: string
   seguimiento: string
   tipificacion: string
+  /** Categorías de Seguimiento Hitss (catálogo + "Otra"). */
+  categoriasSeguimiento: string[]
+  /** Texto de "¿Cuál?"; solo aplica si `categoriasSeguimiento` incluye "Otra". */
+  categoriaOtra: string
   actaTrabajo: string
   idAzureHitss: string
 }
@@ -61,6 +66,8 @@ const VALORES_VACIOS: ValoresRequerimiento = {
   fechaRealEntregaEst: '',
   seguimiento: '',
   tipificacion: '',
+  categoriasSeguimiento: [],
+  categoriaOtra: '',
   actaTrabajo: '',
   idAzureHitss: '',
 }
@@ -146,6 +153,8 @@ export function useRequerimientoDetalle(
           : '',
         seguimiento: data.seguimiento ?? '',
         tipificacion: data.tipificacion ?? '',
+        categoriasSeguimiento: data.categorias_seguimiento ?? [],
+        categoriaOtra: data.categoria_otra ?? '',
         actaTrabajo: data.acta_trabajo ?? '',
         idAzureHitss: data.id_azure_hitss != null ? String(data.id_azure_hitss) : '',
       })
@@ -371,6 +380,13 @@ export function useRequerimientoDetalle(
       return
     }
     if (!req) return
+    const errorValidacion = mensajeValidacionSeguimientoHitss(
+      valores.tipificacion, valores.categoriasSeguimiento, valores.categoriaOtra,
+    )
+    if (errorValidacion) {
+      setAviso(errorValidacion)
+      return
+    }
     try {
       await client.put(`/requerimientos/${reqId}`, {
         actualizado_en: req.actualizado_en ?? null,
@@ -391,6 +407,9 @@ export function useRequerimientoDetalle(
         fecha_real_entrega_estimacion: valores.fechaRealEntregaEst || null,
         seguimiento: valores.seguimiento || null,
         tipificacion: valores.tipificacion || null,
+        categorias_seguimiento: valores.categoriasSeguimiento,
+        categoria_otra: valores.categoriasSeguimiento.includes(CATEGORIA_OTRA)
+          ? valores.categoriaOtra.trim() : null,
         acta_trabajo: valores.actaTrabajo || null,
         id_azure_hitss: valores.idAzureHitss ? Number(valores.idAzureHitss) : null,
       }, writeConfig())
@@ -419,6 +438,13 @@ export function useRequerimientoDetalle(
       return
     }
     if (!req) return
+    const errorValidacion = mensajeValidacionSeguimientoHitss(
+      valores.tipificacion, valores.categoriasSeguimiento, valores.categoriaOtra,
+    )
+    if (errorValidacion) {
+      setAviso(errorValidacion)
+      return
+    }
     const config = configDetalleAns()
     if (!config) return
     try {
@@ -427,6 +453,9 @@ export function useRequerimientoDetalle(
         req_id: req.id,
         seguimiento: valores.seguimiento || null,
         tipificacion: valores.tipificacion || null,
+        categorias_seguimiento: valores.categoriasSeguimiento,
+        categoria_otra: valores.categoriasSeguimiento.includes(CATEGORIA_OTRA)
+          ? valores.categoriaOtra.trim() : null,
       }, config)
       setOk('Cambios guardados.')
       recargar()

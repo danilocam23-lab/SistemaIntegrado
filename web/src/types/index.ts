@@ -142,6 +142,10 @@ export interface Requerimiento {
   seguimiento: string | null
   /** Espejo (solo lectura) del último texto de `seguimientos_epm`. */
   seguimiento_epm: string | null
+  /** Categorías de Seguimiento Hitss (catálogo de Configuración; puede incluir "Otra"). */
+  categorias_seguimiento?: string[]
+  /** Texto de "¿Cuál?" cuando se elige la categoría "Otra". */
+  categoria_otra?: string | null
   /** Historial de seguimiento EPM, en orden de inserción. */
   seguimientos_epm?: SeguimientoEpm[]
   tipificacion: 'HITSS' | 'EPM' | null

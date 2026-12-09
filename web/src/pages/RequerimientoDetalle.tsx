@@ -293,6 +293,8 @@ export default function RequerimientoDetalle() {
           <SeccionSeguimientoHitss
             seguimiento={campos.valores.seguimiento}
             tipificacion={campos.valores.tipificacion}
+            categorias={campos.valores.categoriasSeguimiento}
+            categoriaOtra={campos.valores.categoriaOtra}
             onCambiar={campos.actualizar}
             puedeEditarTipificacion={puedeEditarTipificacion}
             onGuardar={detalle.guardarTipificacionReq}

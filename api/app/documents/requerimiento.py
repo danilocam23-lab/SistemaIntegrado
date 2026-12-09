@@ -152,6 +152,9 @@ class Requerimiento(DocumentoOperativo):
     # Historial en orden de inserción (el más reciente es el último).
     seguimientos_epm: list[SeguimientoEpm] = []
     tipificacion: Tipificacion | None = None
+    # Nombres de categorías del catálogo SeguimientoHitssCategoria ("Otra" es fija).
+    categorias_seguimiento: list[str] = []
+    categoria_otra: str | None = None  # Texto de "¿Cuál?" cuando se elige "Otra"
     monto_pactado: MongoDecimal | None = None
     acta_trabajo: str | None = None
     id_azure_hitss: int | None = None

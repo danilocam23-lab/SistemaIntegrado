@@ -165,7 +165,7 @@ def _instante(fecha: datetime) -> datetime:
 
 def _normalizar_valor(valor: object) -> object:
     """Normaliza un valor para detectar cambios reales (sin falsos positivos)."""
-    if valor is None or valor == "":
+    if valor is None or valor == "" or valor == []:
         return None
     if isinstance(valor, datetime):
         return _instante(valor)
@@ -181,7 +181,50 @@ def _cambio_real(viejo: object, nuevo: object) -> bool:
 
 
 def _texto_valor(valor: object) -> str:
+    if isinstance(valor, list):
+        return ", ".join(str(v) for v in valor)
     return str(valor) if valor is not None else ""
+
+
+CATEGORIA_OTRA = "Otra"
+_CAMPOS_CATEGORIA = frozenset({"tipificacion", "categorias_seguimiento", "categoria_otra"})
+
+
+def _normalizar_categorias(categorias: list[str] | None) -> list[str]:
+    """Quita espacios y duplicados (conserva el orden) y descarta vacíos."""
+    resultado: list[str] = []
+    for c in categorias or []:
+        limpio = (c or "").strip()
+        if limpio and limpio not in resultado:
+            resultado.append(limpio)
+    return resultado
+
+
+def _resolver_categorias_seguimiento(
+    tipificacion: object,
+    categorias: list[str] | None,
+    otra: str | None,
+) -> tuple[list[str], str | None]:
+    """Valida y normaliza las categorías de seguimiento sobre el estado resultante.
+
+    No valida contra el catálogo (los nombres pueden haberse editado). Lanza 422 si
+    hay tipificación sin categorías o si se eligió "Otra" sin texto.
+    """
+    lista = _normalizar_categorias(categorias)
+    if tipificacion and not lista:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "Con tipificación debe seleccionar al menos una categoría de seguimiento",
+        )
+    if CATEGORIA_OTRA in lista:
+        texto = (otra or "").strip()
+        if not texto:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "Debe indicar cuál es la categoría cuando selecciona 'Otra'",
+            )
+        return lista, texto
+    return lista, None
 
 
 def _normalizar_estado(estado: str) -> str:
@@ -474,6 +517,10 @@ async def crear(
             "Ya existe un requerimiento con el mismo Código REQ, Squad y SC"
         )
 
+    categorias, categoria_otra = _resolver_categorias_seguimiento(
+        datos.tipificacion, datos.categorias_seguimiento, datos.categoria_otra
+    ) if datos.model_fields_set & _CAMPOS_CATEGORIA else ([], None)
+
     req = Requerimiento(
         aplicacion_id=ctx.codigo,
         codigo_req=datos.codigo_req,
@@ -490,6 +537,8 @@ async def crear(
         fecha_solicitud_acta=datos.fecha_solicitud_acta,
         seguimiento=datos.seguimiento,
         tipificacion=datos.tipificacion,
+        categorias_seguimiento=categorias,
+        categoria_otra=categoria_otra,
         monto_pactado=datos.monto_pactado,
         acta_trabajo=datos.acta_trabajo,
         id_azure_hitss=datos.id_azure_hitss,
@@ -582,6 +631,16 @@ async def actualizar(
                 status.HTTP_422_UNPROCESSABLE_ENTITY, "El estado no puede estar vacío"
             )
         _validar_transicion_estado(req.estado, cambios["estado"])
+    if cambios.keys() & _CAMPOS_CATEGORIA:
+        cambios["categorias_seguimiento"], cambios["categoria_otra"] = (
+            _resolver_categorias_seguimiento(
+                cambios["tipificacion"] if "tipificacion" in cambios else req.tipificacion,
+                cambios["categorias_seguimiento"]
+                if "categorias_seguimiento" in cambios
+                else req.categorias_seguimiento,
+                cambios["categoria_otra"] if "categoria_otra" in cambios else req.categoria_otra,
+            )
+        )
 
     # Registrar qué campos cambiaron para la bitácora
     etiquetas = {
@@ -595,6 +654,8 @@ async def actualizar(
         "fecha_real_entrega_estimacion": "Fecha real entrega",
         "seguimiento": "Seguimiento Hitss",
         "tipificacion": "Tipificación",
+        "categorias_seguimiento": "Categoría(s) de seguimiento",
+        "categoria_otra": "Categoría (otra)",
         "acta_trabajo": "Acta de trabajo",
         "id_azure_hitss": "ID de Azure (Hitss)",
         "monto_pactado": "Monto pactado",
@@ -1422,6 +1483,9 @@ class DetalleAnsReqUpdate(BaseModel):
     observaciones_hitss: str | None = None
     # "" o null limpian el valor; cualquier otra cadena debe ser un valor del enum.
     tipificacion: Tipificacion | Literal[""] | None = None
+    # Solo aplican al requerimiento (no a la entrega).
+    categorias_seguimiento: list[str] | None = None
+    categoria_otra: str | None = None
 
 
 def _texto_o_none(valor: str | None) -> str | None:
@@ -1458,7 +1522,10 @@ async def actualizar_detalle_ans_req(
     enviados = body.model_fields_set
     quiere_ans = body.se_levanto_ans is not None or body.observaciones is not None
     quiere_tipificacion = bool(
-        enviados & {"seguimiento", "observaciones_hitss", "tipificacion"}
+        enviados & {
+            "seguimiento", "observaciones_hitss", "tipificacion",
+            "categorias_seguimiento", "categoria_otra",
+        }
     )
     if quiere_ans and not puede_ans:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Sin permiso")
@@ -1499,6 +1566,22 @@ async def actualizar_detalle_ans_req(
             _cambiar(req, "seguimiento", _texto_o_none(body.seguimiento))
         if "tipificacion" in enviados:
             _cambiar(req, "tipificacion", _texto_o_none(body.tipificacion))
+        if enviados & _CAMPOS_CATEGORIA:
+            lista, otra = _resolver_categorias_seguimiento(
+                req.tipificacion,
+                body.categorias_seguimiento
+                if "categorias_seguimiento" in enviados
+                else req.categorias_seguimiento,
+                body.categoria_otra if "categoria_otra" in enviados else req.categoria_otra,
+            )
+            if _cambio_real(req.categorias_seguimiento, lista):
+                antes["categorias_seguimiento"] = _texto_valor(req.categorias_seguimiento)
+                despues["categorias_seguimiento"] = _texto_valor(lista)
+                req.categorias_seguimiento = lista
+            if _cambio_real(req.categoria_otra, otra):
+                antes["categoria_otra"] = req.categoria_otra
+                despues["categoria_otra"] = otra
+                req.categoria_otra = otra
         objetivo = "requerimiento"
 
     req.marcar_actualizado()

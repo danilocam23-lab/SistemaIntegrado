@@ -66,6 +66,8 @@ class RequerimientoIn(BaseModel):
     fecha_solicitud_acta: datetime | None = None
     seguimiento: str | None = None
     tipificacion: Tipificacion | None = None
+    categorias_seguimiento: list[str] = []
+    categoria_otra: str | None = None
     monto_pactado: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     acta_trabajo: str | None = None
     id_azure_hitss: int | None = None
@@ -106,6 +108,8 @@ class RequerimientoUpdate(BaseModel):
     fecha_solicitud_acta: datetime | None = None
     seguimiento: str | None = None
     tipificacion: Tipificacion | None = None
+    categorias_seguimiento: list[str] | None = None
+    categoria_otra: str | None = None
     monto_pactado: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     acta_trabajo: str | None = None
     id_azure_hitss: int | None = None
