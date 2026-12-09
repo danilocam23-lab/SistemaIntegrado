@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import { CONSOLIDADO } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import { Boton, EncabezadoPagina, FiltroDesplegable, Icono } from '../components/ui'
 import BannerRiesgo from './dashboard-backlog/BannerRiesgo'
 import FiltroRangoRapido from './dashboard-backlog/FiltroRangoRapido'
@@ -27,6 +28,8 @@ import { MESES_LABELS } from './dashboard-backlog/utilidades'
 
 /** Dashboard de Backlog (`/dashboard-backlog`): orquestador delgado; la lógica vive en `dashboard-backlog/`. */
 export default function DashboardSquad() {
+  const { tienePermiso } = useAuth()
+  const puedeVerHorasSiguienteAnio = tienePermiso('requerimientos.horas_siguiente_anio.ver')
   const datos = useDatosBacklog()
   const filtro = useFiltroPeriodo(datos.capacidades, datos.requerimientos, datos.soporteResumen)
 
@@ -137,6 +140,7 @@ export default function DashboardSquad() {
           horasEntregas={derivados.horasEntregasFiltradas}
           horasWo={derivados.horasWoFiltradas}
           totalHoras={derivados.totalHorasEntregasWo}
+          horasSiguienteAnio={puedeVerHorasSiguienteAnio ? derivados.horasSiguienteAnio : undefined}
           resumenCapacidad={derivados.resumenCapacidad}
           resumenRiesgo={derivados.resumenRiesgo}
         />

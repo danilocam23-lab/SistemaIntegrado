@@ -11,16 +11,19 @@ interface Props {
   horasEntregas: { totalHoras: number; totalEntregas: number; promedioHoras: number }
   horasWo: { totalHoras: number; totalWo: number; promedioHoras: number }
   totalHoras: number
+  /** Solo se pasa si el usuario tiene `requerimientos.horas_siguiente_anio.ver`. */
+  horasSiguienteAnio?: { totalHoras: number; registros: number }
   resumenCapacidad: { totalHoras: number; personasDisponibles: number; personasUnicas: number }
   resumenRiesgo: ResumenRiesgo
 }
 
-/** Fila de KPIs: 4 columnas en pantallas grandes (2 filas de 4), 2 en móvil. */
+/** KPIs: 4 columnas en lg (2 filas de 4); con "Horas siguiente año" son 9 cards y pasa a 3 columnas (3 filas de 3). 2 en móvil. */
 export default function SeccionKpis({
   kpis,
   horasEntregas,
   horasWo,
   totalHoras,
+  horasSiguienteAnio,
   resumenCapacidad,
   resumenRiesgo,
 }: Props) {
@@ -32,7 +35,9 @@ export default function SeccionKpis({
         : COLOR_GRAFICA.ok
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div
+      className={`grid grid-cols-2 gap-4 ${horasSiguienteAnio ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}
+    >
       <Kpi
         rotulo="Squads Activos"
         valor={kpis.totalSquads}
@@ -69,6 +74,14 @@ export default function SeccionKpis({
         nota={`Promedio: ${fmtNumero(horasWo.promedioHoras)}h • ${fmtNumero(horasWo.totalWo)} WO`}
         acento={COLOR_GRAFICA.serie}
       />
+      {horasSiguienteAnio && (
+        <Kpi
+          rotulo="Horas siguiente año"
+          valor={`${fmtNumero(horasSiguienteAnio.totalHoras)}h`}
+          nota={`Suma de las horas registradas para el siguiente año • ${fmtNumero(horasSiguienteAnio.registros)} registros`}
+          acento={COLOR_GRAFICA.serie}
+        />
+      )}
       <Kpi
         rotulo="Total horas"
         valor={`${fmtNumero(totalHoras)}h`}

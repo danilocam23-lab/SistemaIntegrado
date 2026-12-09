@@ -87,6 +87,17 @@ export default function RequerimientoDetalle() {
   const puedeEditarHorasSiguienteAnio = tienePermisoEditarHoras && estadoPermiteHoras
   const entregasSiguienteAnio = req?.entregas_siguiente_anio ?? []
   const hayRegistroLegacy = req?.horas_siguiente_anio != null && req.horas_siguiente_anio !== ''
+  // Total con los valores guardados (no el borrador de edición). Se suma en enteros a 4
+  // decimales para evitar errores de coma flotante.
+  const horasEnMilesimas = (valor: unknown) => {
+    const n = Number(valor)
+    return Number.isFinite(n) ? Math.round(n * 10000) : 0
+  }
+  const numeroRegistrosAnio = entregasSiguienteAnio.length + (hayRegistroLegacy ? 1 : 0)
+  const totalHorasAnio = Number((
+    (entregasSiguienteAnio.reduce((acc, en) => acc + horasEnMilesimas(en.horas), 0)
+      + (hayRegistroLegacy ? horasEnMilesimas(req?.horas_siguiente_anio) : 0)) / 10000
+  ).toFixed(4))
 
   // Un solo modal de entrega (crear y editar) con su formulario (estados + lógica de
   // cargar/cancelar). `modalEntrega` es el modo con el que está abierto, o null si cerrado.
@@ -522,6 +533,14 @@ export default function RequerimientoDetalle() {
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      <tr className="font-bold tabular-nums">
+                        <td className="text-right whitespace-nowrap">
+                          Total ({numeroRegistrosAnio} {numeroRegistrosAnio === 1 ? 'registro' : 'registros'}): {totalHorasAnio}
+                        </td>
+                        <td colSpan={puedeEditarHorasSiguienteAnio ? 4 : 3} />
+                      </tr>
+                    </tfoot>
                   </table>
                 </TablaScroll>
               )}

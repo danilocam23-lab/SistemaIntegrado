@@ -525,6 +525,27 @@ export function useDerivadosBacklog({
 
   const totalHorasEntregasWo = horasEntregasFiltradas.totalHoras + horasWoFiltradas.totalHoras
 
+  // Horas para el siguiente año del periodo (entregas + valor legacy), en milésimas para evitar
+  // errores de coma flotante. Sin permiso el backend no envía estos campos y el total es 0.
+  const horasSiguienteAnio = useMemo(() => {
+    const aMilesimas = (valor: unknown) => {
+      const n = Number(valor)
+      return Number.isFinite(n) ? Math.round(n * 10000) : 0
+    }
+    let milesimas = 0
+    let registros = 0
+    for (const req of requerimientosPeriodo) {
+      const entregas = req.entregas_siguiente_anio ?? []
+      for (const entrega of entregas) milesimas += aMilesimas(entrega.horas)
+      registros += entregas.length
+      if (req.horas_siguiente_anio != null && req.horas_siguiente_anio !== '') {
+        milesimas += aMilesimas(req.horas_siguiente_anio)
+        registros += 1
+      }
+    }
+    return { totalHoras: Number((milesimas / 10000).toFixed(4)), registros }
+  }, [requerimientosPeriodo])
+
   const kpis = useMemo(() => {
     const top = filas[0]
     return {
@@ -635,6 +656,7 @@ export function useDerivadosBacklog({
     horasEntregasFiltradas,
     horasWoFiltradas,
     totalHorasEntregasWo,
+    horasSiguienteAnio,
     woSinSquad: resumenWo.sinSquad,
     detalleWoSquadFiltrado,
     kpis,
