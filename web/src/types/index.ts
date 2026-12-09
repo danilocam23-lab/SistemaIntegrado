@@ -106,6 +106,17 @@ export interface SeguimientoEpm {
   texto: string
 }
 
+/** Registro de horas comprometidas para el siguiente año de un requerimiento. */
+export interface EntregaSiguienteAnio {
+  id: string
+  horas: string | number
+  fecha_entrega_comprometida: string | null
+  fecha_real_entrega: string | null
+  /** Mes (1–12) en que no se trabajarán estas horas; null = sin definir. */
+  mes_no_trabajo?: number | null
+  creado_en?: string
+}
+
 export interface Requerimiento {
   id: string
   aplicacion_id: string
@@ -115,6 +126,9 @@ export interface Requerimiento {
   solicitud: Solicitud
   horas_estimadas_inicialmente?: number | null
   total_horas_estimadas: number | null
+  /** Lista de registros de horas del siguiente año (reemplaza a los campos legacy). */
+  entregas_siguiente_anio?: EntregaSiguienteAnio[]
+  /** Legacy: valor único previo a la lista; se muestra como "registro anterior". */
   horas_siguiente_anio?: string | number | null
   fecha_entrega_comprometida_siguiente_anio?: string | null
   fecha_real_entrega_siguiente_anio?: string | null

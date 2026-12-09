@@ -109,6 +109,18 @@ class SeguimientoEpm(BaseModel):
     texto: str
 
 
+class EntregaSiguienteAnio(BaseModel):
+    """Entrega informativa planificada para el siguiente año (documento embebido)."""
+
+    id: str = Field(default_factory=_nuevo_id_seguimiento)
+    horas: MongoDecimal = Field(default=Decimal(0), ge=0, allow_inf_nan=False)
+    fecha_entrega_comprometida: datetime | None = None
+    fecha_real_entrega: datetime | None = None
+    # Mes del año (1-12) en que NO se trabajarán esas horas; opcional (sin migración).
+    mes_no_trabajo: int | None = Field(default=None, ge=1, le=12)
+    creado_en: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class Requerimiento(DocumentoOperativo):
     codigo_req: str
     nombre: str | None = None
@@ -119,7 +131,9 @@ class Requerimiento(DocumentoOperativo):
     horas_estimadas_inicialmente: MongoDecimal | None = Field(
         default=None, ge=0, allow_inf_nan=False
     )
-    # Bloque informativo único; no participa en liquidación ni ANS.
+    # Entregas del siguiente año (varias; "Guardar" agrega). No participan en liquidación ni ANS.
+    entregas_siguiente_anio: list[EntregaSiguienteAnio] = []
+    # Campos legacy (un solo registro); se conservan por datos existentes.
     horas_siguiente_anio: MongoDecimal | None = Field(default=None, ge=0, allow_inf_nan=False)
     fecha_entrega_comprometida_siguiente_anio: datetime | None = None
     fecha_real_entrega_siguiente_anio: datetime | None = None

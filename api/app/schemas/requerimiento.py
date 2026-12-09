@@ -125,6 +125,35 @@ class HorasSiguienteAnioUpdate(BaseModel):
     fecha_real_entrega_siguiente_anio: datetime | None = None
 
 
+class EntregaSiguienteAnioIn(BaseModel):
+    """Alta de una entrega del siguiente año."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    horas: Decimal = Field(ge=0, allow_inf_nan=False)
+    fecha_entrega_comprometida: datetime | None = None
+    fecha_real_entrega: datetime | None = None
+    mes_no_trabajo: int | None = Field(default=None, ge=1, le=12)
+
+
+class EntregaSiguienteAnioUpdate(BaseModel):
+    """Corrección parcial de una entrega del siguiente año (solo campos enviados)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    horas: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False)
+    fecha_entrega_comprometida: datetime | None = None
+    fecha_real_entrega: datetime | None = None
+    mes_no_trabajo: int | None = Field(default=None, ge=1, le=12)
+
+    @field_validator("horas")
+    @classmethod
+    def _horas_no_nulas(cls, valor: Decimal | None) -> Decimal | None:
+        if valor is None:
+            raise ValueError("Las horas no pueden ser nulas")
+        return valor
+
+
 class FacturacionIn(BaseModel):
     """Datos de facturación de una entrega concreta."""
 

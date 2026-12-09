@@ -7,7 +7,7 @@ import client from '../../api/client'
 import { analitica } from '../../analitica'
 import { mensajeError } from '../../api/hooks'
 import type { Entrega, EventoBitacora, Liquidacion, Requerimiento } from '../../types'
-import { convertirHorasSiguienteAnio } from './horasSiguienteAnio'
+import { convertirHorasSiguienteAnio, convertirMesNoTrabajo } from './horasSiguienteAnio'
 
 /**
  * Los campos editables del detalle del requerimiento.
@@ -32,6 +32,7 @@ export interface ValoresRequerimiento {
   horasSiguienteAnio: string
   fechaEntregaComprometidaSiguienteAnio: string
   fechaRealEntregaSiguienteAnio: string
+  mesNoTrabajoSiguienteAnio: string
   fechaSolicitudActa: string
   fechaRealEntregaEst: string
   seguimiento: string
@@ -54,6 +55,7 @@ const VALORES_VACIOS: ValoresRequerimiento = {
   horasSiguienteAnio: '',
   fechaEntregaComprometidaSiguienteAnio: '',
   fechaRealEntregaSiguienteAnio: '',
+  mesNoTrabajoSiguienteAnio: '',
   fechaSolicitudActa: '',
   fechaRealEntregaEst: '',
   seguimiento: '',
@@ -133,9 +135,10 @@ export function useRequerimientoDetalle(
         analistaId: data.solicitud?.analista_requerimientos_id ?? '',
         horasIniciales: data.horas_estimadas_inicialmente != null ? String(data.horas_estimadas_inicialmente) : '',
         horas: data.total_horas_estimadas != null ? String(data.total_horas_estimadas) : '',
-        horasSiguienteAnio: data.horas_siguiente_anio != null ? String(data.horas_siguiente_anio) : '',
-        fechaEntregaComprometidaSiguienteAnio: data.fecha_entrega_comprometida_siguiente_anio?.slice(0, 16) ?? '',
-        fechaRealEntregaSiguienteAnio: data.fecha_real_entrega_siguiente_anio?.slice(0, 16) ?? '',
+        horasSiguienteAnio: '',
+        fechaEntregaComprometidaSiguienteAnio: '',
+        fechaRealEntregaSiguienteAnio: '',
+        mesNoTrabajoSiguienteAnio: '',
         fechaSolicitudActa: data.fecha_solicitud_acta ? data.fecha_solicitud_acta.slice(0, 16) : '',
         fechaRealEntregaEst: data.fecha_real_entrega_estimacion
           ? data.fecha_real_entrega_estimacion.slice(0, 16)
@@ -181,49 +184,130 @@ export function useRequerimientoDetalle(
     return config
   }
 
-  function cuerpoHorasSiguienteAnio() {
+  /** Cuerpo del POST: un registro nuevo (las horas son obligatorias). */
+  function cuerpoNuevaEntregaSiguienteAnio() {
+    const horas = convertirHorasSiguienteAnio(valores.horasSiguienteAnio)
+    if (horas == null) throw new Error('Indica el número de horas para el siguiente año.')
     return {
-      horas_siguiente_anio: convertirHorasSiguienteAnio(valores.horasSiguienteAnio),
-      fecha_entrega_comprometida_siguiente_anio: valores.fechaEntregaComprometidaSiguienteAnio || null,
-      fecha_real_entrega_siguiente_anio: valores.fechaRealEntregaSiguienteAnio || null,
+      horas,
+      fecha_entrega_comprometida: valores.fechaEntregaComprometidaSiguienteAnio || null,
+      fecha_real_entrega: valores.fechaRealEntregaSiguienteAnio || null,
+      mes_no_trabajo: convertirMesNoTrabajo(valores.mesNoTrabajoSiguienteAnio),
     }
+  }
+
+  /** Aplica la respuesta sin pisar otros borradores: solo lista y marca de concurrencia. */
+  function aplicarEntregasSiguienteAnio(respuesta: Requerimiento | undefined): void {
+    if (!respuesta) return
+    setReq((actual) => actual
+      ? {
+        ...actual,
+        entregas_siguiente_anio: respuesta.entregas_siguiente_anio ?? actual.entregas_siguiente_anio,
+        ...(respuesta.actualizado_en ? { actualizado_en: respuesta.actualizado_en } : {}),
+      }
+      : actual)
+  }
+
+  async function refrescarBitacoraSiguienteAnio(entidadId: string): Promise<void> {
+    try {
+      const { data } = await client.get<EventoBitacora[]>(`/bitacora?entidad_id=${entidadId}`)
+      setEventos(data)
+    } catch (err) {
+      setErrorHorasSiguienteAnio(`Los datos se guardaron, pero no se pudo actualizar la bitácora: ${mensajeError(err)}`)
+    }
+  }
+
+  /** Valida permisos y contexto de escritura; devuelve la config o null (con error visible). */
+  function prepararEscrituraSiguienteAnio(): ReturnType<typeof writeConfig> | null {
+    setErrorHorasSiguienteAnio('')
+    setOkHorasSiguienteAnio('')
+    if (!puedeVerHorasSiguienteAnio || !puedeEditarHorasSiguienteAnio) {
+      setErrorHorasSiguienteAnio('No tienes permiso para ver y editar las horas para el siguiente año.')
+      return null
+    }
+    if (!req) return null
+    const config = writeConfig()
+    if (modoConsolidado && !('headers' in config)) {
+      setErrorHorasSiguienteAnio('No se pudo determinar la aplicación del requerimiento. Selecciona un squad concreto en el selector superior para guardar.')
+      return null
+    }
+    return config
   }
 
   async function guardarHorasSiguienteAnio(e: FormEvent): Promise<void> {
     e.preventDefault()
     if (guardandoHorasSiguienteAnio) return
-    setErrorHorasSiguienteAnio('')
-    setOkHorasSiguienteAnio('')
-    if (!puedeVerHorasSiguienteAnio || !puedeEditarHorasSiguienteAnio) {
-      setErrorHorasSiguienteAnio('No tienes permiso para ver y editar las horas para el siguiente año.')
-      return
-    }
-    if (!req) return
-    const config = writeConfig()
-    if (modoConsolidado && !('headers' in config)) {
-      setErrorHorasSiguienteAnio('No se pudo determinar la aplicación del requerimiento. Selecciona un squad concreto en el selector superior para guardar.')
-      return
-    }
+    const config = prepararEscrituraSiguienteAnio()
+    if (!config || !req) return
     setGuardandoHorasSiguienteAnio(true)
     try {
-      const cuerpo = cuerpoHorasSiguienteAnio()
-      const respuesta = await client.patch<Requerimiento>(`/requerimientos/${reqId}/horas-siguiente-anio`, cuerpo, config)
-      // No recargar: reemplazar el formulario completo borraría otros borradores.
-      // Tampoco usar el req completo de la respuesta para pisar estado ajeno; solo se
-      // toma `actualizado_en` para que el siguiente PUT no dé un 409 espurio.
-      const nuevaMarca = respuesta?.data?.actualizado_en
-      setReq((actual) => actual
-        ? { ...actual, ...cuerpo, ...(nuevaMarca ? { actualizado_en: nuevaMarca } : {}) }
-        : actual)
-      setOkHorasSiguienteAnio('Horas para el siguiente año guardadas.')
-      try {
-        const { data } = await client.get<EventoBitacora[]>(`/bitacora?entidad_id=${req.id}`)
-        setEventos(data)
-      } catch (err) {
-        setErrorHorasSiguienteAnio(`Los datos se guardaron, pero no se pudo actualizar la bitácora: ${mensajeError(err)}`)
-      }
+      const cuerpo = cuerpoNuevaEntregaSiguienteAnio()
+      const respuesta = await client.post<Requerimiento>(`/requerimientos/${reqId}/horas-siguiente-anio`, cuerpo, config)
+      aplicarEntregasSiguienteAnio(respuesta?.data)
+      // Limpia solo los campos de este formulario; el resto de borradores se conserva.
+      setValores((v) => ({
+        ...v,
+        horasSiguienteAnio: '',
+        fechaEntregaComprometidaSiguienteAnio: '',
+        fechaRealEntregaSiguienteAnio: '',
+        mesNoTrabajoSiguienteAnio: '',
+      }))
+      setOkHorasSiguienteAnio('Registro de horas para el siguiente año agregado.')
+      await refrescarBitacoraSiguienteAnio(req.id)
     } catch (err) {
       setErrorHorasSiguienteAnio(mensajeError(err))
+    } finally {
+      setGuardandoHorasSiguienteAnio(false)
+    }
+  }
+
+  async function eliminarHorasSiguienteAnio(entregaId: string): Promise<void> {
+    if (guardandoHorasSiguienteAnio) return
+    const config = prepararEscrituraSiguienteAnio()
+    if (!config || !req) return
+    setGuardandoHorasSiguienteAnio(true)
+    try {
+      const respuesta = await client.delete<Requerimiento>(
+        `/requerimientos/${reqId}/horas-siguiente-anio/${entregaId}`, config,
+      )
+      aplicarEntregasSiguienteAnio(respuesta?.data)
+      setOkHorasSiguienteAnio('Registro de horas para el siguiente año eliminado.')
+      await refrescarBitacoraSiguienteAnio(req.id)
+    } catch (err) {
+      setErrorHorasSiguienteAnio(mensajeError(err))
+    } finally {
+      setGuardandoHorasSiguienteAnio(false)
+    }
+  }
+
+  /** Edita un registro (PATCH parcial). Fechas vacías se envían null. Devuelve true si se guardó. */
+  async function editarHorasSiguienteAnio(
+    entregaId: string,
+    edicion: { horas: string; fechaComprometida: string; fechaReal: string; mesNoTrabajo: string },
+  ): Promise<boolean> {
+    if (guardandoHorasSiguienteAnio) return false
+    const config = prepararEscrituraSiguienteAnio()
+    if (!config || !req) return false
+    setGuardandoHorasSiguienteAnio(true)
+    try {
+      const horas = convertirHorasSiguienteAnio(edicion.horas)
+      if (horas == null) throw new Error('Indica el número de horas para el siguiente año.')
+      const cuerpo = {
+        horas,
+        fecha_entrega_comprometida: edicion.fechaComprometida || null,
+        fecha_real_entrega: edicion.fechaReal || null,
+        mes_no_trabajo: convertirMesNoTrabajo(edicion.mesNoTrabajo),
+      }
+      const respuesta = await client.patch<Requerimiento>(
+        `/requerimientos/${reqId}/horas-siguiente-anio/${entregaId}`, cuerpo, config,
+      )
+      aplicarEntregasSiguienteAnio(respuesta?.data)
+      setOkHorasSiguienteAnio('Registro de horas para el siguiente año actualizado.')
+      await refrescarBitacoraSiguienteAnio(req.id)
+      return true
+    } catch (err) {
+      setErrorHorasSiguienteAnio(mensajeError(err))
+      return false
     } finally {
       setGuardandoHorasSiguienteAnio(false)
     }
@@ -298,7 +382,6 @@ export function useRequerimientoDetalle(
         },
         horas_estimadas_inicialmente: valores.horasIniciales ? Number(valores.horasIniciales) : null,
         total_horas_estimadas: valores.horas ? Number(valores.horas) : null,
-        ...(puedeVerHorasSiguienteAnio && puedeEditarHorasSiguienteAnio ? cuerpoHorasSiguienteAnio() : {}),
         fecha_solicitud_acta: valores.fechaSolicitudActa || null,
         fecha_real_entrega_estimacion: valores.fechaRealEntregaEst || null,
         seguimiento: valores.seguimiento || null,
@@ -465,6 +548,8 @@ export function useRequerimientoDetalle(
     recargarTrasConflicto,
     guardar,
     guardarHorasSiguienteAnio,
+    eliminarHorasSiguienteAnio,
+    editarHorasSiguienteAnio,
     guardandoHorasSiguienteAnio,
     errorHorasSiguienteAnio,
     okHorasSiguienteAnio,

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
-  Aviso, Boton, Campo, Chip, EncabezadoPagina, Icono, PanelPestana, Pestanas, Selector, Tarjeta, usePestanaEnHash,
+  Aviso, Boton, Campo, Chip, EncabezadoPagina, Icono, PanelPestana, Pestanas, Selector, TablaScroll, Tarjeta, usePestanaEnHash,
 } from '../components/ui'
 import type { DefinicionPestana } from '../components/ui'
 import client from '../api/client'
@@ -16,6 +16,7 @@ import type { Aplicacion, Entrega, Persona } from '../types'
 import { useHistorialEstados } from './requerimiento-detalle/useHistorialEstados'
 import ModalHistorialEstados from './requerimiento-detalle/ModalHistorialEstados'
 import ModalEntrega from './requerimiento-detalle/ModalEntrega'
+import { MESES, nombreMes } from './requerimiento-detalle/horasSiguienteAnio'
 import type { ModoModalEntrega } from './requerimiento-detalle/ModalEntrega'
 import SeccionLiquidacion from './requerimiento-detalle/SeccionLiquidacion'
 import SeccionBitacora from './requerimiento-detalle/SeccionBitacora'
@@ -40,6 +41,10 @@ export default function RequerimientoDetalle() {
     () => (location.state as { avisoMovimiento?: string } | null)?.avisoMovimiento ?? '',
   )
   const { tienePermiso, usuario } = useAuth()
+  // Fila de "Horas siguiente año" en edición inline (null = ninguna).
+  const [edicionAnio, setEdicionAnio] = useState<
+    { id: string; horas: string; comprometida: string; real: string; mesNoTrabajo: string } | null
+  >(null)
   const { modoConsolidado } = useAplicacion()
   const puedeEditarReq = tienePermiso('requerimientos.editar')
   // Mover entre squads: solo administradores, nunca en modo consolidado (el backend responde 409).
@@ -76,6 +81,8 @@ export default function RequerimientoDetalle() {
     puedeEditarHorasSiguienteAnio,
   })
   const { req, liquidacion, eventos, aviso, ok, campos } = detalle
+  const entregasSiguienteAnio = req?.entregas_siguiente_anio ?? []
+  const hayRegistroLegacy = req?.horas_siguiente_anio != null && req.horas_siguiente_anio !== ''
 
   // Un solo modal de entrega (crear y editar) con su formulario (estados + lógica de
   // cargar/cancelar). `modalEntrega` es el modo con el que está abierto, o null si cerrado.
@@ -309,7 +316,7 @@ export default function RequerimientoDetalle() {
             <Tarjeta>
               <h2 className="etiqueta-sup mb-3">Horas para el siguiente año</h2>
               <p className="mb-3 text-sm text-slate-500">
-                Información del requerimiento sin efecto en liquidación ni ANS.
+              Información del requerimiento sin efecto en liquidación ni ANS. Cada guardado agrega un registro nuevo.
               </p>
               <form onSubmit={detalle.guardarHorasSiguienteAnio} aria-label="Horas para el siguiente año"
                 aria-busy={detalle.guardandoHorasSiguienteAnio}>
@@ -346,6 +353,18 @@ export default function RequerimientoDetalle() {
                       className="w-full"
                     />
                   </label>
+                  <label className="text-sm sm:col-span-2">
+                    <span className="mb-1 block text-slate-600">Mes en que no se trabajarán estas horas</span>
+                    <Selector data-analytics-id="requerimiento.mes_no_trabajo_siguiente_anio"
+                      value={campos.valores.mesNoTrabajoSiguienteAnio}
+                      onChange={(e) => campos.actualizar('mesNoTrabajoSiguienteAnio', e.target.value)}
+                      disabled={!puedeEditarHorasSiguienteAnio || detalle.guardandoHorasSiguienteAnio}
+                      className="w-full"
+                    >
+                      <option value="">Sin definir</option>
+                      {MESES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+                    </Selector>
+                  </label>
                 </div>
                 {detalle.errorHorasSiguienteAnio && (
                   <div role="alert" className="mt-3">
@@ -363,6 +382,136 @@ export default function RequerimientoDetalle() {
                   </Boton>
                 )}
               </form>
+              <h3 className="etiqueta-sup mb-2 mt-5">Registros</h3>
+              {entregasSiguienteAnio.length === 0 && !hayRegistroLegacy ? (
+                <p className="text-sm text-slate-400">Sin registros todavía</p>
+              ) : (
+                <TablaScroll plano>
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th className="text-right">Horas</th>
+                        <th>F. Comprometida</th>
+                        <th>F. Real</th>
+                        <th>Mes sin trabajo</th>
+                        {puedeEditarHorasSiguienteAnio && <th>Acciones</th>}
+                      </tr>
+                    </thead>
+                    <tbody className="[&_td]:tabular-nums">
+                      {hayRegistroLegacy && (
+                        <tr>
+                          <td className="text-right">
+                            {req?.horas_siguiente_anio} <Chip tono="neutro">Registro anterior</Chip>
+                          </td>
+                          <td className="whitespace-nowrap">{req?.fecha_entrega_comprometida_siguiente_anio?.slice(0, 10) ?? '—'}</td>
+                          <td className="whitespace-nowrap">{req?.fecha_real_entrega_siguiente_anio?.slice(0, 10) ?? '—'}</td>
+                          <td>—</td>
+                          {puedeEditarHorasSiguienteAnio && <td>—</td>}
+                        </tr>
+                      )}
+                      {entregasSiguienteAnio.map((en) => edicionAnio?.id === en.id ? (
+                        <tr key={en.id}>
+                          <td className="text-right">
+                            <Campo data-analytics-id="requerimiento.fila_horas_siguiente_anio"
+                              type="number" min="0" step="any" required
+                              aria-label="Horas del registro"
+                              value={edicionAnio.horas}
+                              onChange={(e) => setEdicionAnio({ ...edicionAnio, horas: e.target.value })}
+                              disabled={detalle.guardandoHorasSiguienteAnio}
+                              className="w-28" />
+                          </td>
+                          <td>
+                            <Campo data-analytics-id="requerimiento.fila_comprometida_siguiente_anio"
+                              type="datetime-local"
+                              aria-label="Fecha de entrega comprometida del registro"
+                              value={edicionAnio.comprometida}
+                              onChange={(e) => setEdicionAnio({ ...edicionAnio, comprometida: e.target.value })}
+                              disabled={detalle.guardandoHorasSiguienteAnio} />
+                          </td>
+                          <td>
+                            <Campo data-analytics-id="requerimiento.fila_real_siguiente_anio"
+                              type="datetime-local"
+                              aria-label="Fecha real de entrega del registro"
+                              value={edicionAnio.real}
+                              onChange={(e) => setEdicionAnio({ ...edicionAnio, real: e.target.value })}
+                              disabled={detalle.guardandoHorasSiguienteAnio} />
+                          </td>
+                          <td>
+                            <Selector data-analytics-id="requerimiento.fila_mes_no_trabajo_siguiente_anio"
+                              aria-label="Mes en que no se trabajarán las horas del registro"
+                              value={edicionAnio.mesNoTrabajo}
+                              onChange={(e) => setEdicionAnio({ ...edicionAnio, mesNoTrabajo: e.target.value })}
+                              disabled={detalle.guardandoHorasSiguienteAnio}>
+                              <option value="">Sin definir</option>
+                              {MESES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+                            </Selector>
+                          </td>
+                          <td className="whitespace-nowrap">
+                            <Boton data-analytics-id="requerimiento.guardar_edicion_siguiente_anio"
+                              type="button"
+                              variante="primario"
+                              disabled={detalle.guardandoHorasSiguienteAnio}
+                              onClick={() => {
+                                void detalle.editarHorasSiguienteAnio(en.id, {
+                                  horas: edicionAnio.horas,
+                                  fechaComprometida: edicionAnio.comprometida,
+                                  fechaReal: edicionAnio.real,
+                                  mesNoTrabajo: edicionAnio.mesNoTrabajo,
+                                }).then((guardado) => { if (guardado) setEdicionAnio(null) })
+                              }}>
+                              {detalle.guardandoHorasSiguienteAnio ? 'Guardando…' : 'Guardar'}
+                            </Boton>{' '}
+                            <Boton data-analytics-id="requerimiento.cancelar_edicion_siguiente_anio"
+                              type="button"
+                              variante="secundario"
+                              disabled={detalle.guardandoHorasSiguienteAnio}
+                              onClick={() => setEdicionAnio(null)}>
+                              Cancelar
+                            </Boton>
+                          </td>
+                        </tr>
+                      ) : (
+                        <tr key={en.id}>
+                          <td className="text-right">{en.horas}</td>
+                          <td className="whitespace-nowrap">{en.fecha_entrega_comprometida?.slice(0, 10) ?? '—'}</td>
+                          <td className="whitespace-nowrap">{en.fecha_real_entrega?.slice(0, 10) ?? '—'}</td>
+                          <td className="whitespace-nowrap">{nombreMes(en.mes_no_trabajo)}</td>
+                          {puedeEditarHorasSiguienteAnio && (
+                            <td className="whitespace-nowrap">
+                              <Boton data-analytics-id="requerimiento.editar_siguiente_anio"
+                                type="button"
+                                variante="secundario"
+                                aria-label={`Editar registro de ${en.horas} horas`}
+                                disabled={detalle.guardandoHorasSiguienteAnio}
+                                onClick={() => setEdicionAnio({
+                                  id: en.id,
+                                  horas: String(en.horas ?? ''),
+                                  comprometida: en.fecha_entrega_comprometida?.slice(0, 16) ?? '',
+                                  real: en.fecha_real_entrega?.slice(0, 16) ?? '',
+                                  mesNoTrabajo: en.mes_no_trabajo != null ? String(en.mes_no_trabajo) : '',
+                                })}>
+                                Editar
+                              </Boton>{' '}
+                              <Boton data-analytics-id="requerimiento.eliminar_siguiente_anio"
+                                type="button"
+                                variante="secundario"
+                                aria-label={`Eliminar registro de ${en.horas} horas`}
+                                disabled={detalle.guardandoHorasSiguienteAnio}
+                                onClick={() => {
+                                  if (window.confirm('¿Eliminar este registro de horas para el siguiente año?')) {
+                                    void detalle.eliminarHorasSiguienteAnio(en.id)
+                                  }
+                                }}>
+                                Eliminar
+                              </Boton>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TablaScroll>
+              )}
             </Tarjeta>
           </PanelPestana>
         )}

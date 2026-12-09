@@ -19,7 +19,13 @@ from app.documents.bitacora import Bitacora
 from app.documents.enums import EstadoRequerimiento, Tipificacion
 from app.documents.estimacion import Estimacion
 from app.documents.persona import Persona
-from app.documents.requerimiento import Entrega, Requerimiento, SeguimientoEpm, Solicitud
+from app.documents.requerimiento import (
+    Entrega,
+    EntregaSiguienteAnio,
+    Requerimiento,
+    SeguimientoEpm,
+    Solicitud,
+)
 from app.documents.usuario import Usuario
 from app.middleware.aplicacion import (
     ContextoAplicacion,
@@ -31,6 +37,8 @@ from app.schemas.requerimiento import (
     AnsCalcularIn,
     CambiarSquadIn,
     EntregaIn,
+    EntregaSiguienteAnioIn,
+    EntregaSiguienteAnioUpdate,
     HorasSiguienteAnioUpdate,
     RequerimientoIn,
     RequerimientoUpdate,
@@ -58,6 +66,7 @@ CAMPOS_SIGUIENTE_ANIO = frozenset({
     "horas_siguiente_anio",
     "fecha_entrega_comprometida_siguiente_anio",
     "fecha_real_entrega_siguiente_anio",
+    "entregas_siguiente_anio",
 })
 PERM_VER_SIGUIENTE_ANIO = "requerimientos.horas_siguiente_anio.ver"
 PERM_EDITAR_SIGUIENTE_ANIO = "requerimientos.horas_siguiente_anio.editar"
@@ -688,6 +697,97 @@ async def actualizar_horas_siguiente_anio(
             "Horas para el siguiente año: campos modificados: " + ", ".join(modificados),
             usuario,
         )
+    return await _salida_autorizada(req, usuario)
+
+
+@router.post(
+    "/{codigo_req}/horas-siguiente-anio",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[permiso("requerimientos.horas_siguiente_anio.editar")],
+)
+async def agregar_entrega_siguiente_anio(
+    codigo_req: str,
+    datos: EntregaSiguienteAnioIn,
+    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
+):
+    """Agrega una entrega del siguiente año, sin recalcular ANS ni liquidación."""
+    req = await _buscar(ctx, codigo_req)
+    entrega = EntregaSiguienteAnio(**datos.model_dump())
+    req.entregas_siguiente_anio.append(entrega)
+    req.marcar_actualizado()
+    await req.save()
+    await _registrar_bitacora(
+        ctx.codigo,
+        str(req.id),
+        "actualizar",
+        f"Horas para el siguiente año: entrega agregada ({entrega.id})",
+        usuario,
+    )
+    return await _salida_autorizada(req, usuario)
+
+
+def _buscar_entrega_siguiente_anio(req: Requerimiento, entrega_id: str) -> int:
+    for i, e in enumerate(req.entregas_siguiente_anio):
+        if e.id == entrega_id:
+            return i
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "Entrega del siguiente año no encontrada")
+
+
+@router.patch(
+    "/{codigo_req}/horas-siguiente-anio/{entrega_id}",
+    dependencies=[permiso("requerimientos.horas_siguiente_anio.editar")],
+)
+async def actualizar_entrega_siguiente_anio(
+    codigo_req: str,
+    entrega_id: str,
+    datos: EntregaSiguienteAnioUpdate,
+    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
+):
+    """Corrige los campos enviados de una entrega del siguiente año."""
+    req = await _buscar(ctx, codigo_req)
+    entrega = req.entregas_siguiente_anio[_buscar_entrega_siguiente_anio(req, entrega_id)]
+    cambios = datos.model_dump(exclude_unset=True)
+    modificados = [c for c, v in cambios.items() if getattr(entrega, c) != v]
+    if modificados:
+        for campo in modificados:
+            setattr(entrega, campo, cambios[campo])
+        req.marcar_actualizado()
+        await req.save()
+        await _registrar_bitacora(
+            ctx.codigo,
+            str(req.id),
+            "actualizar",
+            f"Horas para el siguiente año: entrega {entrega_id} modificada: "
+            + ", ".join(modificados),
+            usuario,
+        )
+    return await _salida_autorizada(req, usuario)
+
+
+@router.delete(
+    "/{codigo_req}/horas-siguiente-anio/{entrega_id}",
+    dependencies=[permiso("requerimientos.horas_siguiente_anio.editar")],
+)
+async def eliminar_entrega_siguiente_anio(
+    codigo_req: str,
+    entrega_id: str,
+    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
+):
+    """Elimina una entrega del siguiente año."""
+    req = await _buscar(ctx, codigo_req)
+    del req.entregas_siguiente_anio[_buscar_entrega_siguiente_anio(req, entrega_id)]
+    req.marcar_actualizado()
+    await req.save()
+    await _registrar_bitacora(
+        ctx.codigo,
+        str(req.id),
+        "actualizar",
+        f"Horas para el siguiente año: entrega {entrega_id} eliminada",
+        usuario,
+    )
     return await _salida_autorizada(req, usuario)
 
 
