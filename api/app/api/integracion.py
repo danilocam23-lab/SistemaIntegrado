@@ -10,7 +10,7 @@ import secrets
 from datetime import date, datetime
 
 from bson import ObjectId
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -20,6 +20,7 @@ from app.documents.persona import Persona
 from app.documents.requerimiento import Requerimiento
 from app.documents.squad import Squad
 from app.errors import EntradaInvalida
+from app.services.vacaciones import VacacionEntrada, VacacionResultado, aplicar_vacaciones
 
 router = APIRouter(prefix="/integracion", tags=["integracion"])
 
@@ -31,6 +32,11 @@ ESTADO_ENTREGA_PENDIENTE = EstadoEntrega.PENDIENTE.value
 
 # ── Autenticación por API Key ──────────────────────────────────────────────────
 
+def _clave_coincide(recibida: str, esperada: str) -> bool:
+    """Comparación en tiempo constante sobre bytes (``str`` no ASCII daría TypeError/500)."""
+    return secrets.compare_digest(recibida.encode(), esperada.encode())
+
+
 async def _verificar_api_key(
     x_api_key: str = Header(..., alias="X-API-Key"),
 ) -> str:
@@ -41,7 +47,7 @@ async def _verificar_api_key(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "API Key no configurada en el servidor. Agregue API_KEY en .env",
         )
-    if not secrets.compare_digest(x_api_key, settings.api_key):
+    if not _clave_coincide(x_api_key, settings.api_key):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API Key inválida")
     return x_api_key
 
@@ -56,7 +62,7 @@ async def _verificar_api_key_requerimientos(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "API Key de requerimientos no configurada. Agregue API_KEY_REQUERIMIENTOS en .env",
         )
-    if not secrets.compare_digest(x_api_key, settings.api_key_requerimientos):
+    if not _clave_coincide(x_api_key, settings.api_key_requerimientos):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API Key inválida")
     return x_api_key
 
@@ -71,7 +77,22 @@ async def _verificar_api_key_solicitudes(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "API Key de solicitudes no configurada. Agregue API_KEY_SOLICITUDES en .env",
         )
-    if not secrets.compare_digest(x_api_key, settings.api_key_solicitudes):
+    if not _clave_coincide(x_api_key, settings.api_key_solicitudes):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API Key inválida")
+    return x_api_key
+
+
+async def _verificar_api_key_vacaciones(
+    x_api_key: str = Header(..., alias="X-API-Key"),
+) -> str:
+    """Valida la API Key independiente (de ESCRITURA) para integración de vacaciones."""
+    settings = get_settings()
+    if not settings.api_key_vacaciones:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "API Key de vacaciones no configurada. Agregue API_KEY_VACACIONES en .env",
+        )
+    if not _clave_coincide(x_api_key, settings.api_key_vacaciones):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API Key inválida")
     return x_api_key
 
@@ -437,4 +458,30 @@ async def listar_solicitudes_entregas(
                 numero_garantia=entrega.numero_garantia,
             ))
 
+    return resultado
+
+
+@router.post(
+    "/vacaciones",
+    response_model=VacacionResultado,
+    status_code=status.HTTP_201_CREATED,
+    summary="Aplicar vacaciones aprobadas a Capacidades (escritura)",
+    description=(
+        "Descuenta las horas hábiles (lun-jue 8,5 h, vie 8 h, sin sábados, domingos ni "
+        "festivos) de la capacidad mensual de la persona identificada por `email`, en su "
+        "aplicación, y agrega una nota. Idempotente por `id_solicitud`: un reenvío ya "
+        "aplicado responde **200** con `duplicada=true` sin volver a descontar; si quedó "
+        "en proceso responde **409**. Creación: **201**. "
+        "Power Automate: reintentar solo ante 5xx o timeout; 422 y 409 son definitivos. "
+        "Autenticación: header `X-API-Key` usando `API_KEY_VACACIONES` (clave de escritura)."
+    ),
+)
+async def aplicar_vacaciones_aprobadas(
+    datos: VacacionEntrada,
+    response: Response,
+    _: str = Depends(_verificar_api_key_vacaciones),
+) -> VacacionResultado:
+    resultado, creada = await aplicar_vacaciones(datos)
+    if not creada:
+        response.status_code = status.HTTP_200_OK
     return resultado

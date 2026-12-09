@@ -11,9 +11,13 @@ import type { Metodo } from './tipos'
 
 const HEADER_CONSOLIDADO = { headers: { 'X-Aplicacion': '__todas__' } }
 
+function nuevoIdSolicitudVacaciones(): string {
+  return `prueba-${Date.now()}`
+}
+
 /**
  * Estado y acciones de la pantalla "Administración de Endpoints": diagnóstico y
- * reasignación de requerimientos, los cuatro formularios de "probar integración",
+ * reasignación de requerimientos, los cinco formularios de "probar integración",
  * el catálogo administrable de endpoints (notas de negocio) y el catálogo vivo
  * de `GET /api/admin/endpoints/catalogo` (F4.1/F4.5, ADR-0008) que alimenta la
  * documentación y el probador de endpoints.
@@ -51,6 +55,14 @@ export function useAdminEndpoints() {
   const [apiKeySolicitudesIntegracion, setApiKeySolicitudesIntegracion] = useState('')
   const [aplicacionSolicitudesIntegracion, setAplicacionSolicitudesIntegracion] = useState('')
   const [cargandoSolicitudesEntregasIntegracion, setCargandoSolicitudesEntregasIntegracion] = useState(false)
+
+  const [cargandoVacacionesIntegracion, setCargandoVacacionesIntegracion] = useState(false)
+  const [apiKeyVacacionesIntegracion, setApiKeyVacacionesIntegracion] = useState('')
+  const [idSolicitudVacaciones, setIdSolicitudVacaciones] = useState(() => nuevoIdSolicitudVacaciones())
+  const [emailVacaciones, setEmailVacaciones] = useState('')
+  const [fechaInicioVacaciones, setFechaInicioVacaciones] = useState('')
+  const [fechaFinVacaciones, setFechaFinVacaciones] = useState('')
+  const [aprobadorVacaciones, setAprobadorVacaciones] = useState('')
 
   const modulos = useMemo(
     () => ['Todos', ...Array.from(new Set(catalogo.map((e) => e.modulo))).sort()],
@@ -215,6 +227,43 @@ export function useAdminEndpoints() {
     }
   }
 
+  /** Cuerpo JSON de `POST /api/integracion/vacaciones` según el formulario. */
+  const cuerpoVacaciones = {
+    id_solicitud: idSolicitudVacaciones.trim(),
+    email: emailVacaciones.trim(),
+    fecha_inicio: fechaInicioVacaciones,
+    fecha_fin: fechaFinVacaciones,
+    ...(aprobadorVacaciones.trim() ? { aprobador: aprobadorVacaciones.trim() } : {}),
+  }
+
+  async function probarVacacionesIntegracion(e: FormEvent): Promise<void> {
+    e.preventDefault()
+    setError('')
+    setOk('')
+    setResultado(null)
+    setCargandoVacacionesIntegracion(true)
+    try {
+      const data = await consultarIntegracion(
+        '/integracion/vacaciones',
+        apiKeyVacacionesIntegracion.trim(),
+        undefined,
+        'API_KEY_VACACIONES',
+        { metodo: 'POST', cuerpo: cuerpoVacaciones },
+      )
+      setResultado(data)
+      const r = data as { duplicada?: boolean; total_dias?: number; total_horas?: number }
+      setOk(
+        r.duplicada
+          ? 'Solicitud ya aplicada antes (duplicada): no se descontaron horas de nuevo.'
+          : `Vacaciones aplicadas. Días hábiles: ${r.total_dias ?? 0}, horas descontadas: ${r.total_horas ?? 0}.`,
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : mensajeError(err))
+    } finally {
+      setCargandoVacacionesIntegracion(false)
+    }
+  }
+
   async function crearEndpointAdmin(e: FormEvent): Promise<void> {
     e.preventDefault()
     setAvisoEndpointsAdmin('')
@@ -298,6 +347,22 @@ export function useAdminEndpoints() {
     aplicacionSolicitudesIntegracion,
     setAplicacionSolicitudesIntegracion,
     cargandoSolicitudesEntregasIntegracion,
+    cargandoVacacionesIntegracion,
+    apiKeyVacacionesIntegracion,
+    setApiKeyVacacionesIntegracion,
+    idSolicitudVacaciones,
+    setIdSolicitudVacaciones,
+    generarIdSolicitudVacaciones: () => setIdSolicitudVacaciones(nuevoIdSolicitudVacaciones()),
+    emailVacaciones,
+    setEmailVacaciones,
+    fechaInicioVacaciones,
+    setFechaInicioVacaciones,
+    fechaFinVacaciones,
+    setFechaFinVacaciones,
+    aprobadorVacaciones,
+    setAprobadorVacaciones,
+    cuerpoVacaciones,
+    probarVacacionesIntegracion,
     ejecutarDiagnostico,
     ejecutarReasignacion,
     probarEntregasIntegracion,

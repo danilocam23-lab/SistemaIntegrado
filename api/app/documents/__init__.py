@@ -40,6 +40,7 @@ from app.documents.soporte_solicitud_fabrica import (
 from app.documents.squad import Squad
 from app.documents.tarifa import Tarifa
 from app.documents.usuario import Usuario
+from app.documents.vacacion import Vacacion
 
 ALL_DOCUMENTS = [
     # Plataforma
@@ -77,6 +78,7 @@ ALL_DOCUMENTS = [
     PlanAccion,
     BacklogFuturo,
     Membresia,
+    Vacacion,
 ]
 
 __all__ = [
@@ -112,4 +114,5 @@ __all__ = [
     "PlanAccion",
     "BacklogFuturo",
     "Membresia",
+    "Vacacion",
 ]

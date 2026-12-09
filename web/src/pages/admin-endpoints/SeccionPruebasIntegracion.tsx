@@ -3,11 +3,12 @@
 
 import { Campo } from '../../components/ui'
 import { FormularioProbarIntegracion } from './FormularioProbarIntegracion'
+import { FormularioProbarVacaciones } from './FormularioProbarVacaciones'
 import type { EstadoAdminEndpoints } from './useAdminEndpoints'
 
 type Props = EstadoAdminEndpoints
 
-/** Los cuatro formularios de "probar integración" de `/api/integracion/*`, uno por endpoint. */
+/** Los formularios de "probar integración" de `/api/integracion/*`, uno por endpoint. */
 export function SeccionPruebasIntegracion({
   apps,
   apiKeyIntegracion,
@@ -32,6 +33,7 @@ export function SeccionPruebasIntegracion({
   probarSolicitudesIntegracion,
   cargandoSolicitudesEntregasIntegracion,
   probarSolicitudesEntregasIntegracion,
+  ...vacaciones
 }: Props) {
   return (
     <>
@@ -135,6 +137,8 @@ export function SeccionPruebasIntegracion({
         onSubmit={probarSolicitudesEntregasIntegracion}
         urlPreview={`/api/integracion/solicitudes-entregas${aplicacionSolicitudesIntegracion ? `?aplicacion=${aplicacionSolicitudesIntegracion}` : ''}`}
       />
+
+      <FormularioProbarVacaciones {...vacaciones} />
     </>
   )
 }

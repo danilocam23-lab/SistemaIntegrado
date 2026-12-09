@@ -282,7 +282,11 @@ Cada endpoint bajo `/api/integracion/*` usa su **propia** API Key independiente
 4. Documentar el nuevo endpoint en `ENDPOINTS` y agregar su formulario de prueba
    en `web/src/pages/AdminEndpoints.tsx` (sección "Probar integración de ...").
 
-Claves actuales: `API_KEY` (entregas), `API_KEY_REQUERIMIENTOS`, `API_KEY_SOLICITUDES`.
+Claves actuales: `API_KEY` (entregas), `API_KEY_REQUERIMIENTOS`, `API_KEY_SOLICITUDES`,
+`API_KEY_VACACIONES` (`POST /api/integracion/vacaciones`, ADR-0014). Esta última es la
+**primera clave de integración con permiso de ESCRITURA** (descuenta horas en
+Capacidades): custódiala y rótala como una credencial de escritura. Power Automate debe
+reintentar solo ante 5xx/timeout; 422 y 409 son definitivos.
 
 ## Errores — códigos HTTP y contrato de respuesta
 

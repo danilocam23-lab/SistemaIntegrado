@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     api_key: str = ""
     api_key_requerimientos: str = ""
     api_key_solicitudes: str = ""
+    # Única clave de integración con permiso de ESCRITURA (descuenta vacaciones en Capacidades).
+    api_key_vacaciones: str = ""
 
     # Aplicación inicial
     aplicacion_inicial_codigo: str = "epm-hitss"
@@ -109,4 +111,6 @@ def get_settings() -> Settings:
         settings.api_key_requerimientos = _leer_env_file("API_KEY_REQUERIMIENTOS")
     if not settings.api_key_solicitudes:
         settings.api_key_solicitudes = _leer_env_file("API_KEY_SOLICITUDES")
+    if not settings.api_key_vacaciones:
+        settings.api_key_vacaciones = _leer_env_file("API_KEY_VACACIONES")
     return settings

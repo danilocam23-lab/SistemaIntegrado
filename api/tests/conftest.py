@@ -29,6 +29,7 @@ os.environ.setdefault("APLICACION_INICIAL_NOMBRE", "EPM-HITSS (suite de tests)")
 os.environ.setdefault("API_KEY", "clave-test-entregas")
 os.environ.setdefault("API_KEY_REQUERIMIENTOS", "clave-test-requerimientos")
 os.environ.setdefault("API_KEY_SOLICITUDES", "clave-test-solicitudes")
+os.environ.setdefault("API_KEY_VACACIONES", "clave-test-vacaciones")
 
 import uuid  # noqa: E402
 from collections.abc import AsyncIterator, Awaitable, Callable  # noqa: E402
