@@ -7,14 +7,16 @@ from bson.errors import InvalidId
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymongo.errors import DuplicateKeyError
 
+from app.documents.bitacora import Bitacora
 from app.documents.seguimiento_hitss_categoria import SeguimientoHitssCategoria
+from app.documents.usuario import Usuario
 from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion, contexto_escritura
 from app.schemas.seguimiento_hitss_categoria import (
     SeguimientoHitssCategoriaIn,
     SeguimientoHitssCategoriaOut,
     SeguimientoHitssCategoriaPatch,
 )
-from app.security.deps import permiso
+from app.security.deps import permiso, usuario_actual
 
 router = APIRouter(
     prefix="/seguimiento-hitss-categorias", tags=["seguimiento-hitss-categorias"]
@@ -22,6 +24,7 @@ router = APIRouter(
 
 _NO_ENCONTRADA = "Categoría de Seguimiento Hitss no encontrada"
 _DUPLICADA = "Ya existe una categoría con ese nombre en esta aplicación"
+_ETIQUETAS = {"categoria": "Categoría", "ejemplo_real": "Ejemplo real"}
 
 
 def _salida(doc: SeguimientoHitssCategoria) -> SeguimientoHitssCategoriaOut:
@@ -65,6 +68,23 @@ async def listar(ctx: ContextoAplicacion = Depends(contexto_aplicacion)):
     return [_salida(d) for d in docs]
 
 
+async def _registrar(
+    ctx: ContextoAplicacion,
+    doc: SeguimientoHitssCategoria,
+    accion: str,
+    descripcion: str,
+    usuario: Usuario,
+) -> None:
+    await Bitacora(
+        aplicacion_id=ctx.codigo,
+        entidad_tipo="seguimiento_hitss_categoria",
+        entidad_id=str(doc.id),
+        accion=accion,
+        descripcion=descripcion,
+        autor=usuario.email,
+    ).insert()
+
+
 @router.post(
     "",
     response_model=SeguimientoHitssCategoriaOut,
@@ -74,6 +94,7 @@ async def listar(ctx: ContextoAplicacion = Depends(contexto_aplicacion)):
 async def crear(
     datos: SeguimientoHitssCategoriaIn,
     ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
 ):
     if await _existe_duplicado(datos.categoria, ctx):
         raise HTTPException(status.HTTP_409_CONFLICT, _DUPLICADA)
@@ -82,23 +103,41 @@ async def crear(
         await doc.insert()
     except DuplicateKeyError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, _DUPLICADA) from exc
+    await _registrar(
+        ctx, doc, "crear", f"Categoría de Seguimiento Hitss '{doc.categoria}' creada", usuario
+    )
     return _salida(doc)
 
 
 async def _aplicar(
-    item_id: str, cambios: dict, ctx: ContextoAplicacion
+    item_id: str, cambios: dict, ctx: ContextoAplicacion, usuario: Usuario
 ) -> SeguimientoHitssCategoriaOut:
     doc = await _obtener(item_id, ctx)
     nueva = cambios.get("categoria")
     if nueva is not None and await _existe_duplicado(nueva, ctx, excluir=doc.id):
         raise HTTPException(status.HTTP_409_CONFLICT, _DUPLICADA)
+    categoria_previa = doc.categoria
+    detalle: list[str] = []
     for campo, valor in cambios.items():
+        anterior = getattr(doc, campo, None)
+        if anterior != valor:
+            etiqueta = _ETIQUETAS.get(campo, campo)
+            detalle.append(f"{etiqueta}: '{anterior or ''}' → '{valor or ''}'")
         setattr(doc, campo, valor)
     doc.marcar_actualizado()
     try:
         await doc.save()
     except DuplicateKeyError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, _DUPLICADA) from exc
+    if detalle:
+        await _registrar(
+            ctx,
+            doc,
+            "actualizar",
+            f"Categoría de Seguimiento Hitss '{categoria_previa}' actualizada: "
+            + "; ".join(detalle),
+            usuario,
+        )
     return _salida(doc)
 
 
@@ -111,8 +150,9 @@ async def reemplazar(
     item_id: str,
     datos: SeguimientoHitssCategoriaIn,
     ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
 ):
-    return await _aplicar(item_id, datos.model_dump(), ctx)
+    return await _aplicar(item_id, datos.model_dump(), ctx, usuario)
 
 
 @router.patch(
@@ -124,8 +164,11 @@ async def editar(
     item_id: str,
     datos: SeguimientoHitssCategoriaPatch,
     ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
 ):
-    return await _aplicar(item_id, datos.model_dump(exclude_unset=True, exclude_none=True), ctx)
+    return await _aplicar(
+        item_id, datos.model_dump(exclude_unset=True, exclude_none=True), ctx, usuario
+    )
 
 
 @router.delete(
@@ -134,7 +177,12 @@ async def editar(
     dependencies=[permiso("admin.configuracion.editar")],
 )
 async def eliminar(
-    item_id: str, ctx: ContextoAplicacion = Depends(contexto_escritura)
+    item_id: str,
+    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    usuario: Usuario = Depends(usuario_actual),
 ) -> None:
     doc = await _obtener(item_id, ctx)
     await doc.delete()
+    await _registrar(
+        ctx, doc, "eliminar", f"Categoría de Seguimiento Hitss '{doc.categoria}' eliminada", usuario
+    )

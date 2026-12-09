@@ -132,6 +132,67 @@ async def _registrar_bitacora(
     ).insert()
 
 
+_MESES_ES = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+_PREFIJO_SIGUIENTE_ANIO = "Horas para el siguiente año"
+_ETIQUETAS_ENTREGA = {
+    "horas": "horas",
+    "fecha_entrega_comprometida": "fecha comprometida",
+    "fecha_real_entrega": "fecha real",
+    "mes_no_trabajo": "mes",
+}
+# Campos legacy del requerimiento → campo equivalente de la entrega.
+_LEGACY_A_ENTREGA = {
+    "horas_siguiente_anio": "horas",
+    "fecha_entrega_comprometida_siguiente_anio": "fecha_entrega_comprometida",
+    "fecha_real_entrega_siguiente_anio": "fecha_real_entrega",
+}
+
+
+def _dato_serializable(valor: object) -> str | float | int | None:
+    """Valor apto para Mongo/JSON: nunca Decimal ni datetime crudos (ISO para fechas)."""
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.isoformat()
+    if isinstance(valor, bool):
+        return str(valor)
+    if isinstance(valor, int):
+        return valor
+    if isinstance(valor, (Decimal, float)):
+        return float(valor)
+    return str(valor)
+
+
+def _texto_dato_siguiente_anio(campo: str, valor: object) -> str:
+    """Texto legible de un dato de entrega: mes en español, fechas ISO, horas sin ceros."""
+    dato = _dato_serializable(valor)
+    if dato is None:
+        return "sin dato"
+    if campo == "mes_no_trabajo" and isinstance(dato, int) and 1 <= dato <= 12:
+        return _MESES_ES[dato - 1]
+    if campo == "horas" and isinstance(dato, float):
+        return f"{dato:g}"
+    if isinstance(dato, str) and campo.startswith("fecha"):
+        return dato[:10]
+    return str(dato)
+
+
+def _snapshot_entrega(entrega: EntregaSiguienteAnio) -> dict:
+    return {
+        campo: _dato_serializable(getattr(entrega, campo)) for campo in _ETIQUETAS_ENTREGA
+    }
+
+
+def _resumen_entrega(datos: dict) -> str:
+    return ", ".join(
+        f"{etiqueta}: {_texto_dato_siguiente_anio(campo, datos.get(campo))}"
+        for campo, etiqueta in _ETIQUETAS_ENTREGA.items()
+    )
+
+
 def _asegurar_utc(fecha: datetime) -> datetime:
     return fecha if fecha.tzinfo is not None else fecha.replace(tzinfo=UTC)
 
@@ -777,16 +838,26 @@ async def actualizar_horas_siguiente_anio(
         campo for campo, valor in cambios.items() if getattr(req, campo) != valor
     ]
     if modificados:
+        antes = {c: _dato_serializable(getattr(req, c)) for c in modificados}
         for campo, valor in cambios.items():
             setattr(req, campo, valor)
+        despues = {c: _dato_serializable(getattr(req, c)) for c in modificados}
+        detalle = "; ".join(
+            f"{_ETIQUETAS_ENTREGA[_LEGACY_A_ENTREGA[c]]}: "
+            f"{_texto_dato_siguiente_anio(_LEGACY_A_ENTREGA[c], antes[c])} → "
+            f"{_texto_dato_siguiente_anio(_LEGACY_A_ENTREGA[c], despues[c])}"
+            for c in modificados
+        )
         req.marcar_actualizado()
         await req.save()
         await _registrar_bitacora(
             ctx.codigo,
             str(req.id),
             "actualizar",
-            "Horas para el siguiente año: campos modificados: " + ", ".join(modificados),
+            f"{_PREFIJO_SIGUIENTE_ANIO}: campos modificados: {detalle}",
             usuario,
+            datos_antes=antes,
+            datos_despues=despues,
         )
     return await _salida_autorizada(req, usuario)
 
@@ -806,6 +877,7 @@ async def agregar_entrega_siguiente_anio(
     req = await _buscar(ctx, codigo_req)
     _exigir_estado_edicion_siguiente_anio(req)
     entrega = EntregaSiguienteAnio(**datos.model_dump())
+    snapshot = _snapshot_entrega(entrega)
     req.entregas_siguiente_anio.append(entrega)
     req.marcar_actualizado()
     await req.save()
@@ -813,8 +885,10 @@ async def agregar_entrega_siguiente_anio(
         ctx.codigo,
         str(req.id),
         "actualizar",
-        f"Horas para el siguiente año: entrega agregada ({entrega.id})",
+        f"{_PREFIJO_SIGUIENTE_ANIO}: entrega agregada ({entrega.id}): "
+        + _resumen_entrega(snapshot),
         usuario,
+        datos_despues=snapshot,
     )
     return await _salida_autorizada(req, usuario)
 
@@ -844,17 +918,25 @@ async def actualizar_entrega_siguiente_anio(
     cambios = datos.model_dump(exclude_unset=True)
     modificados = [c for c, v in cambios.items() if getattr(entrega, c) != v]
     if modificados:
+        antes = {c: _dato_serializable(getattr(entrega, c)) for c in modificados}
         for campo in modificados:
             setattr(entrega, campo, cambios[campo])
+        despues = {c: _dato_serializable(getattr(entrega, c)) for c in modificados}
+        detalle = "; ".join(
+            f"{_ETIQUETAS_ENTREGA[c]}: {_texto_dato_siguiente_anio(c, antes[c])} → "
+            f"{_texto_dato_siguiente_anio(c, despues[c])}"
+            for c in modificados
+        )
         req.marcar_actualizado()
         await req.save()
         await _registrar_bitacora(
             ctx.codigo,
             str(req.id),
             "actualizar",
-            f"Horas para el siguiente año: entrega {entrega_id} modificada: "
-            + ", ".join(modificados),
+            f"{_PREFIJO_SIGUIENTE_ANIO}: entrega {entrega_id} modificada: {detalle}",
             usuario,
+            datos_antes=antes,
+            datos_despues=despues,
         )
     return await _salida_autorizada(req, usuario)
 
@@ -872,15 +954,19 @@ async def eliminar_entrega_siguiente_anio(
     """Elimina una entrega del siguiente año."""
     req = await _buscar(ctx, codigo_req)
     _exigir_estado_edicion_siguiente_anio(req)
-    del req.entregas_siguiente_anio[_buscar_entrega_siguiente_anio(req, entrega_id)]
+    indice = _buscar_entrega_siguiente_anio(req, entrega_id)
+    snapshot = _snapshot_entrega(req.entregas_siguiente_anio[indice])
+    del req.entregas_siguiente_anio[indice]
     req.marcar_actualizado()
     await req.save()
     await _registrar_bitacora(
         ctx.codigo,
         str(req.id),
         "actualizar",
-        f"Horas para el siguiente año: entrega {entrega_id} eliminada",
+        f"{_PREFIJO_SIGUIENTE_ANIO}: entrega {entrega_id} eliminada: "
+        + _resumen_entrega(snapshot),
         usuario,
+        datos_antes=snapshot,
     )
     return await _salida_autorizada(req, usuario)
 
