@@ -10,6 +10,7 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import DashboardRequerimientos from './pages/DashboardRequerimientos'
 import DashboardAnalistas from './pages/DashboardAnalistas'
+import DashboardDesarrolladores from './pages/DashboardDesarrolladores'
 import AdminAplicaciones from './pages/AdminAplicaciones'
 import Usuarios from './pages/Usuarios'
 import Requerimientos from './pages/Requerimientos'
@@ -62,6 +63,7 @@ export default function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<RoleRoute permiso="dashboard.ver"><DashboardRequerimientos /></RoleRoute>} />
               <Route path="dashboard-analistas" element={<RoleRoute permiso="dashboard.ver"><DashboardAnalistas /></RoleRoute>} />
+              <Route path="dashboard-desarrolladores" element={<RoleRoute permiso="dashboard.desarrolladores.ver"><DashboardDesarrolladores /></RoleRoute>} />
               <Route path="dashboard-estados" element={<RoleRoute permiso="dashboard.estados.ver"><DashboardEstados /></RoleRoute>} />
               <Route path="dashboard-backlog" element={<RoleRoute permiso="dashboard.squad.ver"><DashboardSquad /></RoleRoute>} />
               <Route path="dashboard-soporte" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><DashboardSoporte /></RoleRoute>} />

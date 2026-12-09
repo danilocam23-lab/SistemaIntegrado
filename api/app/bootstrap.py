@@ -31,8 +31,9 @@ MIGRACION_PERMISOS: dict[str, tuple[str, ...]] = {
         "asignaciones.editar",
         "requerimientos.horas_siguiente_anio.ver",
         "requerimientos.horas_siguiente_anio.editar",
+        "dashboard.desarrolladores.ver",
     ),
-    "viewer": ("personas.ver_valores",),
+    "viewer": ("personas.ver_valores", "dashboard.desarrolladores.ver"),
 }
 
 

@@ -50,6 +50,7 @@ PERMISOS_CATALOGO: list[str] = [
     "planes_accion.editar",
     "aplicaciones.ver",
     "aplicaciones.crear",
+    "dashboard.desarrolladores.ver",
     "aplicaciones.editar",
     "admin.usuarios.ver",
     "admin.usuarios.crear",
@@ -123,6 +124,7 @@ ROLES_BASE: list[dict] = [
             "planes_accion.editar",
             "aplicaciones.ver",
             "aplicaciones.editar",
+            "dashboard.desarrolladores.ver",
             "admin.usuarios.ver",
             "admin.usuarios.crear",
             "admin.usuarios.editar",
@@ -164,6 +166,7 @@ ROLES_BASE: list[dict] = [
             "facturacion.ans_descontados.ver",
             "planes_accion.ver",
             "soporte.solicitudes_fabrica.ver",
+            "dashboard.desarrolladores.ver",
         ],
     },
 ]

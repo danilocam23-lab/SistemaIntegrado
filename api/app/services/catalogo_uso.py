@@ -15,7 +15,7 @@ Criterio de validación de los campos libres de ``POST /auditoria/eventos-uso``:
 PANTALLAS = frozenset({
     "login", "inicio_redireccion", "dashboard_squad_redireccion", "tarifas_redireccion",
     "categorias_redireccion", "no_encontrada", "dashboard", "dashboard_estados",
-    "dashboard_backlog", "dashboard_analistas", "requerimientos", "requerimientos_ans",
+    "dashboard_backlog", "dashboard_analistas", "dashboard_desarrolladores", "requerimientos", "requerimientos_ans",
     "requerimiento_nuevo",
     "requerimiento_detalle", "entregas_actas", "predictivos", "backlog_futuro", "personas",
     "asignaciones", "capacidades", "planes_accion", "control_horas_facturable", "roadmap",
@@ -44,7 +44,8 @@ EXPORTACIONES = frozenset({
 })
 PREFIJOS_INTERACCION = (
     "requerimiento.", "entrega.", "entregas.", "menu.", "modal.", "filtro.", "usuarios.",
-    "roles.", "uso.", "control.", "dashboard_analistas.", "ans_descontados.", "aplicaciones.",
+    "roles.", "uso.", "control.", "dashboard_analistas.", "dashboard_desarrolladores.",
+    "ans_descontados.", "aplicaciones.",
     "asignaciones.", "backlog.", "capacidades.", "estados.", "facturacion_general.",
     "garantias.", "horas.", "personas.", "planes.", "requerimiento_nuevo.", "requerimientos.",
     "solicitudes.", "tarifas.",

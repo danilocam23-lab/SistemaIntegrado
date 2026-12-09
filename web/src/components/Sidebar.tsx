@@ -54,6 +54,7 @@ const GRUPOS: Grupo[] = [
     items: [
       { to: '/personas', label: 'Personas', icono: 'personas', permiso: 'personas.ver' },
       { to: '/asignaciones', label: 'Asignaciones', icono: 'etiqueta', permiso: 'asignaciones.ver' },
+      { to: '/dashboard-desarrolladores', label: 'Dashboard desarrolladores', icono: 'grafico-barras', permiso: 'dashboard.desarrolladores.ver' },
       { to: '/capacidades', label: 'Capacidades', icono: 'grafico-barras', permiso: 'capacidades.ver' },
       { to: '/planes-accion', label: 'Planes de acción', icono: 'check-circulo', permiso: 'planes_accion.ver' },
       { to: '/control-horas-facturable', label: 'Control de Horas Facturable', icono: 'estimacion', permiso: 'control_horas_facturable.ver' },

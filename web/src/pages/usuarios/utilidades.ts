@@ -9,6 +9,7 @@ export const PERMISOS_INFO: Record<string, { modulo: string; nombre: string; des
   'dashboard.ver': { modulo: 'Dashboard', nombre: 'Ver Dashboard General', descripcion: 'Permite consultar indicadores generales.' },
   'dashboard.estados.ver': { modulo: 'Dashboard', nombre: 'Ver Estados', descripcion: 'Permite consultar el dashboard de estados.' },
   'dashboard.squad.ver': { modulo: 'Dashboard', nombre: 'Ver Backlog', descripcion: 'Permite consultar backlog, capacidad y WO.' },
+  'dashboard.desarrolladores.ver': { modulo: 'Dashboard', nombre: 'Ver Desarrolladores', descripcion: 'Permite consultar el dashboard de desarrolladores.' },
   'requerimientos.ver': { modulo: 'Desarrollos de fábrica', nombre: 'Ver requerimientos', descripcion: 'Consulta requerimientos, entregas y detalle ANS.' },
   'requerimientos.detalle_ans.editar': { modulo: 'Desarrollos de fábrica', nombre: 'Editar detalle ANS Req.', descripcion: 'Permite modificar Se levantó ANS y Observaciones en requerimientos/entregas.' },
   'requerimientos.crear': { modulo: 'Desarrollos de fábrica', nombre: 'Crear requerimientos', descripcion: 'Permite registrar nuevos requerimientos.' },
