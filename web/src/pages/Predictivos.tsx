@@ -7,6 +7,7 @@ import client from '../api/client'
 import { mensajeError, useLista } from '../api/hooks'
 import { Aviso, Chip, EncabezadoPagina, Icono, Tarjeta, TablaScroll } from '../components/ui'
 import type { Aplicacion, Persona, Requerimiento, Squad } from '../types'
+import TablaHorasSiguienteAnio from './predictivos/TablaHorasSiguienteAnio'
 
 type TonoChip = 'neutro' | 'marca' | 'exito' | 'alerta' | 'error'
 
@@ -192,7 +193,15 @@ export default function Predictivos() {
     <div>
       <EncabezadoPagina icono={<Icono nombre="tendencia" />} titulo="Predictivos" />
 
-      <Tarjeta className="mb-4 mt-4">
+      {!cargando && !error && (
+        <TablaHorasSiguienteAnio
+          requerimientos={requerimientos}
+          squadPorId={squadPorId}
+          personaPorId={personaPorId}
+        />
+      )}
+
+      <Tarjeta className="mb-4 mt-8">
         <h2 className="titulo-seccion text-sm mb-1">
           Entregas próximas a vencer (≤ 5 días)
         </h2>
