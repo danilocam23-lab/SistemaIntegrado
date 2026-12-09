@@ -60,6 +60,16 @@ export interface FilaEntregasMes {
   horas: number
 }
 
+export interface FilaTipoCosto {
+  tipo: string
+  /** Etiqueta del eje: tipo y % de requerimientos del periodo. */
+  label: string
+  reqs: number
+  /** Horas estimadas (total_horas_estimadas), igual que la tabla de detalle. */
+  horas: number
+  porcentaje: number
+}
+
 export interface FilaWoMes {
   mes: string
   label: string

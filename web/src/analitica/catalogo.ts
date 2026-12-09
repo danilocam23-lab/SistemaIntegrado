@@ -344,7 +344,7 @@ export const CONTROLES = {
 export type IdControl = keyof typeof CONTROLES
 export const FORMULARIOS = ['usuario', 'rol', 'requerimiento_nuevo', 'entrega', 'entrega_editar', 'requerimiento_general', 'persona', 'asignacion', 'capacidad',
   'plan_accion', 'tarifa', 'aplicacion_crear', 'aplicacion_editar', 'backlog_futuro',
-  'categoria', 'festivo', 'parametro'] as const
+  'categoria', 'festivo', 'parametro', 'seguimiento_hitss_categoria'] as const
 export type IdFormulario = typeof FORMULARIOS[number]
 export const EXPORTACIONES = ['entregas_excel', 'requerimientos_excel', 'backlog_excel', 'personas_excel',
   'plantilla_importacion_excel'] as const
@@ -447,6 +447,7 @@ const RECURSOS = [
   ['estimaciones', 'estimaciones', 'estimacion'],
   ['categorias', 'configuracion', 'categoria'],
   ['tarifas', 'configuracion', 'tarifa'],
+  ['seguimiento-hitss-categorias', 'configuracion', 'seguimiento_hitss_categoria'],
   ['garantias-wo', 'soporte', 'garantia'],
 ] as const
 

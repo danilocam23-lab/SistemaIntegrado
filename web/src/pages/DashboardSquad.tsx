@@ -9,6 +9,7 @@ import FiltroRangoRapido from './dashboard-backlog/FiltroRangoRapido'
 import GraficaCapacidadSquad from './dashboard-backlog/GraficaCapacidadSquad'
 import GraficaComparativaSquads from './dashboard-backlog/GraficaComparativaSquads'
 import GraficaEntregasPorMes from './dashboard-backlog/GraficaEntregasPorMes'
+import GraficaTipoCosto from './dashboard-backlog/GraficaTipoCosto'
 import GraficaWoPorMes from './dashboard-backlog/GraficaWoPorMes'
 import ModalDetalleAplicaciones from './dashboard-backlog/ModalDetalleAplicaciones'
 import ModalDetalleEntregas from './dashboard-backlog/ModalDetalleEntregas'
@@ -141,7 +142,7 @@ export default function DashboardSquad() {
         />
 
         {/* Bento: entregas y WO lado a lado (2+2); comparativa ANS y capacidad (2+2);
-            tabla de detalle a ancho completo. */}
+            tipo de costo a la izquierda (2); tabla de detalle a ancho completo. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
           <div className="min-w-0 lg:col-span-2">
             <GraficaEntregasPorMes datos={derivados.entregasPorMes} />
@@ -170,6 +171,9 @@ export default function DashboardSquad() {
                 setMostrarDetallePersonas(true)
               }}
             />
+          </div>
+          <div className="min-w-0 lg:col-span-2">
+            <GraficaTipoCosto datos={derivados.requerimientosPorTipoCosto} />
           </div>
           <div className="min-w-0 lg:col-span-4">
             <TablaDetalleSquad

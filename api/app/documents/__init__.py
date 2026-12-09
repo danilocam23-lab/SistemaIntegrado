@@ -37,6 +37,7 @@ from app.documents.soporte_solicitud_fabrica import (
     SoporteSolicitudFabrica,
     SoporteSolicitudFabricaSyncLog,
 )
+from app.documents.seguimiento_hitss_categoria import SeguimientoHitssCategoria
 from app.documents.squad import Squad
 from app.documents.tarifa import Tarifa
 from app.documents.usuario import Usuario
@@ -79,6 +80,7 @@ ALL_DOCUMENTS = [
     BacklogFuturo,
     Membresia,
     Vacacion,
+    SeguimientoHitssCategoria,
 ]
 
 __all__ = [
@@ -115,4 +117,5 @@ __all__ = [
     "BacklogFuturo",
     "Membresia",
     "Vacacion",
+    "SeguimientoHitssCategoria",
 ]

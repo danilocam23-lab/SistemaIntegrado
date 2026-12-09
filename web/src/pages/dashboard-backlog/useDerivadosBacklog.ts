@@ -3,6 +3,7 @@
 
 import { useMemo } from 'react'
 import { CONSOLIDADO } from '../../api/client'
+import { TIPOS_COSTO } from '../../constantes'
 import type { Capacidad, Configuracion, Festivo, Persona, Requerimiento } from '../../types'
 import type {
   FilaCapacidadSquad,
@@ -13,6 +14,7 @@ import type {
   FilaEntregasMes,
   FilaSquad,
   FilaSquadAnalisis,
+  FilaTipoCosto,
   FilaWoMes,
   NivelAvance,
   RegistroSoporteResumen,
@@ -75,6 +77,8 @@ function requerimientoEnPeriodo(req: Requerimiento, periodos: Set<string>): bool
   const mes = mesDesdeRequerimiento(req)
   return mes !== null && periodos.has(mes)
 }
+
+const SIN_TIPO_COSTO = 'Sin tipo'
 
 const ORDEN_NIVEL: Record<NivelAvance, number> = { exito: 0, alerta: 1, error: 2 }
 
@@ -167,6 +171,28 @@ export function useDerivadosBacklog({
     }
     return Array.from(mapa.values()).sort((a, b) => b.reqs - a.reqs || b.horas - a.horas)
   }, [requerimientosPeriodo, periodos, resolverNombreSquad])
+
+  /** Requerimientos y horas estimadas por tipo de costo (mismo conjunto y horas que la tabla). */
+  const requerimientosPorTipoCosto = useMemo<FilaTipoCosto[]>(() => {
+    const mapa = new Map<string, { reqs: number; horas: number }>()
+    for (const req of requerimientosPeriodo) {
+      const tipo = req.solicitud?.tipo_costo?.trim() || SIN_TIPO_COSTO
+      const actual = mapa.get(tipo) ?? { reqs: 0, horas: 0 }
+      actual.reqs += 1
+      actual.horas += Number(req.total_horas_estimadas ?? 0)
+      mapa.set(tipo, actual)
+    }
+    const total = requerimientosPeriodo.length
+    const orden = [...TIPOS_COSTO, SIN_TIPO_COSTO]
+    const extras = Array.from(mapa.keys()).filter((tipo) => !orden.includes(tipo))
+    return [...orden, ...extras]
+      .filter((tipo) => mapa.has(tipo))
+      .map((tipo) => {
+        const { reqs, horas } = mapa.get(tipo)!
+        const porcentaje = total > 0 ? (reqs / total) * 100 : 0
+        return { tipo, label: `${tipo} (${Math.round(porcentaje)}%)`, reqs, horas, porcentaje }
+      })
+  }, [requerimientosPeriodo])
 
   const horasMesDefault = useMemo(() => {
     const config = configuraciones.find((item) => item.clave === 'horas_mes_default')
@@ -594,6 +620,7 @@ export function useDerivadosBacklog({
     filas,
     filasAnalisis,
     resumenRiesgo,
+    requerimientosPorTipoCosto,
     filasCapacidadSquad,
     detallePersonasCapacidad,
     detallePersonasCapacidadFiltrado,

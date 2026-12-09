@@ -32,6 +32,7 @@ from app.api import (
     reportes,
     requerimientos,
     roles,
+    seguimiento_hitss_categorias,
     soporte,
     squads,
     tarifas,
@@ -62,6 +63,7 @@ _SUBROUTERS = (
     backlog_futuro.router,
     estimaciones.router,
     configuracion.router,
+    seguimiento_hitss_categorias.router,
     azdo.router,
     importacion.router,
     soporte.router,
@@ -128,6 +130,7 @@ api_router.include_router(plan_accion.router)
 api_router.include_router(backlog_futuro.router)
 api_router.include_router(estimaciones.router)
 api_router.include_router(configuracion.router)
+api_router.include_router(seguimiento_hitss_categorias.router)
 api_router.include_router(azdo.router)
 api_router.include_router(importacion.router)
 api_router.include_router(soporte.router)

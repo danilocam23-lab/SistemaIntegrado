@@ -3,7 +3,15 @@
 
 import type { NombreIcono } from '../../components/ui'
 
-export type Tab = 'tarifas' | 'categorias' | 'roles' | 'tipos_contratacion' | 'festivos' | 'parametros' | 'azure_devops' | 'estados' | 'entregas_actas' | 'requerimientos' | 'carga_excel'
+export type Tab = 'tarifas' | 'categorias' | 'roles' | 'tipos_contratacion' | 'festivos' | 'parametros' | 'azure_devops' | 'estados' | 'seguimiento_hitss' | 'entregas_actas' | 'requerimientos' | 'carga_excel'
+
+export interface SeguimientoHitssCategoria {
+  id: string
+  categoria: string
+  ejemplo_real: string | null
+  creado_en: string
+  actualizado_en: string
+}
 
 export const PESTANAS: { id: Tab; label: string; icono?: NombreIcono }[] = [
   { id: 'tarifas', label: 'Tarifas', icono: 'facturacion' },
@@ -14,6 +22,7 @@ export const PESTANAS: { id: Tab; label: string; icono?: NombreIcono }[] = [
   { id: 'parametros', label: 'Parámetros', icono: 'administracion' },
   { id: 'azure_devops', label: 'Azure DevOps', icono: 'nube' },
   { id: 'estados', label: 'Estados', icono: 'marcador' },
+  { id: 'seguimiento_hitss', label: 'Seguimiento Hitss', icono: 'documento' },
   { id: 'entregas_actas', label: 'Entregas de Actas', icono: 'documento' },
   { id: 'requerimientos', label: 'Requerimientos', icono: 'documento' },
   { id: 'carga_excel', label: 'Carga de Excel', icono: 'caja' },

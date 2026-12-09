@@ -12,6 +12,7 @@ import { SeccionEstados } from './configuracion/SeccionEstados'
 import { SeccionFestivos } from './configuracion/SeccionFestivos'
 import { SeccionListaChips } from './configuracion/SeccionListaChips'
 import { SeccionParametros } from './configuracion/SeccionParametros'
+import { SeccionSeguimientoHitss } from './configuracion/SeccionSeguimientoHitss'
 import { SeccionTarifas } from './configuracion/SeccionTarifas'
 import { PESTANAS } from './configuracion/tipos'
 import type { Tab } from './configuracion/tipos'
@@ -23,6 +24,7 @@ import { useEstadosConfigurables } from './configuracion/useEstadosConfigurables
 import { useFestivos } from './configuracion/useFestivos'
 import { useListaEncolada } from './configuracion/useListaEncolada'
 import { useParametros } from './configuracion/useParametros'
+import { useSeguimientoHitss } from './configuracion/useSeguimientoHitss'
 import { useTarifas } from './configuracion/useTarifas'
 
 export default function Configuracion() {
@@ -37,6 +39,7 @@ export default function Configuracion() {
   // INVARIANTE 1: todos los hooks de seccion se invocan sin condicion; solo el JSX depende de tab.
   const tarifasState = useTarifas()
   const categoriasState = useCategorias()
+  const seguimientoHitssState = useSeguimientoHitss()
   const rolesState = useListaEncolada({
     endpoint: '/personas/roles',
     clave: 'roles_persona',
@@ -148,6 +151,9 @@ export default function Configuracion() {
 
       {/* ═══ TAB: Estados ═══ */}
       {tab === 'estados' && <SeccionEstados {...estadosState} />}
+
+      {/* ═══ TAB: Seguimiento Hitss ═══ */}
+      {tab === 'seguimiento_hitss' && <SeccionSeguimientoHitss {...seguimientoHitssState} />}
 
 
       {/* ═══ TAB: Entregas de Actas ═══ */}
