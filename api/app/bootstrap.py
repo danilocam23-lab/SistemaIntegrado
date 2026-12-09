@@ -3,11 +3,17 @@
 
 """Inicialización de datos al primer arranque: aplicación inicial y superadmin."""
 import logging
+from datetime import UTC, datetime
+from decimal import Decimal
+from uuid import uuid4
+
+from bson import Decimal128
 
 from app.config import get_settings
 from app.documents.aplicacion import Aplicacion
 from app.documents.configuracion import Configuracion
 from app.documents.enums import RolUsuario
+from app.documents.requerimiento import Requerimiento
 from app.documents.rol import Rol
 from app.documents.usuario import Usuario
 from app.security.hashing import hash_password
@@ -76,6 +82,69 @@ async def migrar_permisos_roles_base() -> int:
     return actualizados
 
 
+_CAMPOS_LEGACY_SIGUIENTE_ANIO = (
+    "horas_siguiente_anio",
+    "fecha_entrega_comprometida_siguiente_anio",
+    "fecha_real_entrega_siguiente_anio",
+)
+
+
+async def migrar_entregas_siguiente_anio() -> int:
+    """Convierte los campos legacy de siguiente año en un elemento de ``entregas_siguiente_anio``.
+
+    Recorre los requerimientos de TODAS las aplicaciones con algún campo legacy no nulo. Con
+    horas nulas pero alguna fecha, crea el elemento con horas 0; sin horas ni fechas no hay
+    nada que migrar. Cada documento se actualiza con un único ``update_one`` atómico (``$push``
+    del elemento + ``$set`` a null de los 3 legacy) condicionado a que los legacy sigan
+    intactos, directo a la colección para no tocar ``actualizado_en``. Es idempotente y segura
+    ante ejecuciones repetidas o concurrentes. Nunca interrumpe el arranque. Devuelve cuántos
+    requerimientos migró.
+    """
+    migrados = 0
+    try:
+        coleccion = Requerimiento.get_pymongo_collection()
+        filtro_legacy = {"$or": [{c: {"$ne": None}} for c in _CAMPOS_LEGACY_SIGUIENTE_ANIO]}
+        proyeccion = {c: 1 for c in _CAMPOS_LEGACY_SIGUIENTE_ANIO} | {"actualizado_en": 1}
+        pendientes = await coleccion.find(filtro_legacy, proyeccion).to_list(length=None)
+        for doc in pendientes:
+            try:
+                horas = doc.get("horas_siguiente_anio")
+                f_comprometida = doc.get("fecha_entrega_comprometida_siguiente_anio")
+                f_real = doc.get("fecha_real_entrega_siguiente_anio")
+                if horas is None and f_comprometida is None and f_real is None:
+                    continue
+                if horas is None:
+                    horas = Decimal128("0")
+                elif not isinstance(horas, Decimal128):
+                    horas = Decimal128(Decimal(str(horas)))
+                entrega = {
+                    "id": uuid4().hex,
+                    "horas": horas,
+                    "fecha_entrega_comprometida": f_comprometida,
+                    "fecha_real_entrega": f_real,
+                    "mes_no_trabajo": None,
+                    "creado_en": doc.get("actualizado_en") or datetime.now(UTC),
+                }
+                # Condición sobre los valores leídos: si otro proceso ya migró, no coincide.
+                condicion = {"_id": doc["_id"]} | {
+                    c: doc.get(c) for c in _CAMPOS_LEGACY_SIGUIENTE_ANIO
+                }
+                resultado = await coleccion.update_one(
+                    condicion,
+                    {
+                        "$push": {"entregas_siguiente_anio": entrega},
+                        "$set": {c: None for c in _CAMPOS_LEGACY_SIGUIENTE_ANIO},
+                    },
+                )
+                migrados += resultado.modified_count
+            except Exception:
+                _log.exception("No se pudo migrar entregas de siguiente año de %s", doc.get("_id"))
+    except Exception:
+        _log.exception("Falló la migración de entregas de siguiente año (se ignora)")
+    _log.info("Migración de entregas de siguiente año: %d requerimiento(s) migrado(s)", migrados)
+    return migrados
+
+
 async def sembrar_tema_estacional() -> bool:
     """Crea ``tema_estacional=auto`` (grupo ``apariencia``, global) si no existe la clave.
 
@@ -142,6 +211,7 @@ async def bootstrap() -> None:
         # Refresca los roles en memoria con los permisos migrados.
         roles = await _asegurar_roles_base()
     await _eliminar_roles_obsoletos(roles)
+    await migrar_entregas_siguiente_anio()
 
     superadmin = await Usuario.find_one(Usuario.rol == RolUsuario.SUPERADMIN)
     if superadmin is None:
