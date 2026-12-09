@@ -10,6 +10,7 @@ import type { DefinicionPestana } from '../components/ui'
 import client from '../api/client'
 import Modal from '../components/Modal'
 import { useLista, useEstados } from '../api/hooks'
+import { ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE } from '../constantes'
 import { useAplicacion } from '../context/AplicacionContext'
 import { useAuth } from '../context/AuthContext'
 import type { Aplicacion, Entrega, Persona } from '../types'
@@ -54,7 +55,7 @@ export default function RequerimientoDetalle() {
   const puedeEditarIdAzure = puedeEditarReq || tienePermiso('requerimientos.id_azure_hitss.editar')
   const puedeEditarAnalista = puedeEditarReq || tienePermiso('requerimientos.analista.editar')
   const puedeVerHorasSiguienteAnio = tienePermiso('requerimientos.horas_siguiente_anio.ver')
-  const puedeEditarHorasSiguienteAnio = puedeVerHorasSiguienteAnio && tienePermiso('requerimientos.horas_siguiente_anio.editar')
+  const tienePermisoEditarHoras = puedeVerHorasSiguienteAnio && tienePermiso('requerimientos.horas_siguiente_anio.editar')
   const puedeEliminarBitacora = tienePermiso('admin.roles.editar')
   // Pestaña activa en `location.hash` (#entregas…); "Horas siguiente año" solo con permiso.
   const idsPestanas = puedeVerHorasSiguienteAnio
@@ -78,9 +79,12 @@ export default function RequerimientoDetalle() {
     puedeEditarReq,
     puedeEditarTipificacion,
     puedeVerHorasSiguienteAnio,
-    puedeEditarHorasSiguienteAnio,
+    puedeEditarHorasSiguienteAnio: tienePermisoEditarHoras,
   })
   const { req, liquidacion, eventos, aviso, ok, campos } = detalle
+  // Escritura de horas: permiso + estado del requerimiento.
+  const estadoPermiteHoras = req?.estado === ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE
+  const puedeEditarHorasSiguienteAnio = tienePermisoEditarHoras && estadoPermiteHoras
   const entregasSiguienteAnio = req?.entregas_siguiente_anio ?? []
   const hayRegistroLegacy = req?.horas_siguiente_anio != null && req.horas_siguiente_anio !== ''
 
@@ -318,6 +322,13 @@ export default function RequerimientoDetalle() {
               <p className="mb-3 text-sm text-slate-500">
               Información del requerimiento sin efecto en liquidación ni ANS. Cada guardado agrega un registro nuevo.
               </p>
+              {tienePermisoEditarHoras && !estadoPermiteHoras && (
+                <div role="status" className="mb-3">
+                  <Aviso tono="info">
+                    Solo se pueden agregar o editar horas cuando el requerimiento está en {ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE}.
+                  </Aviso>
+                </div>
+              )}
               <form onSubmit={detalle.guardarHorasSiguienteAnio} aria-label="Horas para el siguiente año"
                 aria-busy={detalle.guardandoHorasSiguienteAnio}>
                 <div className="grid gap-3 sm:grid-cols-2">

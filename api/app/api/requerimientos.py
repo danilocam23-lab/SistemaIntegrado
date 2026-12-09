@@ -98,6 +98,19 @@ async def _validar_edicion_siguiente_anio(datos: BaseModel, usuario: Usuario) ->
         )
 
 
+MSG_ESTADO_SIGUIENTE_ANIO = (
+    "Las horas del siguiente año solo se pueden editar cuando el requerimiento está en "
+    "ESTIMACION APROBADA ENTREGA PENDIENTE"
+)
+
+
+def _exigir_estado_edicion_siguiente_anio(req: Requerimiento) -> None:
+    """Rechaza con 409 la escritura de horas del siguiente año fuera del estado permitido."""
+    permitido = EstadoRequerimiento.ESTIMACION_APROBADA_ENTREGA_PENDIENTE.value
+    if _normalizar_estado(req.estado or "") != _normalizar_estado(permitido):
+        raise HTTPException(status.HTTP_409_CONFLICT, MSG_ESTADO_SIGUIENTE_ANIO)
+
+
 async def _registrar_bitacora(
     aplicacion_id: str,
     entidad_id: str,
@@ -538,6 +551,14 @@ async def actualizar(
     if leido_en is not None and _instante(leido_en) != _instante(req.actualizado_en):
         raise HTTPException(status.HTTP_409_CONFLICT, MSG_MODIFICADO)
     solo_siguiente_anio = bool(cambios) and cambios.keys() <= CAMPOS_SIGUIENTE_ANIO
+    # Los campos legacy del siguiente año solo cambian en el estado permitido; reenviar
+    # el mismo valor (p. ej. formulario completo) no cuenta como cambio.
+    if any(
+        _cambio_real(getattr(req, c, None), v)
+        for c, v in cambios.items()
+        if c in CAMPOS_SIGUIENTE_ANIO
+    ):
+        _exigir_estado_edicion_siguiente_anio(req)
     # Merge con la solicitud existente: solo se pisan los campos enviados.
     solicitud_enviada = cambios.pop("solicitud", None)
     solicitud: dict | None = None
@@ -681,6 +702,7 @@ async def actualizar_horas_siguiente_anio(
 ):
     """Guarda únicamente el bloque informativo, sin recalcular ANS ni liquidación."""
     req = await _buscar(ctx, codigo_req)
+    _exigir_estado_edicion_siguiente_anio(req)
     cambios = datos.model_dump(exclude_unset=True)
     modificados = [
         campo for campo, valor in cambios.items() if getattr(req, campo) != valor
@@ -713,6 +735,7 @@ async def agregar_entrega_siguiente_anio(
 ):
     """Agrega una entrega del siguiente año, sin recalcular ANS ni liquidación."""
     req = await _buscar(ctx, codigo_req)
+    _exigir_estado_edicion_siguiente_anio(req)
     entrega = EntregaSiguienteAnio(**datos.model_dump())
     req.entregas_siguiente_anio.append(entrega)
     req.marcar_actualizado()
@@ -747,6 +770,7 @@ async def actualizar_entrega_siguiente_anio(
 ):
     """Corrige los campos enviados de una entrega del siguiente año."""
     req = await _buscar(ctx, codigo_req)
+    _exigir_estado_edicion_siguiente_anio(req)
     entrega = req.entregas_siguiente_anio[_buscar_entrega_siguiente_anio(req, entrega_id)]
     cambios = datos.model_dump(exclude_unset=True)
     modificados = [c for c, v in cambios.items() if getattr(entrega, c) != v]
@@ -778,6 +802,7 @@ async def eliminar_entrega_siguiente_anio(
 ):
     """Elimina una entrega del siguiente año."""
     req = await _buscar(ctx, codigo_req)
+    _exigir_estado_edicion_siguiente_anio(req)
     del req.entregas_siguiente_anio[_buscar_entrega_siguiente_anio(req, entrega_id)]
     req.marcar_actualizado()
     await req.save()

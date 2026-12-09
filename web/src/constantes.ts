@@ -16,6 +16,9 @@ export const ESTADOS_REQUERIMIENTO = [
   'REQUERIMIENTO REEMPLAZADO',
 ]
 
+/** Único estado en el que se pueden agregar/editar/eliminar "Horas siguiente año". */
+export const ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE = 'ESTIMACION APROBADA ENTREGA PENDIENTE'
+
 export const ESTADOS_ENTREGA = [
   'PENDIENTE',
   'EN ESPERA DE APROBACION',

@@ -6,6 +6,7 @@ import type { FormEvent } from 'react'
 import client from '../../api/client'
 import { analitica } from '../../analitica'
 import { mensajeError } from '../../api/hooks'
+import { ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE } from '../../constantes'
 import type { Entrega, EventoBitacora, Liquidacion, Requerimiento } from '../../types'
 import { convertirHorasSiguienteAnio, convertirMesNoTrabajo } from './horasSiguienteAnio'
 
@@ -226,6 +227,10 @@ export function useRequerimientoDetalle(
       return null
     }
     if (!req) return null
+    if (req.estado !== ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE) {
+      setErrorHorasSiguienteAnio(`Solo se pueden agregar o editar horas cuando el requerimiento está en ${ESTADO_HORAS_SIGUIENTE_ANIO_EDITABLE}.`)
+      return null
+    }
     const config = writeConfig()
     if (modoConsolidado && !('headers' in config)) {
       setErrorHorasSiguienteAnio('No se pudo determinar la aplicación del requerimiento. Selecciona un squad concreto en el selector superior para guardar.')
