@@ -32,6 +32,8 @@ export interface DatosAsignacion {
   /** Aplicación de creación ya resuelta por el panel (`''` en modo consolidado sin requerimiento). */
   aplicacionId: string
   prioridad: boolean
+  /** 'YYYY-MM-DD' desde cuándo cuenta; `''` = desde siempre (al crear no se envía). */
+  fechaInicio: string
 }
 
 export interface FalloReparto {
@@ -56,7 +58,7 @@ export function mensajeCapacidad(usado: number, nuevoPct: number): string | null
  * automático ni corrección al montar: todo cambio de otras asignaciones pasa por
  * `aplicarReparto`, que el usuario confirma con vista previa.
  *
- * Los errores del servidor (422/404/409 con `detail`) se devuelven como texto o
+ * Los errores del servidor (422/404/409 con `detail`, incluido el 409 por superar el 100% en requerimientos activos) se devuelven como texto o
  * se asocian a la fila para mostrarlos donde corresponde (no arriba de la página).
  */
 export function useEscriturasAsignaciones({
@@ -83,6 +85,7 @@ export function useEscriturasAsignaciones({
     categoria_id: string
     total_porcentaje: number
     proyectos: AsignacionItem['proyectos']
+    fecha_inicio: string | null
   }>) => ({
     persona_id: asig.persona_id,
     categoria_id: asig.categoria_id,
@@ -91,6 +94,8 @@ export function useEscriturasAsignaciones({
     activo: asig.activo ?? true,
     prioridad: asig.prioridad === true,
     proyectos: asig.proyectos,
+    // Conserva la fecha de inicio (edición en línea, reparto): no se borra al reenviar la asignación.
+    ...(asig.fecha_inicio !== undefined ? { fecha_inicio: asig.fecha_inicio } : {}),
     ...cambios,
   })
 
@@ -119,6 +124,7 @@ export function useEscriturasAsignaciones({
           total_porcentaje: datos.porcentaje,
           estado: 'active',
           activo: true,
+          ...(datos.fechaInicio ? { fecha_inicio: datos.fechaInicio } : {}),
           proyectos: datos.requerimientoId
             ? [{ nombre: datos.etiquetaRequerimiento, estado: 'active', requerimiento_id: datos.requerimientoId }]
             : [],
@@ -171,6 +177,7 @@ export function useEscriturasAsignaciones({
           persona_id: datos.personaId,
           categoria_id: datos.categoriaId,
           total_porcentaje: datos.porcentaje,
+          fecha_inicio: datos.fechaInicio || null,
           proyectos: proyectos as AsignacionItem['proyectos'],
         }),
         cabecerasAplicacion(aplicacionId),
@@ -259,22 +266,23 @@ export function useEscriturasAsignaciones({
    */
   const aplicarReparto = useCallback(async (filas: FilaReparto[]): Promise<FalloReparto[]> => {
     if (!puedeEditar) return [{ asigId: '', mensaje: 'No tienes permiso para editar asignaciones.' }]
-    const cambios = filas.filter((f) => f.pctNuevo !== f.pctActual)
-    const resultados = await Promise.allSettled(
-      cambios.map((f) =>
-        client.put(
+    // En serie: primero las bajadas, luego las subidas, para que el tope 100% del
+    // servidor (validado contra el estado actual) no rechace una subida adelantada.
+    const cambios = filas
+      .filter((f) => f.pctNuevo !== f.pctActual)
+      .sort((a, b) => Number(a.pctNuevo >= a.pctActual) - Number(b.pctNuevo >= b.pctActual))
+    const fallos: FalloReparto[] = []
+    for (const f of cambios) {
+      try {
+        await client.put(
           `/asignaciones/${f.asig.id}`,
           cuerpoActualizacion(f.asig, { total_porcentaje: f.pctNuevo }),
           cabecerasAplicacion(appDe(f.asig)),
-        ),
-      ),
-    )
-    const fallos: FalloReparto[] = []
-    resultados.forEach((resultado, i) => {
-      if (resultado.status === 'rejected') {
-        fallos.push({ asigId: cambios[i].asig.id, mensaje: mensajeError(resultado.reason) })
+        )
+      } catch (err) {
+        fallos.push({ asigId: f.asig.id, mensaje: mensajeError(err) })
       }
-    })
+    }
     await recargar()
     return fallos
   }, [appDe, puedeEditar, recargar])

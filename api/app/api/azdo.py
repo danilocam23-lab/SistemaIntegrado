@@ -1560,9 +1560,14 @@ async def esquema_horas_por_feature(
         descendientes = await _descendientes_de_feature(org_key, feature_id)
 
         agregados: dict[str | None, dict[str, float]] = {}
+        meses_por_persona: dict[str | None, set[str]] = {}
         for doc in descendientes:
             if doc.tipo not in _TIPOS_CON_HORAS:
                 continue
+            if doc.fecha_inicio:
+                meses_por_persona.setdefault(doc.asignado_a, set()).add(
+                    doc.fecha_inicio.strftime("%Y-%m")
+                )
             acumulado = agregados.setdefault(
                 doc.asignado_a,
                 {"original_estimate": 0.0, "completed_work": 0.0, "remaining_work": 0.0},
@@ -1572,7 +1577,8 @@ async def esquema_horas_por_feature(
             acumulado["remaining_work"] += doc.remaining_work
 
         resultado[str(feature_id)] = [
-            {"email": email, **horas} for email, horas in agregados.items()
+            {"email": email, **horas, "meses": sorted(meses_por_persona.get(email, set()))}
+            for email, horas in agregados.items()
         ]
 
     return resultado

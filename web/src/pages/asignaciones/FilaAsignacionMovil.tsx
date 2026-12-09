@@ -3,12 +3,13 @@
 
 import type { ReactNode } from 'react'
 import { Boton, Chip } from '../../components/ui'
-import { ETIQUETA_NIVEL, formatearPct, nivelCarga, TONO_CHIP_NIVEL } from './carga'
+import { ETIQUETA_NIVEL, formatearMesesAbreviados, formatearPct, nivelCarga, textoHorasCarga, TONO_CHIP_NIVEL } from './carga'
 import type { CargaPersona } from './carga'
 import { AvatarPersona } from './AvatarPersona'
-import { MedidorCarga } from './MedidorCarga'
+import { MedidorCargaDoble } from './MedidorCargaDoble'
 import { PorcentajeEditable } from './PorcentajeEditable'
-import type { AsignacionItem, HorasAzureGrupo } from './tipos'
+import { PromedioHorasMes } from './PromedioHorasMes'
+import type { AsignacionCargaEquipo, AsignacionItem, HorasAzureGrupo } from './tipos'
 import type { useEscriturasAsignaciones } from './useEscriturasAsignaciones'
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   /** Línea secundaria: categoría y, si aplica, estado del requerimiento. */
   detalle: ReactNode
   horasCarga: number
+  /** Detalle de la asignación en el mes según el servidor (promedio h/mes); sin él se usa `horasCarga`. */
+  detalleCarga?: AsignacionCargaEquipo
   /** Carga total de la persona (se muestra en "Por Actas"). */
   cargaPersona?: CargaPersona
   horasAzure?: HorasAzureGrupo | null
@@ -43,6 +46,7 @@ export function FilaAsignacionMovil({
   nombreAvatar,
   detalle,
   horasCarga,
+  detalleCarga,
   cargaPersona,
   horasAzure,
   sinAsignacionFormal,
@@ -63,19 +67,14 @@ export function FilaAsignacionMovil({
           <span className="min-w-0">{titulo}</span>
         </span>
         {cargaPersona && nivel && (
-          <Chip tono={TONO_CHIP_NIVEL[nivel]} title={`Carga total de la persona: ${ETIQUETA_NIVEL[nivel]}`}>
+          <Chip tono={TONO_CHIP_NIVEL[nivel]} title={`Carga total de la persona: ${ETIQUETA_NIVEL[nivel]} · ${textoHorasCarga(cargaPersona)}`}>
             {formatearPct(cargaPersona.total)}%
           </Chip>
         )}
       </div>
       <div className="text-slate-500">{detalle}</div>
       {cargaPersona && (
-        <MedidorCarga
-          activa={cargaPersona.activa}
-          sinReq={cargaPersona.sinReq}
-          otros={cargaPersona.otros}
-          tamano="sm"
-        />
+        <MedidorCargaDoble carga={cargaPersona} tamano="sm" />
       )}
       {sinAsignacionFormal ? (
         <div className="flex items-center justify-between gap-2">
@@ -88,7 +87,9 @@ export function FilaAsignacionMovil({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2">
             <PorcentajeEditable asig={asig} puedeEditar={puedeEditar} escrituras={escrituras} alinear="inicio" />
-            <span className="text-slate-500 tabular-nums">· {horasCarga.toFixed(1)} h</span>
+            <span className="text-slate-500 tabular-nums">
+              · Prom. mes: <PromedioHorasMes detalle={detalleCarga} horasLocal={horasCarga} />
+            </span>
           </span>
           {puedeEditar && (
             <span className="flex items-center gap-3">
@@ -104,6 +105,9 @@ export function FilaAsignacionMovil({
         <div className="text-slate-500 tabular-nums">
           Azure · Est {horasAzure.originalEstimate.toFixed(1)} h · Trab {horasAzure.completedWork.toFixed(1)} h · Rest{' '}
           {horasAzure.remainingWork.toFixed(1)} h
+          {horasAzure.meses && horasAzure.meses.length > 0 && (
+            <span title={formatearMesesAbreviados(horasAzure.meses)}> · {horasAzure.meses.length} mes{horasAzure.meses.length === 1 ? '' : 'es'}</span>
+          )}
         </div>
       )}
       {errorFila && (

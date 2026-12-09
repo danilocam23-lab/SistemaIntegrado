@@ -4,7 +4,7 @@
 import { Aviso, Icono } from '../../components/ui'
 import type { Persona } from '../../types'
 import type { CargaPersona } from './carga'
-import { formatearPct } from './carga'
+import { formatearPct, textoHorasCarga } from './carga'
 
 interface Props {
   filas: { persona: Persona; carga: CargaPersona }[]
@@ -30,8 +30,9 @@ export function AvisoSobrecarga({ filas, puedeEditar, onVerAsignaciones, onRevis
         <ul className="grid gap-1">
           {filas.map(({ persona, carga }) => (
             <li key={persona.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span>
-                <b>{persona.nombre}</b> ({formatearPct(carga.total)}%)
+              <span title={textoHorasCarga(carga)}>
+                <b>{persona.nombre}</b> ({formatearPct(carga.total)}%
+                {carga.servidor && ` · Req ${formatearPct(carga.activa + carga.sinReq)}% · WO ${formatearPct(carga.pctWo)}%`})
               </span>
               <button type="button" className="enlace-accion" onClick={() => onVerAsignaciones(persona.id)}>
                 Ver sus asignaciones

@@ -62,6 +62,27 @@ async def _festivos_del_mes(ctx: ContextoAplicacion, inicio: date, fin: date) ->
     return fechas
 
 
+async def festivos_en_rango(ctx: ContextoAplicacion, inicio: date, fin: date) -> set[date]:
+    """Festivos globales y de las aplicaciones de ``ctx`` en ``[inicio, fin]`` (ambos incluidos),
+    en una sola consulta."""
+    cursor = Festivo.get_pymongo_collection().find(
+        {
+            "aplicacion_id": {"$in": [*ctx.codigos, _APP_GLOBAL]},
+            "fecha": {
+                "$gte": _medianoche(inicio - timedelta(days=1)),
+                "$lt": _medianoche(fin + timedelta(days=2)),
+            },
+        },
+        {"fecha": 1},
+    )
+    fechas: set[date] = set()
+    async for doc in cursor:
+        fecha = a_fecha_logica(doc["fecha"])
+        if inicio <= fecha <= fin:
+            fechas.add(fecha)
+    return fechas
+
+
 async def festivos_globales(inicio: date, fin: date) -> set[date]:
     """Festivos globales (``aplicacion_id == 'global'``) en ``[inicio, fin]`` ambos incluidos.
 

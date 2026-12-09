@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import type { Categoria, Persona } from '../../types'
-import { FACTOR_HORAS_REALES } from './carga'
+import { FACTOR_HORAS_REALES, formatearHorasAprox, horasPromedioAsignacion } from './carga'
 import type { CargaPersona } from './carga'
 import { tonoEstadoChip } from './estados'
 import type { AsignacionItem, GrupoReq } from './tipos'
@@ -64,13 +64,18 @@ export function GrupoRequerimiento({
   const [mostrarDetalle, setMostrarDetalle] = useState(false)
 
   const tieneAzure = grupo.idAzureHitss !== null
-  const columnas = 7 + (tieneAzure ? 3 : 0)
+  const columnas = 7 + (tieneAzure ? 4 : 0)
   const sinPersona = tieneAzure ? grupo.horasAzureSinPersona : null
   const mostrarSinPersona = sinPersona !== null && (
     sinPersona.originalEstimate > 0 || sinPersona.completedWork > 0 || sinPersona.remainingWork > 0
   )
   const total = grupo.horasAzureTotal
   const avanceAzure = total && total.originalEstimate > 0 ? (total.completedWork / total.originalEstimate) * 100 : null
+  // Total de "Promedio h/mes": horas del mes del servidor por asignación (o el cálculo local sin dato).
+  const totalHorasMes = grupo.items.reduce(
+    (sum, item) => sum + horasPromedioAsignacion(cargaDe(item.asig.persona_id), item.asig.id, item.horasCarga),
+    0,
+  )
   const nAsignaciones = grupo.items.filter((item) => !item.sinAsignacionFormal).length
 
   return (
@@ -170,12 +175,13 @@ export function GrupoRequerimiento({
                     <th className="text-center">Prioridad</th>
                     <th className="text-left">Carga total</th>
                     <th className="text-right">% carga</th>
-                    <th className="text-right">Horas según carga</th>
+                    <th className="text-right">Promedio h/mes</th>
                     {tieneAzure && (
                       <>
                         <th className="text-center">Azure: Estimado</th>
                         <th className="text-center">Azure: Trabajado</th>
                         <th className="text-center">Azure: Restante</th>
+                        <th className="text-center">Azure: meses</th>
                       </>
                     )}
                     <th className="text-center">Acciones</th>
@@ -204,14 +210,15 @@ export function GrupoRequerimiento({
                 <tfoot className="bg-slate-50 font-semibold">
                   <tr>
                     <td colSpan={5} className="text-left">Total</td>
-                    <td className="text-right tabular-nums">
-                      {grupo.items.reduce((sum, item) => sum + item.horasCarga, 0).toFixed(1)} h
+                    <td className="text-right tabular-nums" title={`${totalHorasMes.toFixed(1)} h`}>
+                      {formatearHorasAprox(totalHorasMes)} h
                     </td>
                     {tieneAzure && (
                       <>
                         <td className="text-right tabular-nums">{suma(grupo, 'originalEstimate').toFixed(1)} h</td>
                         <td className="text-right tabular-nums">{suma(grupo, 'completedWork').toFixed(1)} h</td>
                         <td className="text-right tabular-nums">{suma(grupo, 'remainingWork').toFixed(1)} h</td>
+                        <td></td>
                       </>
                     )}
                     <td></td>
@@ -236,6 +243,7 @@ export function GrupoRequerimiento({
                       : (categoriaPorId.get(item.asig.categoria_id)?.nombre ?? item.asig.categoria_id)
                   }
                   horasCarga={item.horasCarga}
+                  detalleCarga={cargaDe(item.asig.persona_id).detalleAsignaciones?.get(item.asig.id)}
                   cargaPersona={item.sinAsignacionFormal ? undefined : cargaDe(item.asig.persona_id)}
                   horasAzure={item.horasAzure}
                   sinAsignacionFormal={item.sinAsignacionFormal}
@@ -249,8 +257,11 @@ export function GrupoRequerimiento({
                 />
               )
             })}
-            <li className="px-1 text-xs font-semibold text-slate-600">
-              Total: {grupo.items.reduce((sum, item) => sum + item.horasCarga, 0).toFixed(1)} h según carga
+            <li
+              className="px-1 text-xs font-semibold text-slate-600"
+              title={`${totalHorasMes.toFixed(1)} h promedio al mes`}
+            >
+              Total: {formatearHorasAprox(totalHorasMes)} h promedio al mes
               {tieneAzure && ` · Azure ${suma(grupo, 'completedWork').toFixed(1)} h trabajadas`}
             </li>
           </ul>

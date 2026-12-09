@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { Asignacion, BacklogFuturo, Persona } from '../../types'
-import { anoActualColombia } from './anosAsignaciones'
+import { anoActualColombia, mesActualColombia } from './anosAsignaciones'
 
 export const ESTADO_ACTIVO = 'ESTIMACION APROBADA ENTREGA PENDIENTE'
 
@@ -27,6 +27,8 @@ export interface HorasAzureGrupo {
   originalEstimate: number
   completedWork: number
   remainingWork: number
+  /** Meses ('YYYY-MM') con horas trabajadas de la persona en la Feature (solo filas por persona). */
+  meses?: string[]
 }
 
 export interface ItemGrupo {
@@ -88,16 +90,19 @@ export interface FiltrosAsignaciones {
   requerimiento: string
   mostrar: FiltroMostrar
   orden: OrdenPersonas
+  /** Mes de carga ('YYYY-MM') que consulta `GET /asignaciones/carga`; distinto del año de solicitud del acta. */
+  mes: string
 }
 
 export const FILTROS_INICIALES: FiltrosAsignaciones = {
   vista: 'actas',
   anos: [anoActualColombia()],
-  estado: '__todos__',
+  estado: ESTADO_ACTIVO,
   persona: '__todos__',
   requerimiento: '',
   mostrar: 'todo',
   orden: 'carga',
+  mes: mesActualColombia(),
 }
 
 export interface WoPersona {
@@ -127,4 +132,68 @@ export interface GrupoDetalleAzure {
 export interface RespuestaDetalleAzure {
   por_sprint: GrupoDetalleAzure[]
   por_mes: GrupoDetalleAzure[]
+}
+
+// ─── Respuesta de `GET /asignaciones/carga?mes=YYYY-MM` (carga del equipo en el mes) ───
+
+export type NivelCargaEquipo = 'sobrecarga' | 'alta' | 'normal' | 'holgura'
+
+/** Detalle de una asignación en el mes: horas y promedio diario según su vigencia. */
+export interface AsignacionCargaEquipo {
+  id: string
+  requerimiento_id: string | null
+  total_porcentaje: number
+  /** 'YYYY-MM-DD'; `null` = desde siempre. */
+  fecha_inicio: string | null
+  /** 'otros' = requerimiento no activo: informativa, no cuenta en la carga. */
+  tipo: 'activa' | 'sin_req' | 'otros'
+  vigente: boolean
+  dias_vigentes: number
+  horas_mes: number
+  promedio_dia: number
+}
+
+/** WO de soporte de una persona con su aporte (o no) a la carga del mes. */
+export interface WoCargaEquipo {
+  id: string
+  wo_id: string
+  status: string
+  horas_aprobadas: number
+  horas_estimadas: number
+  horas_reales: number
+  fecha_programada_inicio: string | null
+  fecha_programada_fin: string | null
+  vencida: boolean
+  dias_vencida: number
+  /** `true` si suma a la carga (tiene horas aprobadas). */
+  cuenta: boolean
+  horas_mes: number
+}
+
+export interface PersonaCargaEquipo {
+  persona_id: string
+  nombre: string
+  capacidad_horas: number
+  capacidad_por_defecto: boolean
+  horas_req: number
+  horas_sin_req: number
+  horas_wo: number
+  horas_otros: number
+  horas_total: number
+  pct_req: number
+  pct_sin_req: number
+  pct_wo: number
+  pct_total: number
+  nivel: NivelCargaEquipo
+  asignaciones: AsignacionCargaEquipo[]
+  wo: WoCargaEquipo[]
+  wo_vencidas: number
+}
+
+export interface RespuestaCargaEquipo {
+  mes: string
+  dias_habiles_mes: number
+  base_mes: number
+  wo_sin_persona: number
+  personas: PersonaCargaEquipo[]
 }

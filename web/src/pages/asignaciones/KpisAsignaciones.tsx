@@ -26,6 +26,10 @@ interface Props {
   azureSinPersonaReqs: number
   /** `true` si falló Azure DevOps: el KPI dice "no disponible" en lugar de mostrar 0.0 h. */
   azureNoDisponible: boolean
+  /** Suma de WO vencidas del equipo en el mes; `null` si la carga del servidor no está disponible. */
+  woVencidas: number | null
+  /** WO de soporte sin persona reconocida; `null` si la carga del servidor no está disponible. */
+  woSinPersona: number | null
 }
 
 function nombresCortos(filas: FilaPersona[], max = 2): string {
@@ -35,7 +39,7 @@ function nombresCortos(filas: FilaPersona[], max = 2): string {
   return resto > 0 ? `${nombres.join(' · ')} +${resto}` : nombres.join(' · ')
 }
 
-/** Seis KPI de capacidad del equipo, calculados en el navegador con los datos ya cargados. */
+/** Ocho KPI de capacidad del equipo, calculados en el navegador con los datos ya cargados. */
 export function KpisAsignaciones({
   totalPersonas,
   conCarga,
@@ -47,10 +51,12 @@ export function KpisAsignaciones({
   azureSinPersonaHoras,
   azureSinPersonaReqs,
   azureNoDisponible,
+  woVencidas,
+  woSinPersona,
 }: Props) {
   const sinCarga = totalPersonas - conCarga
   return (
-    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
       <Kpi
         rotulo="Personas con carga"
         valor={`${conCarga} de ${totalPersonas}`}
@@ -59,7 +65,7 @@ export function KpisAsignaciones({
       <Kpi
         rotulo="Carga media"
         valor={`${formatearPct(media)}%`}
-        nota={`sobre capacidad base ${formatearPct(capacidadBaseMedia)} h`}
+        nota={`de la capacidad del mes (base media ${formatearPct(capacidadBaseMedia)} h)`}
       />
       <Kpi
         rotulo="En sobrecarga"
@@ -82,6 +88,18 @@ export function KpisAsignaciones({
             ? 'Azure DevOps no disponible'
             : `trabajadas en ${azureSinPersonaReqs} requerimiento${azureSinPersonaReqs === 1 ? '' : 's'}`
         }
+      />
+      <Kpi
+        rotulo="WO vencidas"
+        valor={woVencidas === null ? 'N/D' : woVencidas}
+        nota={woVencidas === null ? 'carga del mes no disponible' : 'fecha programada de fin ya pasó'}
+        acento={woVencidas !== null && woVencidas > 0 ? ROJO : undefined}
+      />
+      <Kpi
+        rotulo="WO sin persona"
+        valor={woSinPersona === null ? 'N/D' : woSinPersona}
+        nota={woSinPersona === null ? 'carga del mes no disponible' : 'sin persona reconocida a cargo'}
+        acento={woSinPersona !== null && woSinPersona > 0 ? AMBAR : undefined}
       />
     </div>
   )

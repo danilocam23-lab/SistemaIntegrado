@@ -3,14 +3,15 @@
 
 import { Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import type { BacklogFuturo, Categoria } from '../../types'
-import { ETIQUETA_NIVEL, formatearPct, nivelCarga, TONO_CHIP_NIVEL } from './carga'
+import { ETIQUETA_NIVEL, formatearPct, nivelCarga, textoHorasCarga, TONO_CHIP_NIVEL } from './carga'
 import type { CargaPersona } from './carga'
 import { tonoEstadoChip } from './estados'
-import type { AsignacionItem, GrupoPersona, WoPersona } from './tipos'
+import type { AsignacionCargaEquipo, AsignacionItem, GrupoPersona, WoPersona } from './tipos'
 import { AvatarPersona } from './AvatarPersona'
 import { FilaAsignacionMovil } from './FilaAsignacionMovil'
-import { MedidorCarga } from './MedidorCarga'
+import { MedidorCargaDoble } from './MedidorCargaDoble'
 import { PorcentajeEditable } from './PorcentajeEditable'
+import { PromedioHorasMes } from './PromedioHorasMes'
 import { TablaBacklogPersona } from './TablaBacklogPersona'
 import { TablaWoPersona } from './TablaWoPersona'
 import type { useEscriturasAsignaciones } from './useEscriturasAsignaciones'
@@ -59,6 +60,7 @@ export function TarjetaPersona({
   const { persona } = grupo
   const nivel = nivelCarga(carga.total)
   const sobrecarga = nivel === 'sobrecarga'
+  const nWo = carga.woServidor ? carga.woServidor.length : wos.length
 
   return (
     <section id={`persona-${persona.id}`} className="tarjeta scroll-mt-4 overflow-hidden">
@@ -73,29 +75,26 @@ export function TarjetaPersona({
           <AvatarPersona nombre={persona.nombre} />
           <span className="min-w-0">
             <b className="block truncate text-sm text-marca-osc">{persona.nombre}</b>
-            <span className="block text-[11px] text-slate-500">
-              {persona.rol_operativo || 'Sin rol'} · capacidad {formatearPct(carga.capacidadHoras)} h
-              {carga.capacidadPorDefecto && ' · por defecto'}
+            <span className="block text-[11px] text-slate-500" title={`Capacidad base del mes: ${formatearPct(carga.capacidadHoras)} h`}>
+              {persona.rol_operativo || 'Sin rol'}
+              {carga.capacidadPorDefecto && ' · capacidad por defecto'}
             </span>
           </span>
         </button>
 
         <div>
-          <MedidorCarga
-            activa={carga.activa}
-            sinReq={carga.sinReq}
-            otros={carga.otros}
-            etiqueta={persona.nombre}
-            leyenda
-          />
+          <MedidorCargaDoble carga={carga} tamano="md" etiqueta={persona.nombre} leyenda />
           <div className="mt-1 flex justify-between gap-2 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <Chip tono={TONO_CHIP_NIVEL[nivel]}>
                 {formatearPct(carga.total)}% · {ETIQUETA_NIVEL[nivel]}
               </Chip>
             </span>
-            <span className={`tabular-nums ${sobrecarga ? 'font-bold text-red-600' : ''}`}>
-              {carga.horas.toFixed(1)} h de {formatearPct(carga.capacidadHoras)} h
+            <span
+              className={`tabular-nums ${sobrecarga ? 'font-bold text-red-600' : ''}`}
+              title={textoHorasCarga(carga)}
+            >
+              {formatearPct(carga.total)}% de la capacidad
             </span>
           </div>
         </div>
@@ -105,7 +104,12 @@ export function TarjetaPersona({
             {grupo.reqs.length} asignación{grupo.reqs.length === 1 ? '' : 'es'}
           </Chip>
           {backlogFuturo.length > 0 && <Chip tono="error">{backlogFuturo.length} backlog</Chip>}
-          {wos.length > 0 && <Chip tono="exito">{wos.length} WO</Chip>}
+          {nWo > 0 && <Chip tono="exito">{nWo} WO</Chip>}
+          {carga.woVencidas > 0 && (
+            <Chip tono="error" title="WO con fecha programada de fin vencida">
+              {carga.woVencidas} WO vencida{carga.woVencidas === 1 ? '' : 's'}
+            </Chip>
+          )}
           {puedeEditarAsignaciones && (
             <>
               {sobrecarga && carga.nActivas > 0 && (
@@ -132,7 +136,7 @@ export function TarjetaPersona({
                     <th className="text-left">Estado</th>
                     <th className="text-left">Categoría</th>
                     <th className="text-right">%</th>
-                    <th className="text-right">Horas carga</th>
+                    <th className="text-right">Promedio h/mes</th>
                     <th className="text-center">Acciones</th>
                   </tr>
                 </thead>
@@ -141,6 +145,7 @@ export function TarjetaPersona({
                     <FilaPersonaReq
                       key={r.asig.id}
                       r={r}
+                      detalleCarga={carga.detalleAsignaciones?.get(r.asig.id)}
                       categoriaPorId={categoriaPorId}
                       puedeEditarAsignaciones={puedeEditarAsignaciones}
                       escrituras={escrituras}
@@ -177,6 +182,7 @@ export function TarjetaPersona({
                   </span>
                 }
                 horasCarga={r.horasCarga}
+                detalleCarga={carga.detalleAsignaciones?.get(r.asig.id)}
                 puedeEditar={puedeEditarAsignaciones}
                 escrituras={escrituras}
                 errorFila={erroresFila[r.asig.id]}
@@ -191,7 +197,7 @@ export function TarjetaPersona({
           </ul>
 
           <TablaBacklogPersona backlogFuturo={backlogFuturo} />
-          <TablaWoPersona wos={wos} />
+          <TablaWoPersona wos={wos} woServidor={carga.woServidor} />
         </div>
       )}
     </section>
@@ -200,6 +206,7 @@ export function TarjetaPersona({
 
 interface PropsFila {
   r: GrupoPersona['reqs'][number]
+  detalleCarga: AsignacionCargaEquipo | undefined
   categoriaPorId: Map<string, Categoria>
   puedeEditarAsignaciones: boolean
   escrituras: ReturnType<typeof useEscriturasAsignaciones>
@@ -212,6 +219,7 @@ interface PropsFila {
 /** Fila (escritorio) de un requerimiento asignado a la persona. */
 function FilaPersonaReq({
   r,
+  detalleCarga,
   categoriaPorId,
   puedeEditarAsignaciones,
   escrituras,
@@ -235,7 +243,9 @@ function FilaPersonaReq({
         <td className="text-right font-medium">
           <PorcentajeEditable asig={r.asig} puedeEditar={puedeEditarAsignaciones} escrituras={escrituras} />
         </td>
-        <td className="text-right font-mono">{r.horasCarga.toFixed(1)}</td>
+        <td className="text-right font-mono">
+          <PromedioHorasMes detalle={detalleCarga} horasLocal={r.horasCarga} />
+        </td>
         <td className="whitespace-nowrap text-center">
           {puedeEditarAsignaciones && (
             <div className="flex items-center justify-center gap-3">

@@ -434,3 +434,46 @@ async def test_detalle_feature_sin_permiso_azure_devops_ver_pero_con_asignacione
     )
 
     assert resp.status_code == 403
+
+
+async def test_horas_por_feature_incluye_meses_distintos_ordenados(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=["asignaciones.ver"])
+    await AzdoConfig(
+        aplicacion_id=app.codigo, scope="app", org_url="https://dev.azure.com/org-test",
+        pat="pat-test", default_project="Proyecto Test",
+    ).insert()
+    await _item(101, None, "Feature")
+    ana = "ana@hitss.com"
+    await _item(301, 101, "Task", asignado_a=ana, fecha_inicio=datetime(2026, 5, 3))
+    await _item(302, 101, "Task", asignado_a=ana, fecha_inicio=datetime(2026, 3, 1))
+    await _item(303, 101, "Bug", asignado_a=ana, fecha_inicio=datetime(2026, 5, 20))
+    await _item(304, 101, "Task", asignado_a=ana)  # sin fecha: se ignora
+    resp = await cliente.get(
+        "/api/azdo/esquema/horas-por-feature?ids=101",
+        headers=headers_con_token(token, app.codigo),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["101"][0]["meses"] == ["2026-03", "2026-05"]
+
+
+async def test_horas_por_feature_meses_vacio_si_tasks_sin_fecha_inicio(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=["asignaciones.ver"])
+    await AzdoConfig(
+        aplicacion_id=app.codigo, scope="app", org_url="https://dev.azure.com/org-test",
+        pat="pat-test", default_project="Proyecto Test",
+    ).insert()
+    await _item(101, None, "Feature")
+    await _item(301, 101, "Task", asignado_a="ana@hitss.com", completed_work=2)
+    resp = await cliente.get(
+        "/api/azdo/esquema/horas-por-feature?ids=101",
+        headers=headers_con_token(token, app.codigo),
+    )
+    assert resp.status_code == 200
+    fila = resp.json()["101"][0]
+    assert fila["email"] == "ana@hitss.com" and fila["meses"] == []

@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: MIT
 
 """Tests de `/api/asignaciones`: multi-tenant, RBAC, PUT parcial y validación."""
+import asyncio
+from datetime import datetime
+
 from app.documents.asignacion import Asignacion, Proyecto
 from app.documents.categoria import Categoria
 from app.documents.persona import Persona
@@ -233,3 +236,152 @@ async def test_wo_por_persona_permiso_y_nulos(cliente, fabrica_aplicacion, fabri
     resp = await cliente.get(url, headers=headers_con_token(con, app.codigo))
     assert resp.status_code == 200
     assert sorted(w["wo_id"] for w in resp.json()) == ["W1", "W4"]
+
+
+# --- Tope del 100% en requerimientos activos --------------------------------------------------
+ACTIVO = "ESTIMACION APROBADA ENTREGA PENDIENTE"
+
+
+async def _req_estado(app, codigo, estado):
+    return await Requerimiento(
+        aplicacion_id=app.codigo, codigo_req=codigo,
+        solicitud=Solicitud(codigo_sc="SC-" + codigo), estado=estado,
+    ).insert()
+
+
+async def test_tope_100_bloquea_al_subir(cliente, fabrica_aplicacion, fabrica_usuario):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    r1 = await _req_estado(app, "R1", ACTIVO)
+    r2 = await _req_estado(app, "R2", ACTIVO)
+    cuerpo = _cuerpo(persona, cat, total_porcentaje=70,
+                     proyectos=[{"nombre": "P", "requerimiento_id": str(r1.id)}])
+    assert (await cliente.post("/api/asignaciones", json=cuerpo, headers=h)).status_code == 201
+    cuerpo2 = _cuerpo(persona, cat, total_porcentaje=40,
+                      proyectos=[{"nombre": "P", "requerimiento_id": str(r2.id)}])
+    resp = await cliente.post("/api/asignaciones", json=cuerpo2, headers=h)
+    assert resp.status_code == 409 and "110%" in resp.json()["detail"]
+    cuerpo2["total_porcentaje"] = 30
+    assert (await cliente.post("/api/asignaciones", json=cuerpo2, headers=h)).status_code == 201
+
+
+async def test_tope_permite_bajar_a_quien_ya_esta_pasado(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    r1 = await _req_estado(app, "R1", ACTIVO)
+    r2 = await _req_estado(app, "R2", ACTIVO)
+    pid, cid = str(persona.id), str(cat.id)
+    a1 = await Asignacion(
+        aplicacion_id=app.codigo, persona_id=pid, categoria_id=cid, total_porcentaje=80,
+        proyectos=[Proyecto(nombre="P", requerimiento_id=str(r1.id))],
+    ).insert()
+    await Asignacion(
+        aplicacion_id=app.codigo, persona_id=pid, categoria_id=cid, total_porcentaje=60,
+        proyectos=[Proyecto(nombre="P", requerimiento_id=str(r2.id))],
+    ).insert()  # ya suma 140%
+    bajar = await cliente.put(
+        f"/api/asignaciones/{a1.id}", json=_cuerpo(persona, cat, total_porcentaje=70), headers=h
+    )
+    assert bajar.status_code == 200
+    subir = await cliente.put(
+        f"/api/asignaciones/{a1.id}", json=_cuerpo(persona, cat, total_porcentaje=90), headers=h
+    )
+    assert subir.status_code == 409
+
+
+async def test_tope_no_aplica_a_requerimiento_no_activo(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    app, h, persona, cat, req = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    activo = await _req_estado(app, "R1", ACTIVO)
+    await Asignacion(
+        aplicacion_id=app.codigo, persona_id=str(persona.id), categoria_id=str(cat.id),
+        total_porcentaje=90, proyectos=[Proyecto(nombre="P", requerimiento_id=str(activo.id))],
+    ).insert()
+    cuerpo = _cuerpo(persona, cat, total_porcentaje=50,
+                     proyectos=[{"nombre": "P", "requerimiento_id": str(req.id)}])  # ABIERTO
+    assert (await cliente.post("/api/asignaciones", json=cuerpo, headers=h)).status_code == 201
+
+
+async def test_put_fecha_inicio_null_limpia_y_omitida_conserva(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    a = await Asignacion(
+        aplicacion_id=app.codigo, persona_id=str(persona.id), categoria_id=str(cat.id),
+        fecha_inicio=datetime(2099, 3, 16),
+    ).insert()
+    omitida = await cliente.put(
+        f"/api/asignaciones/{a.id}", json=_cuerpo(persona, cat, total_porcentaje=10), headers=h
+    )
+    assert omitida.status_code == 200
+    assert (await Asignacion.get(a.id)).fecha_inicio == datetime(2099, 3, 16)
+    nula = await cliente.put(
+        f"/api/asignaciones/{a.id}", json=_cuerpo(persona, cat, fecha_inicio=None), headers=h
+    )
+    assert nula.status_code == 200
+    assert (await Asignacion.get(a.id)).fecha_inicio is None
+
+
+async def test_tope_concurrente_no_supera_100(cliente, fabrica_aplicacion, fabrica_usuario):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    r1 = await _req_estado(app, "R1", ACTIVO)
+    r2 = await _req_estado(app, "R2", ACTIVO)
+
+    def cuerpo(req):
+        return _cuerpo(persona, cat, total_porcentaje=60,
+                       proyectos=[{"nombre": "P", "requerimiento_id": str(req.id)}])
+
+    resps = await asyncio.gather(
+        cliente.post("/api/asignaciones", json=cuerpo(r1), headers=h),
+        cliente.post("/api/asignaciones", json=cuerpo(r2), headers=h),
+    )
+    assert sorted(r.status_code for r in resps) == [201, 409]
+    total = sum(a.total_porcentaje for a in await Asignacion.find(
+        {"aplicacion_id": app.codigo, "persona_id": str(persona.id)}).to_list())
+    assert total == 60
+
+
+async def test_tope_con_cambio_de_persona_en_put(cliente, fabrica_aplicacion, fabrica_usuario):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    destino = await Persona(aplicacion_id=app.codigo, nombre="Beto").insert()
+    vacia = await Persona(aplicacion_id=app.codigo, nombre="Carla").insert()
+    r1 = await _req_estado(app, "R1", ACTIVO)
+    r2 = await _req_estado(app, "R2", ACTIVO)
+    cid = str(cat.id)
+    await Asignacion(
+        aplicacion_id=app.codigo, persona_id=str(destino.id), categoria_id=cid,
+        total_porcentaje=80, proyectos=[Proyecto(nombre="P", requerimiento_id=str(r1.id))],
+    ).insert()
+    movible = await Asignacion(
+        aplicacion_id=app.codigo, persona_id=str(persona.id), categoria_id=cid,
+        total_porcentaje=30, proyectos=[Proyecto(nombre="P", requerimiento_id=str(r2.id))],
+    ).insert()
+    url = f"/api/asignaciones/{movible.id}"
+    # Pasar a Beto (80%) lo llevaría a 110%.
+    resp = await cliente.put(url, json=_cuerpo(destino, cat), headers=h)
+    assert resp.status_code == 409 and "110%" in resp.json()["detail"]
+    assert (await Asignacion.get(movible.id)).persona_id == str(persona.id)
+    # Pasar a una persona sin carga sí se permite.
+    resp = await cliente.put(url, json=_cuerpo(vacia, cat), headers=h)
+    assert resp.status_code == 200
+    assert (await Asignacion.get(movible.id)).persona_id == str(vacia.id)
+
+
+async def test_tope_ignora_control_de_cambios(cliente, fabrica_aplicacion, fabrica_usuario):
+    app, h, persona, cat, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
+    cc = await _req_estado(app, "R-CC", "CONTROL DE CAMBIOS")
+    activo = await _req_estado(app, "R-AC", ACTIVO)
+    await Asignacion(
+        aplicacion_id=app.codigo, persona_id=str(persona.id), categoria_id=str(cat.id),
+        total_porcentaje=90, proyectos=[Proyecto(nombre="P", requerimiento_id=str(cc.id))],
+    ).insert()
+    # Control de cambios no suma al tope: 90 (CC) + 80 (activo) no excede.
+    cuerpo = _cuerpo(persona, cat, total_porcentaje=80,
+                     proyectos=[{"nombre": "P", "requerimiento_id": str(activo.id)}])
+    assert (await cliente.post("/api/asignaciones", json=cuerpo, headers=h)).status_code == 201
+    # Y una asignación nueva en control de cambios tampoco se valida contra el tope.
+    cc2 = await _req_estado(app, "R-CC2", "CONTROL DE CAMBIOS")
+    cuerpo = _cuerpo(persona, cat, total_porcentaje=100,
+                     proyectos=[{"nombre": "P", "requerimiento_id": str(cc2.id)}])
+    assert (await cliente.post("/api/asignaciones", json=cuerpo, headers=h)).status_code == 201

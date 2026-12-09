@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Persona, Requerimiento } from '../../types'
 import { formatearPct } from './carga'
+import { hoyColombia } from './anosAsignaciones'
 import { reqIdDeAsignacion } from './resolverApp'
 import type { AsignacionItem, OpcionReq } from './tipos'
 
@@ -42,6 +43,8 @@ export function usePanelAsignar({
   const [porcentaje, setPorcentaje] = useState('')
   const [requerimientoId, setRequerimientoId] = useState('')
   const [prioridad, setPrioridad] = useState(false)
+  /** 'YYYY-MM-DD' desde cuándo cuenta la asignación; `''` = desde siempre. */
+  const [fechaInicio, setFechaInicio] = useState('')
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -72,6 +75,7 @@ export function usePanelAsignar({
     setPorcentaje('')
     setRequerimientoId('')
     setPrioridad(false)
+    setFechaInicio('')
     setError('')
     setAviso('')
     setGuardando(false)
@@ -85,6 +89,7 @@ export function usePanelAsignar({
   const abrirCrear = useCallback((opciones: OpcionesApertura = {}) => {
     if (!puedeEditar) return
     reiniciar()
+    setFechaInicio(hoyColombia())
     setRequerimientoId(opciones.requerimientoId ?? '')
     if (opciones.personaId) {
       setPersonaId(opciones.personaId)
@@ -104,6 +109,7 @@ export function usePanelAsignar({
     setPorcentaje(formatearPct(asig.total_porcentaje))
     setRequerimientoId(reqIdDeAsignacion(asig) ?? '')
     setPrioridad(asig.prioridad === true)
+    setFechaInicio(asig.fecha_inicio ? asig.fecha_inicio.slice(0, 10) : '')
     setAbierto(true)
   }, [puedeEditar, reiniciar])
 
@@ -161,6 +167,8 @@ export function usePanelAsignar({
     opcionReqSeleccionada,
     prioridad,
     setPrioridad,
+    fechaInicio,
+    setFechaInicio,
     error,
     setError,
     aviso,

@@ -6,6 +6,8 @@
  * medidor, formato de porcentajes y reparto equitativo que suma exactamente 100.
  */
 
+import type { AsignacionCargaEquipo, PersonaCargaEquipo, WoCargaEquipo } from './tipos'
+
 /** Horas "reales" de un requerimiento = horas estimadas × este factor (valor vigente, no cambia). */
 export const FACTOR_HORAS_REALES = 0.9
 
@@ -72,6 +74,19 @@ export interface CargaPersona {
   capacidadPorDefecto: boolean
   /** Horas de carga según `total` y la capacidad base. */
   horas: number
+  /** `true` si las cifras vienen de `GET /asignaciones/carga` (incluye WO y vigencia por fecha). */
+  servidor: boolean
+  /** % de la capacidad ocupado por WO de soporte (0 si no hay dato del servidor). */
+  pctWo: number
+  /** Horas del mes por tipo (solo con dato del servidor). */
+  horasReq: number
+  horasSinReq: number
+  horasWo: number
+  /** Detalle por asignación (id → horas del mes, promedio diario, vigencia); solo con servidor. */
+  detalleAsignaciones: Map<string, AsignacionCargaEquipo> | null
+  /** WO de la persona según el servidor; `null` si no hay dato (se usa la lista local). */
+  woServidor: WoCargaEquipo[] | null
+  woVencidas: number
 }
 
 export const cargaVacia = (personaId: string, capacidadHoras: number, porDefecto: boolean): CargaPersona => ({
@@ -85,7 +100,68 @@ export const cargaVacia = (personaId: string, capacidadHoras: number, porDefecto
   capacidadHoras,
   capacidadPorDefecto: porDefecto,
   horas: 0,
+  servidor: false,
+  pctWo: 0,
+  horasReq: 0,
+  horasSinReq: 0,
+  horasWo: 0,
+  detalleAsignaciones: null,
+  woServidor: null,
+  woVencidas: 0,
 })
+
+/**
+ * Sustituye las cifras locales por las del servidor (mes consultado). Conserva
+ * de la carga local los contadores (`nActivas`, `nAsignaciones`) que usan el
+ * reparto y los avisos. El nivel y la sobrecarga salen de `total` (= pct_total).
+ */
+export function fusionarCargaServidor(local: CargaPersona, srv: PersonaCargaEquipo): CargaPersona {
+  return {
+    ...local,
+    activa: srv.pct_req,
+    sinReq: srv.pct_sin_req,
+    otros: srv.capacidad_horas > 0 ? (srv.horas_otros / srv.capacidad_horas) * 100 : local.otros,
+    total: srv.pct_total,
+    capacidadHoras: srv.capacidad_horas,
+    capacidadPorDefecto: srv.capacidad_por_defecto,
+    horas: srv.horas_total,
+    servidor: true,
+    pctWo: srv.pct_wo,
+    horasReq: srv.horas_req,
+    horasSinReq: srv.horas_sin_req,
+    horasWo: srv.horas_wo,
+    detalleAsignaciones: new Map(srv.asignaciones.map((a) => [a.id, a])),
+    woServidor: srv.wo,
+    woVencidas: srv.wo_vencidas,
+  }
+}
+
+/** Texto de apoyo (title) con las horas de una carga: "12 h de 160 h (capacidad por defecto)". */
+export function textoHorasCarga(carga: CargaPersona): string {
+  return `${formatearHorasAprox(carga.horas)} h de ${formatearPct(carga.capacidadHoras)} h${carga.capacidadPorDefecto ? ' (capacidad por defecto)' : ''}`
+}
+
+/** Horas que aporta una asignación a su persona: dato del servidor (por id) o, sin él, el cálculo local. */
+export function horasPromedioAsignacion(carga: CargaPersona, asigId: string, horasLocal: number): number {
+  const detalle = carga.detalleAsignaciones?.get(asigId)
+  if (!detalle) return horasLocal
+  return detalle.tipo === 'otros' ? 0 : detalle.horas_mes
+}
+
+const MESES_ABREVIADOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** ['2026-01','2026-02'] → 'ene, feb 2026'; con varios años: 'nov, dic 2025 · ene 2026'. */
+export function formatearMesesAbreviados(meses: string[]): string {
+  const porAno = new Map<string, string[]>()
+  for (const mes of [...meses].sort()) {
+    const m = /^(\d{4})-(\d{2})$/.exec(mes)
+    if (!m) continue
+    const nombre = MESES_ABREVIADOS[Number(m[2]) - 1]
+    if (!nombre) continue
+    porAno.set(m[1], [...(porAno.get(m[1]) ?? []), nombre])
+  }
+  return Array.from(porAno, ([ano, nombres]) => `${nombres.join(', ')} ${ano}`).join(' · ')
+}
 
 /** Redondea a 1 decimal y quita el ".0" (40 → "40", 33.333 → "33.3"). */
 export function formatearPct(valor: number): string {
@@ -103,6 +179,17 @@ export function repartirIgual(n: number): number[] {
   const base = Math.floor(100 / n)
   const resto = 100 - base * n
   return Array.from({ length: n }, (_, i) => (i < resto ? base + 1 : base))
+}
+
+/** Aproxima unas horas al 0,5 h más cercano (solo presentación; no altera cálculos). */
+export function aproximarHoras(horas: number): number {
+  return Math.round(horas * 2) / 2
+}
+
+/** Horas aproximadas al 0,5 como texto sin ".0" sobrante (40 → "40", 12.3 → "12.5"). */
+export function formatearHorasAprox(horas: number): string {
+  const aprox = aproximarHoras(horas)
+  return Number.isInteger(aprox) ? String(aprox) : aprox.toFixed(1)
 }
 
 /** Iniciales para el avatar ("Jose Danilo Camacho" → "JD"). */

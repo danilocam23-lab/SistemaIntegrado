@@ -3,15 +3,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import client from '../../api/client'
+import { useAplicacion } from '../../context/AplicacionContext'
 import type { Persona } from '../../types'
 import type { WoPersona } from './tipos'
 
+/** Normaliza un nombre para compararlo: sin tildes, espacios colapsados, minúsculas. */
+export function normalizarNombre(nombre: string | null | undefined): string {
+  return (nombre ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
 /**
  * WOs de soporte para la vista "Por Personas": carga al montar (y al reintentar,
- * si falló) y cruce con `personas` por nombre en minúsculas. Expone `errorWo`
+ * si falló) y cruce con `personas` por nombre normalizado. Expone `errorWo`
  * para avisar en pantalla en vez de mostrar "0 WO".
  */
 export function useWorkOrdersPorPersona(personas: Persona[]) {
+  const { activa } = useAplicacion()
   // WOs de soporte para vista por personas
   const [woPorPersona, setWoPorPersona] = useState<WoPersona[]>([])
 
@@ -24,7 +36,7 @@ export function useWorkOrdersPorPersona(personas: Persona[]) {
       .get<WoPersona[]>('/soporte/solicitudes-fabrica/wo-por-persona')
       .then((r) => setWoPorPersona(Array.isArray(r.data) ? r.data : []))
       .catch(() => setError('No fue posible cargar las solicitudes de soporte (WO)'))
-  }, [intento])
+  }, [intento, activa])
 
   const reintentar = useCallback(() => setIntento((n) => n + 1), [])
 
@@ -33,9 +45,9 @@ export function useWorkOrdersPorPersona(personas: Persona[]) {
     const map = new Map<string, WoPersona[]>()
     if (!personas.length || !woPorPersona.length) return map
     const personaPorNombre = new Map<string, Persona>()
-    for (const p of personas) personaPorNombre.set(p.nombre.toLowerCase().trim(), p)
+    for (const p of personas) personaPorNombre.set(normalizarNombre(p.nombre), p)
     for (const wo of woPorPersona) {
-      const nombreWo = (wo.assigned_to ?? '').toLowerCase().trim()
+      const nombreWo = normalizarNombre(wo.assigned_to)
       const persona = personaPorNombre.get(nombreWo)
       if (persona) {
         if (!map.has(persona.id)) map.set(persona.id, [])

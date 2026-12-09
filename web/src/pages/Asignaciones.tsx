@@ -19,6 +19,7 @@ import { VistaPorPersonas } from './asignaciones/VistaPorPersonas'
 import { reqIdDeAsignacion } from './asignaciones/resolverApp'
 import type { AsignacionItem } from './asignaciones/tipos'
 import { useBacklogFuturoPorPersona } from './asignaciones/useBacklogFuturoPorPersona'
+import { useCargaEquipo } from './asignaciones/useCargaEquipo'
 import { useDatosAsignaciones } from './asignaciones/useDatosAsignaciones'
 import { useDerivadosAsignaciones } from './asignaciones/useDerivadosAsignaciones'
 import { useEliminacionDiferida } from './asignaciones/useEliminacionDiferida'
@@ -57,6 +58,13 @@ export default function Asignaciones() {
   const { backlogPorPersonaMap } = useBacklogFuturoPorPersona(backlogFuturo)
   const { horasAzurePorFeature, errorAzure, reintentarAzure } = useHorasAzurePorFeature(requerimientos)
   const { filtros, actualizar, limpiar, hayFiltros, nFiltros } = useFiltrosAsignaciones()
+  const { cargaServidor, woSinPersona, errorCarga, recargarCarga } = useCargaEquipo(filtros.mes)
+
+  // Tras cualquier escritura se refresca la lista y también la carga del mes.
+  const recargarConCarga = useCallback(async () => {
+    await recargar()
+    recargarCarga()
+  }, [recargar, recargarCarga])
 
   const puedeEditarAsignaciones = tienePermiso('asignaciones.editar')
 
@@ -78,16 +86,25 @@ export default function Asignaciones() {
     requerimientoPorId,
     activa,
     puedeEditar: puedeEditarAsignaciones,
-    recargar,
+    recargar: recargarConCarga,
     registrarErrorFila,
   })
 
   // Las asignaciones pendientes de eliminar (con "Deshacer") se ocultan al instante.
+  // Si la lista no trae `fecha_inicio`, se toma del detalle de la carga del mes para no borrarla al editar.
   const asignaciones = useMemo(() => {
-    if (eliminacion.pendientes.length === 0) return asignacionesServidor
     const ocultas = new Set(eliminacion.pendientes.map((p) => p.asig.id))
-    return asignacionesServidor.filter((a) => !ocultas.has(a.id))
-  }, [asignacionesServidor, eliminacion.pendientes])
+    const detalle = new Map<string, string | null>()
+    if (cargaServidor) {
+      for (const persona of cargaServidor.values()) {
+        for (const a of persona.asignaciones) detalle.set(a.id, a.fecha_inicio)
+      }
+    }
+    if (ocultas.size === 0 && detalle.size === 0) return asignacionesServidor
+    return asignacionesServidor
+      .filter((a) => !ocultas.has(a.id))
+      .map((a) => (a.fecha_inicio === undefined && detalle.has(a.id) ? { ...a, fecha_inicio: detalle.get(a.id) } : a))
+  }, [asignacionesServidor, eliminacion.pendientes, cargaServidor])
 
   // Estado de expansión estable: por defecto todo abierto en Actas y todo cerrado en Personas;
   // solo cambia cuando el usuario lo cambia (recargar tras guardar no lo reinicia).
@@ -106,6 +123,7 @@ export default function Asignaciones() {
     capacidadUsada,
     contarActivas,
     cargaDe,
+    cargaLocalDe,
     asignacionExistente,
     planReparto,
     personasSobrecarga,
@@ -125,6 +143,7 @@ export default function Asignaciones() {
     wosPorPersonaMap,
     backlogPorPersonaMap,
     horasAzurePorFeature,
+    cargaServidor,
     filtroEstado: filtros.estado,
     filtroPersona: filtros.persona,
     filtroAnos: filtros.anos,
@@ -133,13 +152,21 @@ export default function Asignaciones() {
     orden: filtros.orden,
   })
 
+  // WO vencidas solo de las personas contadas en el resto de KPIs (sin roles excluidos como LT_EPM).
+  const woVencidas = useMemo(() => {
+    if (!cargaServidor) return null
+    let suma = 0
+    for (const persona of personasDisponibles) suma += cargaServidor.get(persona.id)?.wo_vencidas ?? 0
+    return suma
+  }, [cargaServidor, personasDisponibles])
+
   const escrituras = useEscriturasAsignaciones({
     requerimientoPorId,
     capacidadUsada,
     asignacionExistente,
     activa,
     puedeEditar: puedeEditarAsignaciones,
-    recargar,
+    recargar: recargarConCarga,
     registrarErrorFila,
   })
 
@@ -225,14 +252,16 @@ export default function Asignaciones() {
     recargarTodo()
     reintentarAzure()
     reintentarWo()
-  }, [recargarTodo, reintentarAzure, reintentarWo])
+    recargarCarga()
+  }, [recargarTodo, reintentarAzure, reintentarWo, recargarCarga])
 
   const avisosFuentes = useMemo(() => {
     const lista = [...erroresSecundarios]
     if (errorAzure) lista.push('horas de Azure DevOps (no se muestran horas de Azure)')
     if (errorWo) lista.push('solicitudes de soporte WO (no se muestran WO)')
+    if (errorCarga) lista.push('carga del mes (se usa el cálculo local, sin WO ni vigencia por fecha de inicio)')
     return lista
-  }, [erroresSecundarios, errorAzure, errorWo])
+  }, [erroresSecundarios, errorAzure, errorWo, errorCarga])
 
   const personaEnReparto = personaRepartir ? personaPorId.get(personaRepartir) ?? null : null
   const filasReparto = personaRepartir ? planReparto(personaRepartir) : []
@@ -279,7 +308,7 @@ export default function Asignaciones() {
         <div className="min-w-0">
           <h1 className="titulo-pagina">Asignaciones de carga</h1>
           <p className="subtitulo-pagina">
-            Quién trabaja en qué, y cuánto de su capacidad ocupa · mes en curso
+            Quién trabaja en qué, y cuánto de su capacidad ocupa · carga de {filtros.mes}
           </p>
         </div>
         {puedeEditarAsignaciones && (
@@ -322,6 +351,8 @@ export default function Asignaciones() {
             azureSinPersonaHoras={resumen.azureSinPersonaHoras}
             azureSinPersonaReqs={resumen.azureSinPersonaReqs}
             azureNoDisponible={errorAzure !== ''}
+            woVencidas={woVencidas}
+            woSinPersona={woSinPersona}
           />
 
           <AvisoSobrecarga
@@ -434,7 +465,7 @@ export default function Asignaciones() {
           personaPorId={personaPorId}
           opcionesReq={opcionesReq}
           reqIdsActivos={reqIdsActivos}
-          cargaDe={cargaDe}
+          cargaDe={cargaLocalDe}
           capacidadUsada={capacidadUsada}
           contarActivas={contarActivas}
           asignacionExistente={asignacionExistente}

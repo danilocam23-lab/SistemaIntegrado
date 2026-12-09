@@ -14,9 +14,10 @@ import type {
   ItemGrupo,
   OpcionReq,
   OrdenPersonas,
+  PersonaCargaEquipo,
   WoPersona,
 } from './tipos'
-import { cargaVacia, HORAS_MES_POR_DEFECTO, repartirIgual } from './carga'
+import { cargaVacia, fusionarCargaServidor, HORAS_MES_POR_DEFECTO, repartirIgual } from './carga'
 import type { CargaPersona } from './carga'
 import { reqIdDeAsignacion } from './resolverApp'
 import { anoActualColombia, anoSolicitudActa, pasaAnoSolicitudActa } from './anosAsignaciones'
@@ -33,6 +34,8 @@ interface ParametrosDerivados {
   wosPorPersonaMap: Map<string, WoPersona[]>
   backlogPorPersonaMap: BacklogPorPersonaMap
   horasAzurePorFeature: Map<number, HorasAzureFeatureEntry[]>
+  /** Carga del mes según el servidor; `null` = no disponible (se usa el cálculo local). */
+  cargaServidor: Map<string, PersonaCargaEquipo> | null
   filtroEstado: string
   filtroPersona: string
   /** Solo visibilidad: nunca limita carga, validaciones ni opciones del panel de edición. */
@@ -82,6 +85,7 @@ export function useDerivadosAsignaciones({
   wosPorPersonaMap,
   backlogPorPersonaMap,
   horasAzurePorFeature,
+  cargaServidor,
   filtroEstado,
   filtroPersona,
   filtroAnos,
@@ -248,12 +252,26 @@ export function useDerivadosAsignaciones({
     return map
   }, [asignaciones, capPorPersonaId, horasMesDefault, esAsignacionActiva])
 
-  const cargaDe = useCallback((pid: string): CargaPersona => {
+  /** Carga local (sin WO ni vigencia por fecha): base del panel y de las validaciones del 100%. */
+  const cargaLocalDe = useCallback((pid: string): CargaPersona => {
     const existente = cargaPorPersona.get(pid)
     if (existente) return existente
     const horasBase = capPorPersonaId.get(pid)
     return cargaVacia(pid, horasBase ?? horasMesDefault, horasBase === undefined)
   }, [cargaPorPersona, capPorPersonaId, horasMesDefault])
+
+  // Carga que se muestra: la del servidor (mes elegido, con WO) cuando está disponible.
+  const cargaMostrada = useMemo(() => {
+    if (!cargaServidor) return null
+    const mapa = new Map<string, CargaPersona>()
+    for (const [pid, srv] of cargaServidor) mapa.set(pid, fusionarCargaServidor(cargaLocalDe(pid), srv))
+    return mapa
+  }, [cargaServidor, cargaLocalDe])
+
+  const cargaDe = useCallback(
+    (pid: string): CargaPersona => cargaMostrada?.get(pid) ?? cargaLocalDe(pid),
+    [cargaMostrada, cargaLocalDe],
+  )
 
   /** Asignación existente de la persona en ese requerimiento (duplicado persona–requerimiento). */
   const asignacionExistente = useCallback((pid: string, reqId: string, excluyendoId?: string) => {
@@ -335,6 +353,7 @@ export function useDerivadosAsignaciones({
             originalEstimate: entrada.original_estimate,
             completedWork: entrada.completed_work,
             remainingWork: entrada.remaining_work,
+            meses: entrada.meses ?? [],
           }
           : horasAzureVacio()
       }
@@ -383,6 +402,7 @@ export function useDerivadosAsignaciones({
             originalEstimate: entrada.original_estimate,
             completedWork: entrada.completed_work,
             remainingWork: entrada.remaining_work,
+            meses: entrada.meses ?? [],
           },
           sinAsignacionFormal: true,
         }
@@ -587,6 +607,7 @@ export function useDerivadosAsignaciones({
     capacidadUsada,
     contarActivas,
     cargaDe,
+    cargaLocalDe,
     asignacionExistente,
     planReparto,
     personasSobrecarga,

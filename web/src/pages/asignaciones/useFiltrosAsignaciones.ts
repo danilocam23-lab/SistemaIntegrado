@@ -3,13 +3,14 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FILTROS_INICIALES } from './tipos'
+import { mesActualColombia } from './anosAsignaciones'
 import type { FiltrosAsignaciones } from './tipos'
 
-const CLAVE = 'asignaciones.filtros.v1'
+export const CLAVE_FILTROS_ASIGNACIONES = 'asignaciones.filtros.v1'
 
 function leer(): FiltrosAsignaciones {
   try {
-    const crudo = window.sessionStorage.getItem(CLAVE)
+    const crudo = window.sessionStorage.getItem(CLAVE_FILTROS_ASIGNACIONES)
     if (!crudo) return FILTROS_INICIALES
     const dato = JSON.parse(crudo) as Partial<FiltrosAsignaciones>
     return {
@@ -23,6 +24,7 @@ function leer(): FiltrosAsignaciones {
       requerimiento: typeof dato.requerimiento === 'string' ? dato.requerimiento : '',
       mostrar: dato.mostrar === 'alerta' || dato.mostrar === 'prioridad' ? dato.mostrar : 'todo',
       orden: dato.orden === 'nombre' ? 'nombre' : 'carga',
+      mes: typeof dato.mes === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(dato.mes) ? dato.mes : mesActualColombia(),
     }
   } catch {
     return FILTROS_INICIALES
@@ -39,7 +41,7 @@ export function useFiltrosAsignaciones() {
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(CLAVE, JSON.stringify(filtros))
+      window.sessionStorage.setItem(CLAVE_FILTROS_ASIGNACIONES, JSON.stringify(filtros))
     } catch {
       // sessionStorage no disponible (modo privado estricto): se ignora, solo se pierde la persistencia.
     }
@@ -57,22 +59,28 @@ export function useFiltrosAsignaciones() {
       persona: FILTROS_INICIALES.persona,
       requerimiento: FILTROS_INICIALES.requerimiento,
       mostrar: FILTROS_INICIALES.mostrar,
+      mes: mesActualColombia(),
     }))
   }, [])
+
+  // Se calcula en el momento: el mes en curso puede cambiar con la pestaña abierta.
+  const mesEnCurso = mesActualColombia()
 
   const hayFiltros =
     filtros.anos.length > 0 ||
     filtros.estado !== FILTROS_INICIALES.estado ||
     filtros.persona !== FILTROS_INICIALES.persona ||
     filtros.requerimiento.trim() !== '' ||
-    filtros.mostrar !== FILTROS_INICIALES.mostrar
+    filtros.mostrar !== FILTROS_INICIALES.mostrar ||
+    filtros.mes !== mesEnCurso
 
   const nFiltros =
     (filtros.anos.length > 0 ? 1 : 0) +
     (filtros.estado !== FILTROS_INICIALES.estado ? 1 : 0) +
     (filtros.persona !== FILTROS_INICIALES.persona ? 1 : 0) +
     (filtros.requerimiento.trim() !== '' ? 1 : 0) +
-    (filtros.mostrar !== FILTROS_INICIALES.mostrar ? 1 : 0)
+    (filtros.mostrar !== FILTROS_INICIALES.mostrar ? 1 : 0) +
+    (filtros.mes !== mesEnCurso ? 1 : 0)
 
   return { filtros, actualizar, limpiar, hayFiltros, nFiltros }
 }

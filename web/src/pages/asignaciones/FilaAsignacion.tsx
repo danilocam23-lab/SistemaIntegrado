@@ -3,11 +3,12 @@
 
 import { Boton, Chip, cx } from '../../components/ui'
 import type { Categoria, Persona } from '../../types'
-import { ETIQUETA_NIVEL, formatearPct, nivelCarga } from './carga'
+import { ETIQUETA_NIVEL, formatearMesesAbreviados, formatearPct, nivelCarga, textoHorasCarga } from './carga'
 import type { CargaPersona } from './carga'
 import { AvatarPersona } from './AvatarPersona'
-import { MedidorCarga } from './MedidorCarga'
+import { MedidorCargaDoble } from './MedidorCargaDoble'
 import { PorcentajeEditable } from './PorcentajeEditable'
+import { PromedioHorasMes } from './PromedioHorasMes'
 import type { AsignacionItem, ItemGrupo } from './tipos'
 import type { useEscriturasAsignaciones } from './useEscriturasAsignaciones'
 
@@ -93,14 +94,8 @@ export function FilaAsignacion({
           {sinAsignacionFormal ? (
             <span className="text-slate-300">—</span>
           ) : (
-            <div className="w-32" title={`${ETIQUETA_NIVEL[nivel]} · ${cargaPersona.horas.toFixed(1)} h de ${formatearPct(cargaPersona.capacidadHoras)} h`}>
-              <MedidorCarga
-                activa={cargaPersona.activa}
-                sinReq={cargaPersona.sinReq}
-                otros={cargaPersona.otros}
-                tamano="sm"
-                etiqueta={nombre}
-              />
+            <div className="w-36" title={`${ETIQUETA_NIVEL[nivel]} · ${textoHorasCarga(cargaPersona)}`}>
+              <MedidorCargaDoble carga={cargaPersona} tamano="sm" etiqueta={nombre} />
               <span className="mt-0.5 block text-[10px] tabular-nums text-slate-500">
                 {formatearPct(cargaPersona.total)}% · {ETIQUETA_NIVEL[nivel]}
               </span>
@@ -114,12 +109,25 @@ export function FilaAsignacion({
             <PorcentajeEditable asig={asig} puedeEditar={puedeEditarAsignaciones} escrituras={escrituras} />
           )}
         </td>
-        <td className="text-right text-slate-700">{sinAsignacionFormal ? '—' : `${horasCarga.toFixed(1)} h`}</td>
+        <td className="text-right text-slate-700">
+          {sinAsignacionFormal ? (
+            '—'
+          ) : (
+            <PromedioHorasMes detalle={cargaPersona.detalleAsignaciones?.get(asig.id)} horasLocal={horasCarga} />
+          )}
+        </td>
         {horasAzure !== null && (
           <>
             <td className="text-right text-slate-700">{horasAzure.originalEstimate.toFixed(1)} h</td>
             <td className="text-right text-slate-700">{horasAzure.completedWork.toFixed(1)} h</td>
             <td className="text-right text-slate-700">{horasAzure.remainingWork.toFixed(1)} h</td>
+            <td className="text-center text-slate-700">
+              {horasAzure.meses && horasAzure.meses.length > 0 ? (
+                <span title={formatearMesesAbreviados(horasAzure.meses)}>{horasAzure.meses.length}</span>
+              ) : (
+                '—'
+              )}
+            </td>
           </>
         )}
         <td className="whitespace-nowrap text-center">

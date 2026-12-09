@@ -349,6 +349,8 @@ export interface Asignacion {
   total_porcentaje: number
   estado: string
   prioridad?: boolean
+  /** 'YYYY-MM-DD' desde cuándo cuenta la asignación; vacío/null = desde siempre. */
+  fecha_inicio?: string | null
   proyectos: Proyecto[]
 }
 

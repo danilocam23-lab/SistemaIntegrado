@@ -10,6 +10,23 @@ export function anoActualColombia(instante = new Date()): string {
   }).format(instante)
 }
 
+/** Mes en curso ('YYYY-MM') según el reloj de Colombia. */
+export function mesActualColombia(instante = new Date()): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit',
+  }).formatToParts(instante)
+  const ano = partes.find((p) => p.type === 'year')?.value ?? String(instante.getFullYear())
+  const mes = partes.find((p) => p.type === 'month')?.value ?? String(instante.getMonth() + 1).padStart(2, '0')
+  return `${ano}-${mes}`
+}
+
+/** Fecha de hoy ('YYYY-MM-DD') según el reloj de Colombia. */
+export function hoyColombia(instante = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(instante)
+}
+
 /** Calendario ISO válido, incluida la hora si existe; sin fallback a otras fechas. */
 export function anoSolicitudActa(fecha: string | null | undefined): string | null {
   if (!fecha) return null

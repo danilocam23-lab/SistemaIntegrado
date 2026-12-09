@@ -6,7 +6,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { analitica } from '../../analitica'
 import { Aviso, Boton, Campo, Chip, Selector } from '../../components/ui'
 import type { Categoria, Persona } from '../../types'
-import { ETIQUETA_NIVEL, formatearPct, nivelCarga, TONO_CHIP_NIVEL } from './carga'
+import { ETIQUETA_NIVEL, formatearHorasAprox, formatearPct, nivelCarga, TONO_CHIP_NIVEL } from './carga'
 import type { CargaPersona } from './carga'
 import { Combobox } from './Combobox'
 import { MedidorCarga } from './MedidorCarga'
@@ -138,6 +138,7 @@ export function PanelAsignar({
       etiquetaRequerimiento: opcion?.label ?? etiquetaReq(requerimientoId || null),
       aplicacionId: opcion?.aplicacionId || (modoConsolidado ? '' : activa),
       prioridad: panel.prioridad,
+      fechaInicio: panel.fechaInicio,
     }
   }
 
@@ -300,13 +301,22 @@ export function PanelAsignar({
           </p>
         </div>
 
+        <Campo
+          etiqueta="Desde"
+          ayuda="Desde cuándo cuenta en la carga; vacío = desde siempre."
+          type="date"
+          value={panel.fechaInicio}
+          onChange={(e) => panel.setFechaInicio(e.target.value)}
+          className="w-44"
+        />
+
         {vista && persona && nivelDespues && (
           <section
             aria-label={`Capacidad de ${persona.nombre}`}
             className="rounded-lg border border-slate-200 bg-slate-50 p-3"
           >
             <h3 className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Capacidad de {persona.nombre.split(' ')[0]} · mes en curso · {formatearPct(vista.carga.capacidadHoras)} h base
+              Capacidad de {persona.nombre.split(' ')[0]} · % nominal · {formatearPct(vista.carga.capacidadHoras)} h base
               {vista.carga.capacidadPorDefecto && ' (por defecto)'}
             </h3>
             <div className="grid gap-3">
@@ -319,9 +329,9 @@ export function PanelAsignar({
               </div>
               <div>
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>
+                  <span title={pctValido ? `${vista.horasNuevo.toFixed(1)} h` : undefined}>
                     Después de {modoEdicion ? 'guardar' : 'asignar'}
-                    {pctValido && ` (+${formatearPct(pct)}% = ${vista.horasNuevo.toFixed(1)} h)`}
+                    {pctValido && ` (+${formatearPct(pct)}% = ${formatearHorasAprox(vista.horasNuevo)} h)`}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <b className="tabular-nums text-slate-900">{formatearPct(vista.despues)}%</b>

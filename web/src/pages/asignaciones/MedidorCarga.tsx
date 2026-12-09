@@ -18,6 +18,10 @@ interface Props {
   leyenda?: boolean
   /** Nombre accesible de la persona (para el lector de pantalla). */
   etiqueta?: string
+  /** % sobre el que se decide el nivel/color (por defecto, la carga que muestra la barra). */
+  pctNivel?: number
+  /** Nombre de la barra ("Req", "WO") cuando hay dos medidores: el aria-label lo dice con texto. */
+  rotulo?: string
   className?: string
 }
 
@@ -34,10 +38,12 @@ export function MedidorCarga({
   tamano = 'md',
   leyenda = false,
   etiqueta,
+  pctNivel,
+  rotulo,
   className,
 }: Props) {
   const total = activa + sinReq
-  const nivel = nivelCarga(total)
+  const nivel = nivelCarga(pctNivel ?? total)
   const ancho = (valor: number) => `${Math.min(100, (Math.max(0, valor) / ESCALA_MAXIMA) * 100)}%`
   const restoEscala = Math.max(0, ESCALA_MAXIMA - total)
   const anchoOtros = Math.min(otros, restoEscala)
@@ -50,7 +56,7 @@ export function MedidorCarga({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(total)}
-          aria-label={`${etiqueta ? `${etiqueta}: ` : ''}carga ${formatearPct(total)}% (${ETIQUETA_NIVEL[nivel]})`}
+          aria-label={`${etiqueta ? `${etiqueta}: ` : ''}${rotulo ?? 'carga'} ${formatearPct(total)}%${rotulo ? '' : ` (${ETIQUETA_NIVEL[nivel]})`}`}
           className={cx(
             'flex overflow-hidden rounded-full bg-slate-200',
             tamano === 'sm' ? 'h-1.5' : 'h-2.5',

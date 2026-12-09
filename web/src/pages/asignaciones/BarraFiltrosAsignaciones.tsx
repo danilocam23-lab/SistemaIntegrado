@@ -6,6 +6,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { BarraFiltros, Boton, Campo, FiltroDesplegable, Icono, Selector } from '../../components/ui'
 import type { Persona } from '../../types'
 import { Combobox } from './Combobox'
+import { mesActualColombia } from './anosAsignaciones'
 import type { FiltroMostrar, FiltrosAsignaciones } from './tipos'
 import { anoActualColombia } from './anosAsignaciones'
 
@@ -95,6 +96,15 @@ export function BarraFiltrosAsignaciones({
             setActivos={setAnosActivos}
             valorInicial={anoActualColombia()}
           />
+          <Campo
+            etiqueta="Mes de carga"
+            compacto
+            type="month"
+            value={filtros.mes}
+            onChange={(e) => onCambio({ mes: e.target.value || mesActualColombia() })}
+            aria-label="Mes de carga"
+            className="w-40"
+          />
           <Selector
             etiqueta="Estado del requerimiento"
             compacto
@@ -157,7 +167,7 @@ export function BarraFiltrosAsignaciones({
         </BarraFiltros>
       </div>
       <p className="mt-2 text-xs text-slate-500">
-        Año según fecha de solicitud del acta; carga y capacidad muestran el total vigente
+        Año según fecha de solicitud del acta · Mes de carga: mes sobre el que se calcula la carga y la capacidad de cada persona
       </p>
     </div>
   )

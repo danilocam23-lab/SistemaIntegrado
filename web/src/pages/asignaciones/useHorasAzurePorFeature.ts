@@ -11,6 +11,8 @@ export interface HorasAzureFeatureEntry {
   original_estimate: number
   completed_work: number
   remaining_work: number
+  /** Meses ('YYYY-MM') con horas de la persona en la Feature. */
+  meses?: string[]
 }
 
 /**

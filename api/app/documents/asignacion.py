@@ -70,6 +70,8 @@ class Asignacion(DocumentoOperativo):
     estado: str = "active"
     activo: bool = True
     prioridad: bool = False
+    # Desde cuándo rige la asignación (quien asigna); sin fecha = vigente desde siempre.
+    fecha_inicio: datetime | None = None
     proyectos: list[Proyecto] = []
 
     class Settings:
