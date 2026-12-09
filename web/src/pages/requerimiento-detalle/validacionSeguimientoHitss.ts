@@ -23,7 +23,8 @@ export function validarSeguimientoHitss(
     categorias: tipificacion && categorias.length === 0
       ? 'Selecciona al menos una categoría.'
       : '',
-    categoriaOtra: categorias.includes(CATEGORIA_OTRA) && categoriaOtra.trim() === ''
+    // Sin Tipificación, Categoría y "¿Cuál?" están ocultos: no se exige nada.
+    categoriaOtra: tipificacion && categorias.includes(CATEGORIA_OTRA) && categoriaOtra.trim() === ''
       ? 'Indica cuál es la otra categoría.'
       : '',
   }

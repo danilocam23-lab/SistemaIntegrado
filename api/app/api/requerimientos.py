@@ -207,11 +207,19 @@ def _resolver_categorias_seguimiento(
 ) -> tuple[list[str], str | None]:
     """Valida y normaliza las categorías de seguimiento sobre el estado resultante.
 
-    No valida contra el catálogo (los nombres pueden haberse editado). Lanza 422 si
-    hay tipificación sin categorías o si se eligió "Otra" sin texto.
+    No valida contra el catálogo (los nombres pueden haberse editado). Las reglas solo
+    aplican con tipificación: lanza 422 si falta alguna categoría o si se eligió "Otra"
+    sin texto. Sin tipificación (la UI oculta Categoría y "¿Cuál?") no se lanza error:
+    se devuelve la lista normalizada y el texto de "Otra" (o None si está vacío o
+    "Otra" no está en la lista).
     """
     lista = _normalizar_categorias(categorias)
-    if tipificacion and not lista:
+    if not tipificacion:
+        texto_libre = (otra or "").strip()
+        if CATEGORIA_OTRA in lista and texto_libre:
+            return lista, texto_libre
+        return lista, None
+    if not lista:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "Con tipificación debe seleccionar al menos una categoría de seguimiento",

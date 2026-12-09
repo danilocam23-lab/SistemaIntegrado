@@ -154,6 +154,7 @@ export default function SeccionSeguimientoHitss({
             {TIPIFICACIONES.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
           </Selector>
         </label>
+        {requiereCategoria && (
         <div className="text-sm">
           <span className="mb-1 block text-slate-600">
             Categoría
@@ -180,7 +181,8 @@ export default function SeccionSeguimientoHitss({
             <p role="alert" className="mt-1 text-xs text-red-600">{errores.categorias}</p>
           )}
         </div>
-        {incluyeOtra && (
+        )}
+        {requiereCategoria && incluyeOtra && (
           <label className="text-sm">
             <span className="mb-1 block text-slate-600">
               ¿Cuál?<span className="ml-0.5 text-red-600" aria-hidden="true">*</span>
