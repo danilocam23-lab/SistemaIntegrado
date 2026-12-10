@@ -33,8 +33,8 @@ function TarjetaPanel({ titulo, descripcion, children }: { titulo: string; descr
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
-/** Capacidad del mes completo (uniforme: días hábiles × 8; solo referencia); 0 si la persona no tiene carga. */
-const capacidadMes = (f: FilaDesarrollador) => f.persona.carga?.capacidad_base_mes ?? 0
+/** Capacidad real individual de la persona en el mes (referencia); 0 si no tiene carga. */
+const capacidadMes = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas ?? 0
 
 /** Capacidad proporcional a los días hábiles transcurridos hasta hoy; 0 si no hay dato. */
 const capacidadAHoy = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas_a_hoy ?? 0
@@ -119,7 +119,6 @@ export function TablaCargaDesarrolladores({
     })
   const total = filas.reduce((s, f) => s + f.horas, 0)
   const totalItems = filas.reduce((s, f) => s + f.items, 0)
-  const totalCapacidad = filas.reduce((s, f) => s + capacidadMes(f), 0)
   const totalCapacidadAHoy = filas.reduce((s, f) => s + capacidadAHoy(f), 0)
   // Solo cuentan en la diferencia las personas con capacidad a hoy.
   const totalDiferencia = filas.reduce((s, f) => s + (diferenciaCapacidad(f) ?? 0), 0)
@@ -151,12 +150,6 @@ export function TablaCargaDesarrolladores({
               <th>Desarrollador</th>
               <th className="text-right">Tareas</th>
               <th className="text-right">Horas Azure del mes</th>
-              <th
-                className="text-right"
-                title="Capacidad del mes completo: días hábiles × 8 del calendario, igual para todas las personas (solo referencia). Las vacaciones y calamidades ya vienen como tareas en Azure y suman en las horas del mes."
-              >
-                Capacidad del mes (h)
-              </th>
               <th
                 className="text-right"
                 title="Días hábiles transcurridos hasta hoy × 8 (igual para todos; en personas desvinculadas se corta en la fecha de salida). Es la base de la diferencia."
@@ -204,7 +197,7 @@ export function TablaCargaDesarrolladores({
                     )}
                     {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
                     {capacidad > 0 && (
-                      <span className="ml-1 text-sm text-slate-500" title="Capacidad del mes (días hábiles × 8 del calendario; igual para todos)">
+                      <span className="ml-1 text-sm text-slate-500" title="Capacidad real de la persona en el mes (referencia)">
                         ({formatearHoras(capacidad)} h)
                       </span>
                     )}
@@ -213,7 +206,6 @@ export function TablaCargaDesarrolladores({
                     {f.persona.email ? <CeldaTareas items={f.items} alAbrir={() => verTareasPersona(f)} /> : '—'}
                   </td>
                   <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
-                  <td className="text-right">{capacidad > 0 ? formatearHoras(capacidad) : '—'}</td>
                   <td className="text-right">{capacidadHoy > 0 ? formatearHoras(capacidadHoy) : '—'}</td>
                   <td className="text-right"><ChipDiferenciaCapacidad diferencia={diferencia} /></td>
                   <td className="text-right">
@@ -227,7 +219,7 @@ export function TablaCargaDesarrolladores({
                 </tr>,
                 abierta && (
                   <tr key={`${f.persona.id}-detalle`}>
-                    <td colSpan={7}>
+                    <td colSpan={6}>
                       {f.filas.length === 0 ? (
                         <p className="text-sm text-slate-600">Sin horas registradas en Azure en {mesNombre}.</p>
                       ) : (
@@ -274,7 +266,6 @@ export function TablaCargaDesarrolladores({
               <td>Total · {filas.length} persona{filas.length === 1 ? '' : 's'}</td>
               <td className="text-right">{totalItems}</td>
               <td className="text-right">{formatearHoras(total)}</td>
-              <td className="text-right">{totalCapacidad > 0 ? formatearHoras(totalCapacidad) : '—'}</td>
               <td className="text-right">{totalCapacidadAHoy > 0 ? formatearHoras(totalCapacidadAHoy) : '—'}</td>
               <td className="text-right">
                 <ChipDiferenciaCapacidad diferencia={totalCapacidadAHoy > 0 ? totalDiferencia : null} />

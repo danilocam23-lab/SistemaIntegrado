@@ -8,7 +8,7 @@ import type { FilaDesarrollador } from './calculoDesarrolladores'
 /** Fila de la tabla «Carga por desarrollador» ya ordenada, con las cifras derivadas que ahí se muestran. */
 export interface FilaExportableCarga {
   fila: FilaDesarrollador
-  /** Capacidad del mes completo (referencia). */
+  /** Capacidad real individual de la persona en el mes (referencia). */
   capacidadMes: number
   /** Capacidad proporcional a los días hábiles transcurridos hasta hoy. */
   capacidadAHoy: number
@@ -31,8 +31,8 @@ export function exportarCargaDesarrolladoresExcel(filas: FilaExportableCarga[], 
     'Desvinculado el': f.persona.carga?.desvinculada_el ? fechaDdMmAaaa(f.persona.carga.desvinculada_el) : '',
     Tareas: f.persona.email ? f.items : '—',
     'Horas Azure del mes': f.persona.email ? redondear(f.horas) : '—',
-      'Capacidad del mes (h)': capacidadMes > 0 ? redondear(capacidadMes) : '—',
-      'Capacidad a hoy (h)': capacidadAHoy > 0 ? redondear(capacidadAHoy) : '—',
+    'Capacidad real del mes (h)': capacidadMes > 0 ? redondear(capacidadMes) : '—',
+    'Capacidad a hoy (h)': capacidadAHoy > 0 ? redondear(capacidadAHoy) : '—',
     'Azure − capacidad (h)': diferencia === null ? '—' : redondear(diferencia),
     'WO vencidas': f.persona.carga?.wo_vencidas ?? 0,
   }))
@@ -43,7 +43,7 @@ export function exportarCargaDesarrolladoresExcel(filas: FilaExportableCarga[], 
     'Desvinculado el': '',
     Tareas: filas.reduce((s, x) => s + x.fila.items, 0),
     'Horas Azure del mes': redondear(filas.reduce((s, x) => s + x.fila.horas, 0)),
-    'Capacidad del mes (h)': totalCapacidad > 0 ? redondear(totalCapacidad) : '—',
+    'Capacidad real del mes (h)': totalCapacidad > 0 ? redondear(totalCapacidad) : '—',
     'Capacidad a hoy (h)': totalCapacidadAHoy > 0 ? redondear(totalCapacidadAHoy) : '—',
     'Azure − capacidad (h)': totalCapacidadAHoy > 0 ? redondear(filas.reduce((s, x) => s + (x.diferencia ?? 0), 0)) : '—',
     'WO vencidas': filas.reduce((s, x) => s + (x.fila.persona.carga?.wo_vencidas ?? 0), 0),
