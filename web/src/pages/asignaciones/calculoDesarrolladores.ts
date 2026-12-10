@@ -9,7 +9,7 @@
  */
 
 import type { Persona, Requerimiento } from '../../types'
-import { ETIQUETA_NIVEL, nivelCarga } from './carga'
+import { nivelCarga } from './carga'
 import type { NivelCarga } from './carga'
 import { ROLES_EXCLUIDOS } from './tipos'
 import type { PersonaCargaEquipo } from './tipos'
@@ -44,14 +44,13 @@ export interface PersonaDashboard {
 }
 
 /**
- * Conjuntos vacíos = sin filtro. `niveles` guarda las etiquetas de `ETIQUETA_NIVEL`;
- * `codigosSc`, los códigos SC; `requerimientos`, las etiquetas de `etiquetaRequerimiento`.
+ * Conjuntos vacíos = sin filtro. `codigosSc`, los códigos SC; `requerimientos`,
+ * las etiquetas de `etiquetaRequerimiento`.
  */
 export interface FiltrosDashboard {
   codigosSc: Set<string>
   requerimientos: Set<string>
   roles: Set<string>
-  niveles: Set<string>
 }
 
 /** `true` si el requerimiento cumple los filtros de código SC y de requerimiento. */
@@ -110,7 +109,6 @@ export function filtrarPersonas(
   }
   return personas.filter((p) =>
     (filtros.roles.size === 0 || filtros.roles.has(p.rol)) &&
-    (filtros.niveles.size === 0 || filtros.niveles.has(ETIQUETA_NIVEL[p.nivel])) &&
     (!hayFiltroReq(filtros) || tieneReq(p)),
   )
 }
@@ -137,17 +135,10 @@ export function opcionesRequerimiento(requerimientos: Requerimiento[]): string[]
 
 export interface ResumenDashboard {
   personas: number
-  /** Promedio simple de `pct_total` de las personas filtradas. */
-  cargaPromedio: number
-  enSobrecarga: number
   /** Horas trabajadas en el mes según Azure DevOps (completed_work) de las personas filtradas. */
   horasAzure: number
   capacidadHoras: number
   woVencidas: number
-  horasSinReq: number
-  horasWo: number
-  /** Suma de la capacidad libre (nunca negativa) de cada persona. */
-  horasDisponibles: number
 }
 
 export function resumirDashboard(
@@ -156,55 +147,16 @@ export function resumirDashboard(
 ): ResumenDashboard {
   const resumen: ResumenDashboard = {
     personas: personas.length,
-    cargaPromedio: 0,
-    enSobrecarga: 0,
     horasAzure: 0,
     capacidadHoras: 0,
     woVencidas: 0,
-    horasSinReq: 0,
-    horasWo: 0,
-    horasDisponibles: 0,
   }
-  let sumaPct = 0
-  for (const { id, carga, nivel } of personas) {
-    sumaPct += carga.pct_total
-    if (nivel === 'sobrecarga') resumen.enSobrecarga += 1
+  for (const { id, carga } of personas) {
     resumen.horasAzure += horasAzurePorPersona.get(id) ?? 0
     resumen.capacidadHoras += carga.capacidad_horas
     resumen.woVencidas += carga.wo_vencidas ?? 0
-    resumen.horasSinReq += carga.horas_sin_req
-    resumen.horasWo += carga.horas_wo
-    resumen.horasDisponibles += Math.max(0, carga.capacidad_horas - carga.horas_total)
   }
-  resumen.cargaPromedio = personas.length > 0 ? sumaPct / personas.length : 0
   return resumen
-}
-
-export interface GrupoCarga {
-  nombre: string
-  promedio: number
-  personas: number
-  nivel: NivelCarga
-}
-
-/** Carga promedio por grupo; una persona con varios grupos (squads) cuenta en cada uno. */
-export function promediarPorGrupo(
-  personas: PersonaDashboard[],
-  gruposDe: (persona: PersonaDashboard) => string[],
-): GrupoCarga[] {
-  const acumulado = new Map<string, { suma: number; n: number }>()
-  for (const persona of personas) {
-    for (const grupo of new Set(gruposDe(persona))) {
-      const previo = acumulado.get(grupo) ?? { suma: 0, n: 0 }
-      acumulado.set(grupo, { suma: previo.suma + persona.carga.pct_total, n: previo.n + 1 })
-    }
-  }
-  return Array.from(acumulado, ([nombre, { suma, n }]) => ({
-    nombre,
-    promedio: suma / n,
-    personas: n,
-    nivel: nivelCarga(suma / n),
-  })).sort((a, b) => b.promedio - a.promedio || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
 export interface RequerimientoConPersonas {
@@ -259,35 +211,53 @@ export function filtrarRequerimientos(
   return requerimientos.filter((r) => r.requerimiento !== null && cumpleFiltroReq(r.requerimiento, filtros))
 }
 
+export interface HorasRequerimientoPersona {
+  id: string
+  codigoSc: string
+  codigoReq: string
+  nombre: string
+  /** Horas completadas en el mes por la persona en la Feature del requerimiento (0 sin Feature o sin correo). */
+  horas: number
+}
+
+export interface FilaDesarrollador {
+  persona: PersonaDashboard
+  /** Suma de las horas de sus requerimientos activos vigentes. */
+  horas: number
+  requerimientos: HorasRequerimientoPersona[]
+}
+
 /**
- * Horas trabajadas (completed_work) en el mes por persona según Azure: suma de
- * `completed_por_mes[mes]` de las entradas cuyo email coincide con el de la persona,
- * en las Features de sus requerimientos activos vigentes. Personas sin correo cuentan 0.
+ * Por persona: horas trabajadas en el mes según Azure (`completed_por_mes[mes]`, cruce por
+ * email sobre las entradas de la Feature de cada requerimiento activo vigente) y su desglose
+ * por requerimiento. Ordenadas por horas descendente.
  */
-export function horasAzureMesPorPersona(
+export function construirCargaDesarrolladores(
   personas: PersonaDashboard[],
   requerimientoPorId: Map<string, Requerimiento>,
   horasPorFeature: Map<number, HorasAzureFeatureEntry[]>,
   mes: string,
-): Map<string, number> {
-  const resultado = new Map<string, number>()
-  for (const persona of personas) {
-    let total = 0
-    if (persona.email) {
-      const features = new Set<number>()
-      for (const id of requerimientosVigentesDe(persona)) {
-        const idAzure = requerimientoPorId.get(id)?.id_azure_hitss ?? null
-        if (idAzure !== null) features.add(idAzure)
-      }
-      for (const idAzure of features) {
-        for (const entrada of horasPorFeature.get(idAzure) ?? []) {
-          if (normalizarEmail(entrada.email) === persona.email) total += entrada.completed_por_mes?.[mes] ?? 0
+): FilaDesarrollador[] {
+  const filas: FilaDesarrollador[] = personas.map((persona) => {
+    const requerimientos: HorasRequerimientoPersona[] = []
+    for (const id of requerimientosVigentesDe(persona)) {
+      const req = requerimientoPorId.get(id)
+      if (!req) continue
+      let horas = 0
+      if (persona.email && req.id_azure_hitss !== null) {
+        for (const entrada of horasPorFeature.get(req.id_azure_hitss) ?? []) {
+          if (normalizarEmail(entrada.email) === persona.email) horas += entrada.completed_por_mes?.[mes] ?? 0
         }
       }
+      requerimientos.push({ id, codigoSc: codigoScDe(req), codigoReq: req.codigo_req, nombre: (req.nombre ?? '').trim(), horas })
     }
-    resultado.set(persona.id, total)
-  }
-  return resultado
+    requerimientos.sort((a, b) =>
+      b.horas - a.horas ||
+      a.codigoSc.localeCompare(b.codigoSc, 'es', { numeric: true }) ||
+      a.codigoReq.localeCompare(b.codigoReq, 'es', { numeric: true }))
+    return { persona, horas: requerimientos.reduce((s, r) => s + r.horas, 0), requerimientos }
+  })
+  return filas.sort((a, b) => b.horas - a.horas || a.persona.nombre.localeCompare(b.persona.nombre, 'es'))
 }
 
 export interface CifrasGanancia {
@@ -353,7 +323,7 @@ export function recortar(texto: string, max = 19): string {
   return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto
 }
 
-const MESES = [
+export const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
@@ -363,15 +333,10 @@ export function nombreMes(mes: string): string {
   return m && MESES[Number(m[2]) - 1] ? `${MESES[Number(m[2]) - 1]} ${m[1]}` : mes
 }
 
-/** Meses ('YYYY-MM') desde 6 antes hasta 5 después del actual; siempre incluye `seleccionado`. */
-export function mesesDisponibles(actual: string, seleccionado: string): string[] {
-  const m = /^(\d{4})-(\d{2})$/.exec(actual)
-  const base = m ? Number(m[1]) * 12 + Number(m[2]) - 1 : 0
-  const lista: string[] = []
-  for (let d = -6; d <= 5; d += 1) {
-    const n = base + d
-    lista.push(`${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`)
-  }
-  if (!lista.includes(seleccionado)) lista.push(seleccionado)
-  return lista.sort().reverse()
+/** Años seleccionables (descendente): 5 antes y 1 después del actual; siempre incluye `seleccionado`. */
+export function anosDisponibles(actual: string, seleccionado: string): string[] {
+  const base = Number(actual)
+  const lista = new Set<string>([seleccionado])
+  for (let d = -5; d <= 1; d += 1) lista.add(String(base + d))
+  return Array.from(lista).sort().reverse()
 }

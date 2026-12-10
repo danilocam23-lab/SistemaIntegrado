@@ -5,8 +5,8 @@ import { useCallback, useMemo } from 'react'
 import { useLista } from '../../api/hooks'
 import type { Persona, Requerimiento } from '../../types'
 import {
-  construirGananciaRequerimientos, construirPersonas, filtrarPersonas, filtrarRequerimientos, horasAzureMesPorPersona,
-  opcionesCodigoSc, opcionesRequerimiento, opcionesRol, promediarPorGrupo, requerimientosConPersonas,
+  construirCargaDesarrolladores, construirGananciaRequerimientos, construirPersonas, filtrarPersonas,
+  filtrarRequerimientos, opcionesCodigoSc, opcionesRequerimiento, opcionesRol, requerimientosConPersonas,
   requerimientosSinFeature, resumirDashboard, totalizarGanancia,
 } from './calculoDesarrolladores'
 import type { FiltrosDashboard } from './calculoDesarrolladores'
@@ -34,7 +34,6 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     () => filtrarPersonas(todas, filtros, requerimientoPorId),
     [todas, filtros, requerimientoPorId],
   )
-  const porRol = useMemo(() => promediarPorGrupo(personas, (p) => [p.rol]), [personas])
   const opcionesRoles = useMemo(() => opcionesRol(todas), [todas])
   const opcionesCodigosSc = useMemo(() => opcionesCodigoSc(lRequerimientos.datos), [lRequerimientos.datos])
   const opcionesRequerimientos = useMemo(() => opcionesRequerimiento(lRequerimientos.datos), [lRequerimientos.datos])
@@ -56,15 +55,19 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
   const { horasAzurePorFeature, cargandoAzure, errorAzure, reintentarAzure } =
     useHorasAzurePorFeature(requerimientosAzure)
 
-  const horasAzurePorPersona = useMemo(
-    () => horasAzureMesPorPersona(personas, requerimientoPorId, horasAzurePorFeature, mes),
+  const cargaDesarrolladores = useMemo(
+    () => construirCargaDesarrolladores(personas, requerimientoPorId, horasAzurePorFeature, mes),
     [personas, requerimientoPorId, horasAzurePorFeature, mes],
+  )
+  const horasAzurePorPersona = useMemo(
+    () => new Map(cargaDesarrolladores.map((f) => [f.persona.id, f.horas])),
+    [cargaDesarrolladores],
   )
   const resumen = useMemo(() => resumirDashboard(personas, horasAzurePorPersona), [personas, horasAzurePorPersona])
   /** Personas sin horas trabajadas en Azure en el mes. */
   const personasSinHorasAzure = useMemo(
-    () => personas.filter((p) => (horasAzurePorPersona.get(p.id) ?? 0) <= 0),
-    [personas, horasAzurePorPersona],
+    () => cargaDesarrolladores.filter((f) => f.horas <= 0).map((f) => f.persona),
+    [cargaDesarrolladores],
   )
   const sinFeature = useMemo(() => requerimientosSinFeature(requerimientos), [requerimientos])
   const gananciaRequerimientos = useMemo(
@@ -93,7 +96,6 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     todas,
     personas,
     resumen,
-    porRol,
     opcionesRoles,
     opcionesCodigosSc,
     opcionesRequerimientos,
@@ -101,6 +103,7 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     sinFeature,
     gananciaRequerimientos,
     totalGanancia,
+    cargaDesarrolladores,
     personasSinHorasAzure,
     cargandoAzure,
     errorAzure,

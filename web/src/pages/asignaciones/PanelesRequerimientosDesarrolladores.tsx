@@ -1,14 +1,113 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Aviso, Chip, Tarjeta, TablaScroll } from '../../components/ui'
+import { Aviso, Boton, Chip, Icono, Tarjeta, TablaScroll } from '../../components/ui'
 import { formatearHorasAprox } from './carga'
-import type { CifrasGanancia, FilaGananciaRequerimiento, PersonaDashboard, RequerimientoConPersonas } from './calculoDesarrolladores'
+import type {
+  CifrasGanancia, FilaDesarrollador, FilaGananciaRequerimiento, PersonaDashboard, RequerimientoConPersonas,
+} from './calculoDesarrolladores'
 
-/* ── Ganancia por requerimiento ───────────────────────────────── */
+/* ── Carga por desarrollador ──────────────────────────────────── */
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
+
+export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDesarrollador[]; mesNombre: string }) {
+  const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
+  const alternar = (id: string) => setAbiertas((previas) => {
+    const siguientes = new Set(previas)
+    if (!siguientes.delete(id)) siguientes.add(id)
+    return siguientes
+  })
+  const total = filas.reduce((s, f) => s + f.horas, 0)
+  return (
+    <Tarjeta className="min-w-0 space-y-3">
+      <h3 className="titulo-seccion">Carga por desarrollador</h3>
+      <p className="text-sm text-slate-600">
+        Horas completadas en Azure DevOps en {mesNombre} por persona (cruce por correo) en las Features de sus
+        requerimientos activos vigentes. Despliega una fila para ver el detalle por requerimiento.
+      </p>
+      <TablaScroll>
+        <table className="tabla">
+          <thead>
+            <tr>
+              <th>Desarrollador</th>
+              <th className="text-right">Horas Azure del mes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f) => {
+              const abierta = abiertas.has(f.persona.id)
+              return [
+                <tr key={f.persona.id}>
+                  <td>
+                    <Boton
+                      variante="fantasma" tamano="sm"
+                      data-analytics-id="dashboard_desarrolladores.desplegar_persona"
+                      aria-expanded={abierta}
+                      aria-label={`${abierta ? 'Contraer' : 'Desplegar'} requerimientos de ${f.persona.nombre}`}
+                      icono={<Icono nombre={abierta ? 'chevron-abajo' : 'chevron-derecha'} />}
+                      onClick={() => alternar(f.persona.id)}
+                    >
+                      {f.persona.nombre}
+                    </Boton>
+                    {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
+                  </td>
+                  <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
+                </tr>,
+                abierta && (
+                  <tr key={`${f.persona.id}-detalle`}>
+                    <td colSpan={2}>
+                      {f.requerimientos.length === 0 ? (
+                        <p className="text-sm text-slate-600">Sin requerimientos activos vigentes en {mesNombre}.</p>
+                      ) : (
+                        <TablaScroll>
+                          <table className="tabla">
+                            <thead>
+                              <tr>
+                                <th>Código SC</th>
+                                <th>Requerimiento</th>
+                                <th className="text-right">Horas Azure del mes</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {f.requerimientos.map((r) => (
+                                <tr key={r.id}>
+                                  <td>{r.codigoSc || '—'}</td>
+                                  <td>{r.codigoReq}{r.nombre ? ` · ${r.nombre}` : ''}</td>
+                                  <td className="text-right">{f.persona.email ? formatearHoras(r.horas) : '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                            <tfoot>
+                              <tr className="font-semibold">
+                                <td colSpan={2}>Total</td>
+                                <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </TablaScroll>
+                      )}
+                    </td>
+                  </tr>
+                ),
+              ]
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="font-semibold">
+              <td>Total · {filas.length} persona{filas.length === 1 ? '' : 's'}</td>
+              <td className="text-right">{formatearHoras(total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </TablaScroll>
+    </Tarjeta>
+  )
+}
+
+/* ── Ganancia por requerimiento ───────────────────────────────── */
 
 function ChipGanancia({ fila }: { fila: CifrasGanancia }) {
   if (fila.diferencia > 0) return <Chip tono="exito">Con ganancia</Chip>
