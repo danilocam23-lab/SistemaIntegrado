@@ -30,7 +30,7 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     return mapa
   }, [lRequerimientos.datos])
 
-  const todas = useMemo(() => construirPersonas(lPersonas.datos, cargaServidor), [lPersonas.datos, cargaServidor])
+  const todas = useMemo(() => construirPersonas(lPersonas.datos, cargaServidor, mes), [lPersonas.datos, cargaServidor, mes])
   const personasRol = useMemo(() => filtrarPersonas(todas, filtros), [todas, filtros])
   const opcionesRoles = useMemo(() => opcionesRol(todas), [todas])
   const opcionesCodigosSc = useMemo(() => opcionesCodigoSc(lRequerimientos.datos), [lRequerimientos.datos])

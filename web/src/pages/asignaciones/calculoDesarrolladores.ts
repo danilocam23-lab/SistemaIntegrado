@@ -63,16 +63,22 @@ function cumpleFiltroReq(req: Requerimiento, filtros: FiltrosDashboard): boolean
 const hayFiltroReq = (filtros: FiltrosDashboard) => filtros.codigosSc.size > 0 || filtros.requerimientos.size > 0
 
 /**
- * Personas activas con rol operativo (sin `ROLES_EXCLUIDOS`) de la aplicación activa. No exige
+ * Personas con rol operativo (sin `ROLES_EXCLUIDOS`) de la aplicación activa vigentes en `mes`
+ * ('YYYY-MM'): las activas y las inactivas cuyo mes de desvinculación es >= `mes`. No exige
  * carga: si no la tienen, `carga` queda en `null`.
  */
 export function construirPersonas(
   personas: Persona[],
   cargaPorPersona: Map<string, PersonaCargaEquipo> | null,
+  mes: string,
 ): PersonaDashboard[] {
   const resultado: PersonaDashboard[] = []
   for (const persona of personas) {
-    if (!persona.activo || !persona.rol_operativo || ROLES_EXCLUIDOS.includes(persona.rol_operativo)) continue
+    if (!persona.rol_operativo || ROLES_EXCLUIDOS.includes(persona.rol_operativo)) continue
+    if (!persona.activo) {
+      const mesBaja = (persona.fecha_efecto_desactivacion ?? persona.fecha_desactivacion)?.slice(0, 7)
+      if (!mesBaja || mes > mesBaja) continue
+    }
     resultado.push({
       id: persona.id,
       nombre: persona.nombre,

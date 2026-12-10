@@ -176,6 +176,8 @@ export interface PersonaCargaEquipo {
   capacidad_horas: number
   /** Capacidad del mes prorrateada por horas hábiles transcurridas hasta hoy (la calcula el backend). */
   capacidad_horas_a_hoy?: number
+  /** yyyy-mm-dd: fecha en que la persona dejó el equipo, solo si cae dentro del mes (entonces la capacidad a hoy se corta ahí). */
+  desvinculada_el?: string | null
   capacidad_por_defecto: boolean
   horas_req: number
   horas_sin_req: number

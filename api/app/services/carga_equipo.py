@@ -31,7 +31,7 @@ from app.services.soporte_solicitudes_fabrica_service import (
     estado_wo_cerrado,
     parsear_fecha_wo,
 )
-from app.services.vigencia import a_fecha_logica, hoy_bogota
+from app.services.vigencia import a_fecha_instante, a_fecha_logica, hoy_bogota
 
 # Único lugar del backend que define qué requerimientos cuentan como carga activa.
 ESTADO_REQ_ACTIVO = EstadoRequerimiento.ESTIMACION_APROBADA_ENTREGA_PENDIENTE.value
@@ -132,6 +132,17 @@ def horas_wo_en_mes(
     return horas * en_mes / total
 
 
+def _efecto_desactivacion(p: Persona) -> date | None:
+    """Fecha efectiva de desactivación de una persona inactiva; ``None`` si activa o sin fecha."""
+    if p.activo:
+        return None
+    if p.fecha_efecto_desactivacion is not None:
+        return a_fecha_logica(p.fecha_efecto_desactivacion)
+    if p.fecha_desactivacion is not None:
+        return a_fecha_instante(p.fecha_desactivacion)
+    return None
+
+
 def _capacidad_mas_reciente(filas: list[dict]) -> dict:
     return max(filas, key=lambda f: (f.get("actualizado_en") or datetime.min, str(f["_id"])))
 
@@ -150,8 +161,21 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
     req_ids = {r for a in asignaciones for r in ids_requerimientos(a.proyectos)}
     estados = await estados_requerimientos(ctx, req_ids)
 
-    personas = await Persona.find({**filtro_personas_visibles(ctx), "activo": True}).to_list()
-    por_id = {str(p.id): p for p in personas}
+    # Activas, más las inactivas con alguna fecha de desactivación (se afinan abajo por mes).
+    personas = await Persona.find({
+        "$and": [
+            filtro_personas_visibles(ctx),
+            {"$or": [
+                {"activo": True},
+                {"activo": False, "fecha_efecto_desactivacion": {"$ne": None}},
+                {"activo": False, "fecha_desactivacion": {"$ne": None}},
+            ]},
+        ]
+    }).to_list()
+    por_id: dict[str, Persona] = {}
+    for p in personas:
+        if p.activo or (_efecto_desactivacion(p) or date.min) >= primero:
+            por_id[str(p.id)] = p
     faltan = {a.persona_id for a in asignaciones} - por_id.keys()
     extra_oids = [o for o in (_oid(i) for i in faltan) if o is not None]
     if extra_oids:
@@ -256,7 +280,19 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
         _, base_a_hoy = meta_rango(primero, hoy, festivos)
         factor_a_hoy = base_a_hoy / base_mes
 
+    def factor_hasta(corte: date) -> float:
+        """Fracción de la base del mes transcurrida hasta ``corte`` (incluido)."""
+        if corte < primero or not base_mes:
+            return 0.0
+        if corte >= ultimo:
+            return 1.0
+        _, base_corte = meta_rango(primero, corte, festivos)
+        return base_corte / base_mes
+
     for pid, p in por_id.items():
+        efecto = _efecto_desactivacion(p)
+        desvinculada = efecto if efecto and primero <= efecto <= ultimo else None
+        factor_persona = factor_hasta(min(hoy, desvinculada)) if desvinculada else factor_a_hoy
         fila_cap = caps.get((pid, p.aplicacion_id))
         if fila_cap:
             capacidad = float(_capacidad_mas_reciente(fila_cap).get("horas_disponibles") or 0)
@@ -307,7 +343,8 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
             "persona_id": pid,
             "nombre": p.nombre,
             "capacidad_horas": _r2(capacidad),
-            "capacidad_horas_a_hoy": _r2(capacidad * factor_a_hoy),
+            "capacidad_horas_a_hoy": _r2(capacidad * factor_persona),
+            "desvinculada_el": desvinculada.isoformat() if desvinculada else None,
             "capacidad_por_defecto": por_defecto,
             "horas_req": _r2(h_req),
             "horas_sin_req": _r2(h_sin),
