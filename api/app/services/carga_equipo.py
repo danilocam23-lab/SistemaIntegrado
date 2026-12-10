@@ -271,28 +271,21 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
 
     # --- Armado por persona ----------------------------------------------------
     salida: list[dict] = []
-    # Factor de capacidad transcurrida a corte de hoy (incluido), mismo criterio de prorrateo.
-    if hoy < primero or not base_mes:
-        factor_a_hoy = 0.0
-    elif hoy >= ultimo:
-        factor_a_hoy = 1.0
-    else:
-        _, base_a_hoy = meta_rango(primero, hoy, festivos)
-        factor_a_hoy = base_a_hoy / base_mes
-
-    def factor_hasta(corte: date) -> float:
-        """Fracción de la base del mes transcurrida hasta ``corte`` (incluido)."""
+    def horas_meta_hasta(corte: date) -> float:
+        """Horas meta hábiles de primero..``corte`` (incluido); capacidad uniforme."""
         if corte < primero or not base_mes:
             return 0.0
         if corte >= ultimo:
-            return 1.0
+            return float(base_mes)
         _, base_corte = meta_rango(primero, corte, festivos)
-        return base_corte / base_mes
+        return float(base_corte)
+
+    horas_a_hoy = horas_meta_hasta(hoy)
 
     for pid, p in por_id.items():
         efecto = _efecto_desactivacion(p)
         desvinculada = efecto if efecto and primero <= efecto <= ultimo else None
-        factor_persona = factor_hasta(min(hoy, desvinculada)) if desvinculada else factor_a_hoy
+        capacidad_a_hoy = horas_meta_hasta(min(hoy, desvinculada)) if desvinculada else horas_a_hoy
         fila_cap = caps.get((pid, p.aplicacion_id))
         if fila_cap:
             capacidad = float(_capacidad_mas_reciente(fila_cap).get("horas_disponibles") or 0)
@@ -343,7 +336,8 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
             "persona_id": pid,
             "nombre": p.nombre,
             "capacidad_horas": _r2(capacidad),
-            "capacidad_horas_a_hoy": _r2(capacidad * factor_persona),
+            "capacidad_horas_a_hoy": _r2(capacidad_a_hoy),
+            "capacidad_base_mes": _r2(float(base_mes)),
             "desvinculada_el": desvinculada.isoformat() if desvinculada else None,
             "capacidad_por_defecto": por_defecto,
             "horas_req": _r2(h_req),

@@ -33,8 +33,8 @@ function TarjetaPanel({ titulo, descripcion, children }: { titulo: string; descr
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
-/** Capacidad del mes completo (solo referencia); 0 si la persona no tiene carga. */
-const capacidadMes = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas ?? 0
+/** Capacidad del mes completo (uniforme: días hábiles × 8; solo referencia); 0 si la persona no tiene carga. */
+const capacidadMes = (f: FilaDesarrollador) => f.persona.carga?.capacidad_base_mes ?? 0
 
 /** Capacidad proporcional a los días hábiles transcurridos hasta hoy; 0 si no hay dato. */
 const capacidadAHoy = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas_a_hoy ?? 0
@@ -153,13 +153,13 @@ export function TablaCargaDesarrolladores({
               <th className="text-right">Horas Azure del mes</th>
               <th
                 className="text-right"
-                title="Capacidad del mes completo: solo es referencia. Las vacaciones y calamidades se registran como tareas en Azure, así que suman en las horas del mes."
+                title="Capacidad del mes completo: días hábiles × 8 del calendario, igual para todas las personas (solo referencia). Las vacaciones y calamidades ya vienen como tareas en Azure y suman en las horas del mes."
               >
                 Capacidad del mes (h)
               </th>
               <th
                 className="text-right"
-                title="Capacidad proporcional a los días hábiles transcurridos hasta hoy. Es la base de la diferencia."
+                title="Días hábiles transcurridos hasta hoy × 8 (igual para todos; en personas desvinculadas se corta en la fecha de salida). Es la base de la diferencia."
               >
                 Capacidad a hoy (h)
               </th>
@@ -203,9 +203,9 @@ export function TablaCargaDesarrolladores({
                       </Chip>
                     )}
                     {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
-                    {(f.persona.carga?.capacidad_horas ?? 0) > 0 && (
-                      <span className="ml-1 text-sm text-slate-500" title="Capacidad total del mes (referencia)">
-                        ({formatearHoras(f.persona.carga?.capacidad_horas ?? 0)} h)
+                    {capacidad > 0 && (
+                      <span className="ml-1 text-sm text-slate-500" title="Capacidad del mes (días hábiles × 8 del calendario; igual para todos)">
+                        ({formatearHoras(capacidad)} h)
                       </span>
                     )}
                   </td>
