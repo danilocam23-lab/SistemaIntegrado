@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Aviso, Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import { formatearHorasAprox } from './carga'
+import { exportarCargaDesarrolladoresExcel } from './exportarCargaDesarrolladores'
 import ModalTareasPersona from './ModalTareasPersona'
 import type { SolicitudModalTareas } from './ModalTareasPersona'
 import type {
@@ -32,24 +33,39 @@ function TarjetaPanel({ titulo, descripcion, children }: { titulo: string; descr
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
-/** Capacidad a hoy (la calcula el backend); 0 si la persona no tiene carga o el backend aún no la envía. */
-const capacidadAHoy = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas_a_hoy ?? 0
+/** Capacidad del mes completo (vacaciones y calamidades se registran como tareas en Azure); 0 si la persona no tiene carga. */
+const capacidadMes = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas ?? 0
 
-/** Horas Azure del mes − capacidad a hoy; `null` si no hay capacidad (o la persona no tiene correo). */
+/** Horas Azure del mes − capacidad del mes; `null` si no hay capacidad (o la persona no tiene correo). */
 function diferenciaCapacidad(f: FilaDesarrollador): number | null {
-  const capacidad = capacidadAHoy(f)
+  const capacidad = capacidadMes(f)
   return capacidad > 0 && f.persona.email ? f.horas - capacidad : null
 }
 
 function ChipDiferenciaCapacidad({ diferencia }: { diferencia: number | null }) {
   if (diferencia === null) return <>—</>
-  const excede = diferencia > 0
+  const positivo = diferencia > 0
+  const negativo = diferencia < 0
   return (
-    <Chip tono={excede ? 'error' : 'exito'}>
-      {`${excede ? '+' : ''}${formatearHoras(diferencia)}`}
-      <span className="sr-only">{excede ? ' (excede la capacidad a hoy)' : ' (dentro de la capacidad a hoy)'}</span>
+    <Chip tono={positivo ? 'exito' : negativo ? 'error' : 'neutro'}>
+      {`${positivo ? '+' : ''}${formatearHoras(diferencia)}`}
+      <span className="sr-only">
+        {positivo ? ' (Azure supera la capacidad del mes)' : negativo ? ' (Azure por debajo de la capacidad del mes)' : ' (igual a la capacidad del mes)'}
+      </span>
     </Chip>
   )
+}
+
+/** Mayor a menor por Azure − capacidad; sin capacidad (null) al final; desempate por nombre. */
+function ordenarPorDiferencia(filas: FilaDesarrollador[]): FilaDesarrollador[] {
+  return filas.slice().sort((a, b) => {
+    const da = diferenciaCapacidad(a)
+    const db = diferenciaCapacidad(b)
+    if (da === null && db !== null) return 1
+    if (da !== null && db === null) return -1
+    if (da !== null && db !== null && da !== db) return db - da
+    return a.persona.nombre.localeCompare(b.persona.nombre, 'es')
+  })
 }
 
 /** Número de tareas; si es > 0 es un botón (estilo enlace) que abre el detalle. */
@@ -91,14 +107,30 @@ export function TablaCargaDesarrolladores({
     })
   const total = filas.reduce((s, f) => s + f.horas, 0)
   const totalItems = filas.reduce((s, f) => s + f.items, 0)
-  const totalCapacidad = filas.reduce((s, f) => s + capacidadAHoy(f), 0)
-  // Solo cuentan en la diferencia las personas con capacidad a hoy.
+  const totalCapacidad = filas.reduce((s, f) => s + capacidadMes(f), 0)
+  // Solo cuentan en la diferencia las personas con capacidad del mes.
   const totalDiferencia = filas.reduce((s, f) => s + (diferenciaCapacidad(f) ?? 0), 0)
+  const totalWoVencidas = filas.reduce((s, f) => s + (f.persona.carga?.wo_vencidas ?? 0), 0)
+  const exportarExcel = () => exportarCargaDesarrolladoresExcel(
+    ordenarPorDiferencia(filas).map((f) => ({ fila: f, capacidadMes: capacidadMes(f), diferencia: diferenciaCapacidad(f) })),
+    mes,
+  )
   return (
     <TarjetaPanel
       titulo="Carga por desarrollador"
       descripcion={`Horas completadas en Azure DevOps en ${mesNombre} por persona (cruce por correo), con y sin Feature. Despliega una fila para ver el detalle`}
     >
+      <div className="mb-3 flex justify-end">
+        <Boton
+          variante="secundario" tamano="sm"
+          data-analytics-id="dashboard_desarrolladores.exportar"
+          onClick={exportarExcel}
+          disabled={filas.length === 0}
+          title="Exporta a Excel la tabla con los filtros actuales (hojas Carga y Detalle)"
+        >
+          Exportar a Excel
+        </Boton>
+      </div>
       <TablaScroll>
         <table className="tabla">
           <thead>
@@ -108,25 +140,29 @@ export function TablaCargaDesarrolladores({
               <th className="text-right">Horas Azure del mes</th>
               <th
                 className="text-right"
-                title="Capacidad mensual prorrateada por días hábiles transcurridos hasta hoy (mes pasado = completa, mes futuro = 0)."
+                title="Capacidad del mes completo. Las vacaciones y calamidades se registran como tareas en Azure, así que suman en las horas del mes."
               >
-                Capacidad a hoy (h)
+                Capacidad del mes (h)
               </th>
               <th
                 className="text-right"
-                title="Horas Azure del mes − capacidad a hoy. Positivo = excede la capacidad a la fecha."
+                title="Horas Azure del mes − capacidad del mes completo. Positivo (verde) = Azure supera la capacidad; negativo (rojo) = por debajo. Ordenado de mayor a menor."
               >
                 Azure − capacidad (h)
+              </th>
+              <th className="text-right" title="WO con fecha programada de fin vencida asignadas a la persona.">
+                WO vencidas
               </th>
             </tr>
           </thead>
           <tbody>
-            {filas.map((f) => {
+            {ordenarPorDiferencia(filas).map((f) => {
               const abierta = abiertas.has(f.persona.id)
-              const capacidad = capacidadAHoy(f)
+              const capacidad = capacidadMes(f)
               const diferencia = diferenciaCapacidad(f)
+              const woVencidas = f.persona.carga?.wo_vencidas ?? 0
               return [
-                <tr key={f.persona.id}>
+                <tr key={f.persona.id} className={woVencidas > 0 ? 'bg-red-50/60' : undefined}>
                   <td>
                     <Boton
                       variante="fantasma" tamano="sm"
@@ -151,10 +187,18 @@ export function TablaCargaDesarrolladores({
                   <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
                   <td className="text-right">{capacidad > 0 ? formatearHoras(capacidad) : '—'}</td>
                   <td className="text-right"><ChipDiferenciaCapacidad diferencia={diferencia} /></td>
+                  <td className="text-right">
+                    {woVencidas > 0 ? (
+                      <Chip tono="error">
+                        {woVencidas}
+                        <span className="sr-only"> WO vencida{woVencidas === 1 ? '' : 's'}</span>
+                      </Chip>
+                    ) : '0'}
+                  </td>
                 </tr>,
                 abierta && (
                   <tr key={`${f.persona.id}-detalle`}>
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       {f.filas.length === 0 ? (
                         <p className="text-sm text-slate-600">Sin horas registradas en Azure en {mesNombre}.</p>
                       ) : (
@@ -205,6 +249,7 @@ export function TablaCargaDesarrolladores({
               <td className="text-right">
                 <ChipDiferenciaCapacidad diferencia={totalCapacidad > 0 ? totalDiferencia : null} />
               </td>
+              <td className="text-right">{totalWoVencidas}</td>
             </tr>
           </tfoot>
         </table>

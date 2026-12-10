@@ -57,6 +57,7 @@ export const CONTROLES = {
   'dashboard_desarrolladores.ano': ['filtrar_ano', 'filtro'],
   'dashboard_desarrolladores.mes': ['filtrar_mes', 'filtro'],
   'dashboard_desarrolladores.desplegar_persona': ['desplegar_persona', 'boton'],
+  'dashboard_desarrolladores.exportar': ['exportar', 'boton'],
   'dashboard_desarrolladores.ver_tareas': ['ver_tareas_persona', 'boton'],
   'dashboard_desarrolladores.ver_correos_sin_persona': ['ver_correos_sin_persona', 'boton'],
   'dashboard_desarrolladores.ver_tareas_correo': ['ver_tareas_correo_sin_persona', 'boton'],
@@ -359,7 +360,7 @@ export const FORMULARIOS = ['usuario', 'rol', 'requerimiento_nuevo', 'entrega', 
   'categoria', 'festivo', 'parametro', 'seguimiento_hitss_categoria'] as const
 export type IdFormulario = typeof FORMULARIOS[number]
 export const EXPORTACIONES = ['entregas_excel', 'requerimientos_excel', 'backlog_excel', 'personas_excel',
-  'plantilla_importacion_excel'] as const
+  'plantilla_importacion_excel', 'carga_desarrolladores_excel'] as const
 export type IdExportacion = typeof EXPORTACIONES[number]
 
 export function buscarPantalla(ruta: string) {

@@ -48,6 +48,15 @@ export default function DashboardDesarrolladores() {
   )
   const datos = useDashboardDesarrolladores(mes, filtros)
   const { resumen } = datos
+  // Quiénes tienen WO vencidas (mayor a menor) para la nota del KPI; se muestran hasta 4 nombres.
+  const conWoVencidas = datos.personas
+    .map((p) => ({ nombre: p.nombre, wo: p.carga?.wo_vencidas ?? 0 }))
+    .filter((p) => p.wo > 0)
+    .sort((a, b) => b.wo - a.wo || a.nombre.localeCompare(b.nombre, 'es'))
+  const notaWoVencidas = conWoVencidas.length === 0 ? null : (
+    conWoVencidas.slice(0, 4).map((p) => `${p.nombre} (${p.wo})`).join(', ') +
+    (conWoVencidas.length > 4 ? ` y ${conWoVencidas.length - 4} más` : '')
+  )
   const mesNombre = nombreMes(mes)
   const hayFiltros = codigosSc.size > 0 || requerimientos.size > 0 || roles.size > 0
   const azureListo = !datos.cargandoAzure && !datos.errorAzure
@@ -124,7 +133,14 @@ export default function DashboardDesarrolladores() {
                   />
                   <Kpi
                     rotulo="WO vencidas" valor={resumen.woVencidas}
-                    nota={datos.woSinPersona ? `${datos.woSinPersona} WO sin persona asignada` : 'fecha programada de fin ya pasó'}
+                    nota={(
+                      <>
+                        {notaWoVencidas && <span className="block font-medium text-red-700" title={conWoVencidas.map((p) => `${p.nombre} (${p.wo})`).join(', ')}>{notaWoVencidas}</span>}
+                        <span className="block">
+                          {datos.woSinPersona ? `${datos.woSinPersona} WO sin persona asignada` : 'fecha programada de fin ya pasó'}
+                        </span>
+                      </>
+                    )}
                     acento={resumen.woVencidas > 0 ? COLOR_GRAFICA.malo : COLOR_GRAFICA.ok}
                   />
                 </div>
