@@ -51,7 +51,7 @@ export default function ModalTareasPersona({
                 <th>Título</th>
                 <th>Tipo</th>
                 <th>Estado</th>
-                <th>Fecha inicio</th>
+                <th>Fecha fin</th>
                 <th className="text-right">Estimadas</th>
                 <th className="text-right">Completadas</th>
                 <th className="text-right">Restantes</th>
@@ -73,7 +73,13 @@ export default function ModalTareasPersona({
                   <td>{t.titulo || '—'}</td>
                   <td>{t.tipo || '—'}</td>
                   <td>{t.estado || '—'}</td>
-                  <td>{t.fecha_inicio ? t.fecha_inicio.slice(0, 10) : '—'}</td>
+                  <td>
+                    {t.fecha_fin ? t.fecha_fin.slice(0, 10) : t.fecha_inicio ? (
+                      <span className="text-slate-400" title="Sin fecha fin: se usa la de inicio">
+                        {t.fecha_inicio.slice(0, 10)}
+                      </span>
+                    ) : '—'}
+                  </td>
                   <td className="text-right">{formatearHorasAprox(t.original_estimate || 0)}</td>
                   <td className="text-right">{formatearHorasAprox(t.completed_work || 0)}</td>
                   <td className="text-right">{formatearHorasAprox(t.remaining_work || 0)}</td>

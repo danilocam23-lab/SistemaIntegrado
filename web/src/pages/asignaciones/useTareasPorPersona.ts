@@ -14,6 +14,8 @@ export interface TareaAzurePersona {
   original_estimate: number
   remaining_work: number
   fecha_inicio: string | null
+  /** Fecha fin (define el mes de la tarea); `null` = se usa la de inicio. */
+  fecha_fin?: string | null
   iteration_path?: string | null
   url: string | null
   feature_id: number | null

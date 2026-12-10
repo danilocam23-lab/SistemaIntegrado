@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useLista } from '../../api/hooks'
 import type { Persona, Requerimiento } from '../../types'
 import {
@@ -22,7 +22,7 @@ import { useHorasAzurePorPersona } from './useHorasAzurePorPersona'
 export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboard) {
   const lPersonas = useLista<Persona>('/personas')
   const lRequerimientos = useLista<Requerimiento>('/requerimientos?resumen=true')
-  const { cargaServidor, woSinPersona, errorCarga, cargandoCarga, recargarCarga } = useCargaEquipo(mes)
+  const { cargaServidor, woSinPersona, errorCarga, cargandoCarga } = useCargaEquipo(mes)
 
   const requerimientoPorId = useMemo(() => {
     const mapa = new Map<string, Requerimiento>()
@@ -50,9 +50,9 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     () => requerimientosPersonas.flatMap((r) => (r.requerimiento ? [r.requerimiento] : [])),
     [requerimientosPersonas],
   )
-  const { horasAzurePorFeature, cargandoAzure: cargandoFeatures, errorAzure: errorFeatures, reintentarAzure } =
+  const { horasAzurePorFeature, cargandoAzure: cargandoFeatures, errorAzure: errorFeatures } =
     useHorasAzurePorFeature(requerimientosAzure)
-  const { horasPorEmail, cargandoHorasPersona, errorHorasPersona, reintentarHorasPersona } = useHorasAzurePorPersona(mes)
+  const { horasPorEmail, cargandoHorasPersona, errorHorasPersona } = useHorasAzurePorPersona(mes)
   const cargandoAzure = cargandoFeatures || cargandoHorasPersona
   const errorAzure = errorHorasPersona || errorFeatures
 
@@ -80,16 +80,6 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
   )
   const totalGanancia = useMemo(() => totalizarGanancia(gananciaRequerimientos), [gananciaRequerimientos])
 
-  const { recargar: recargarPersonas } = lPersonas
-  const { recargar: recargarReqs } = lRequerimientos
-  const recargar = useCallback(() => {
-    recargarPersonas()
-    recargarReqs()
-    recargarCarga()
-    reintentarAzure()
-    reintentarHorasPersona()
-  }, [recargarPersonas, recargarReqs, recargarCarga, reintentarAzure, reintentarHorasPersona])
-
   return {
     cargando: lPersonas.cargando || lRequerimientos.cargando || cargandoCarga,
     errores: [
@@ -114,6 +104,5 @@ export function useDashboardDesarrolladores(mes: string, filtros: FiltrosDashboa
     cargandoAzure,
     errorAzure,
     woSinPersona,
-    recargar,
   }
 }

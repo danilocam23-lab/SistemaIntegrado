@@ -15,6 +15,7 @@ import type { FiltrosDashboard } from './asignaciones/calculoDesarrolladores'
 import {
   ListaSinFeature, ListaSinHorasAzure, TablaCargaDesarrolladores, TablaGananciaRequerimientos,
 } from './asignaciones/PanelesRequerimientosDesarrolladores'
+import ModalCorreosSinPersona from './asignaciones/ModalCorreosSinPersona'
 import { useDashboardDesarrolladores } from './asignaciones/useDashboardDesarrolladores'
 
 const MESES_LABELS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
@@ -50,6 +51,7 @@ export default function DashboardDesarrolladores() {
   const mesNombre = nombreMes(mes)
   const hayFiltros = codigosSc.size > 0 || requerimientos.size > 0 || roles.size > 0
   const azureListo = !datos.cargandoAzure && !datos.errorAzure
+  const [verCorreosSinPersona, setVerCorreosSinPersona] = useState(false)
 
   function limpiarFiltros() {
     setCodigosSc(new Set())
@@ -63,11 +65,6 @@ export default function DashboardDesarrolladores() {
         titulo="Desarrolladores"
         icono={<Icono nombre="personas" />}
         descripcion="Horas trabajadas en Azure DevOps (todas las tareas del mes, con y sin Feature) y ganancia por requerimiento"
-        acciones={(
-          <Boton data-analytics-id="dashboard_desarrolladores.recargar" onClick={datos.recargar} disabled={datos.cargando}>
-            Actualizar
-          </Boton>
-        )}
       />
       <div className="pagina space-y-5">
         <BarraFiltros titulo="Año, mes, rol, código SC y requerimiento">
@@ -98,7 +95,7 @@ export default function DashboardDesarrolladores() {
           <div role="alert">
             <Aviso tono="error">
               <p>No fue posible cargar: {datos.errores.join(', ')}.</p>
-              <p>No se muestran cifras parciales. Usa «Actualizar» para reintentar.</p>
+              <p>No se muestran cifras parciales. Recarga la página para reintentar.</p>
             </Aviso>
           </div>
         ) : datos.todas.length === 0 ? (
@@ -137,7 +134,7 @@ export default function DashboardDesarrolladores() {
                     <div role="status"><Aviso>Cargando horas de Azure DevOps de {mesNombre}…</Aviso></div>
                   ) : (
                     <div role="alert">
-                      <Aviso tono="error">{datos.errorAzure}. No se muestran cifras mezcladas; usa «Actualizar» para reintentar.</Aviso>
+                      <Aviso tono="error">{datos.errorAzure}. No se muestran cifras mezcladas; recarga la página para reintentar.</Aviso>
                     </div>
                   )
                 )}
@@ -147,9 +144,21 @@ export default function DashboardDesarrolladores() {
                     {datos.correosSinPersona.correos} correo{datos.correosSinPersona.correos === 1 ? '' : 's'} de Azure DevOps
                     con {formatearHorasAprox(datos.correosSinPersona.horas)} h en {mesNombre} no
                     corresponde{datos.correosSinPersona.correos === 1 ? '' : 'n'} a ninguna persona de la aplicación activa
-                    y no se incluye{datos.correosSinPersona.correos === 1 ? '' : 'n'} en estas cifras.
+                    y no se incluye{datos.correosSinPersona.correos === 1 ? '' : 'n'} en estas cifras.{' '}
+                    <button
+                      type="button" className="enlace-accion"
+                      data-analytics-id="dashboard_desarrolladores.ver_correos_sin_persona"
+                      onClick={() => setVerCorreosSinPersona(true)}
+                    >
+                      Ver
+                    </button>
                   </Aviso>
                 )}
+                <ModalCorreosSinPersona
+                  abierto={verCorreosSinPersona && azureListo}
+                  onCerrar={() => setVerCorreosSinPersona(false)}
+                  datos={datos.correosSinPersona} mes={mes} mesNombre={mesNombre}
+                />
 
                 {azureListo && (
                   <>

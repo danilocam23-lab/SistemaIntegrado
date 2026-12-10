@@ -47,6 +47,7 @@ class AzdoEsquemaItem(DocumentoBase):
     completed_work: float = 0
     remaining_work: float = 0
     fecha_inicio: datetime | None = None
+    fecha_fin: datetime | None = None  # FinishDate; define el mes de las horas
     iteration_path: str = ""
     area_path: str = ""
     tags: str = ""

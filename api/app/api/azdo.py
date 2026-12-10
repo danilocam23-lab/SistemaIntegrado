@@ -1506,6 +1506,31 @@ async def esquema_sync_estado(
 
 _TIPOS_CON_HORAS = ("Task", "Bug")
 
+# Política de mes de las horas: la fecha efectiva de un ítem es ``fecha_fin``
+# (FinishDate) si existe; si no, ``fecha_inicio`` (respaldo para datos del espejo
+# aún sin re-sincronizar). Único lugar donde se define; usar estos helpers.
+
+
+def _fecha_efectiva(doc: Any) -> datetime | None:
+    """Fecha que define el mes de las horas: ``fecha_fin`` o, si falta, ``fecha_inicio``.
+
+    Acepta un ``AzdoEsquemaItem`` o un dict crudo de Mongo.
+    """
+    if isinstance(doc, dict):
+        return doc.get("fecha_fin") or doc.get("fecha_inicio")
+    return getattr(doc, "fecha_fin", None) or getattr(doc, "fecha_inicio", None)
+
+
+def _filtro_mes_efectivo(inicio: datetime, fin: datetime) -> dict[str, Any]:
+    """Filtro Mongo equivalente a ``_fecha_efectiva`` dentro de [inicio, fin)."""
+    rango = {"$gte": inicio, "$lt": fin}
+    return {
+        "$or": [
+            {"fecha_fin": rango},
+            {"fecha_fin": None, "fecha_inicio": rango},
+        ]
+    }
+
 
 async def _descendientes_de_feature(
     org_key: str, feature_id: int, profundidad_maxima: int = 6
@@ -1535,7 +1560,8 @@ async def esquema_horas_por_feature(
     """Horas de las Tasks y Bugs descendientes de una o varias Features, por persona.
 
     Cada persona incluye ``meses`` y ``completed_por_mes`` (``completed_work`` por
-    mes ``YYYY-MM`` de ``fecha_inicio``; sin fecha se omiten del desglose, no del total).
+    mes ``YYYY-MM`` de la fecha efectiva —``fecha_fin``, con respaldo a ``fecha_inicio``—;
+    sin fecha se omiten del desglose, no del total).
 
     Lee del espejo sincronizado ``AzdoEsquemaItem`` (no consulta Azure DevOps en
     vivo). Exige ``asignaciones.ver`` en vez de ``azure_devops.ver`` como el
@@ -1570,8 +1596,9 @@ async def esquema_horas_por_feature(
         for doc in descendientes:
             if doc.tipo not in _TIPOS_CON_HORAS:
                 continue
-            if doc.fecha_inicio:
-                mes = doc.fecha_inicio.strftime("%Y-%m")
+            fecha_ef = _fecha_efectiva(doc)
+            if fecha_ef:
+                mes = fecha_ef.strftime("%Y-%m")
                 meses_por_persona.setdefault(doc.asignado_a, set()).add(mes)
                 por_mes = completed_mes_por_persona.setdefault(doc.asignado_a, {})
                 por_mes[mes] = por_mes.get(mes, 0.0) + doc.completed_work
@@ -1609,7 +1636,8 @@ async def esquema_horas_por_persona(
     usuario: Usuario = Depends(usuario_actual),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> list[dict]:
-    """Horas del mes (``completed_work`` por ``fecha_inicio``) de TODAS las Tasks y
+    """Horas del mes (``completed_work`` por fecha efectiva: ``fecha_fin``, con respaldo
+    a ``fecha_inicio``) de TODAS las Tasks y
     Bugs de la org, agrupadas por persona y desglosadas por Feature ancestro.
 
     No depende de que la tarea cuelgue de una Feature: se sube por ``parent_id``
@@ -1698,7 +1726,8 @@ async def esquema_tareas_por_persona(
 
     ``feature_id`` limita a las tareas bajo esa Feature; ``sin_feature=true`` a las
     que no tienen Feature ancestro; sin ninguno, todas las del correo en el mes.
-    Ordenado por ``fecha_inicio`` desc y ``azdo_id`` desc.
+    Ordenado por fecha efectiva (``fecha_fin``, respaldo ``fecha_inicio``) desc y
+    ``azdo_id`` desc.
     """
     inicio, fin = _rango_mes(mes)
     correo = email.strip().lower()
@@ -1707,12 +1736,12 @@ async def esquema_tareas_por_persona(
     org_key = await _org_key_esquema(ctx, usuario, target, usuario_id)
     nodos, feature_de = await _cargar_nodos_y_resolutor(org_key)
 
-    salida: list[dict] = []
+    salida: list[tuple[str, dict]] = []
     async for t in AzdoEsquemaItem.get_pymongo_collection().find(
         {
             "org_key": org_key,
             "tipo": {"$in": list(_TIPOS_CON_HORAS)},
-            "fecha_inicio": {"$gte": inicio, "$lt": fin},
+            **_filtro_mes_efectivo(inicio, fin),
             "$expr": {"$eq": [{"$toLower": {"$trim": {"input": "$asignado_a"}}}, correo]},
         },
         {"_id": 0},
@@ -1723,26 +1752,34 @@ async def esquema_tareas_por_persona(
         if sin_feature and fid is not None:
             continue
         fecha = t.get("fecha_inicio")
+        fecha_fin = t.get("fecha_fin")
+        fecha_ef = _fecha_efectiva(t)
         salida.append(
-            {
-                "azdo_id": t["azdo_id"],
-                "titulo": t.get("titulo", ""),
-                "tipo": t.get("tipo", ""),
-                "estado": t.get("estado"),
-                "completed_work": float(t.get("completed_work") or 0),
-                "original_estimate": float(t.get("original_estimate") or 0),
-                "remaining_work": float(t.get("remaining_work") or 0),
-                "fecha_inicio": fecha.isoformat() if fecha else None,
-                "iteration_path": t.get("iteration_path", ""),
-                "url": t.get("url", ""),
-                "feature_id": fid,
-                "feature_titulo": nodos[fid][2] if fid is not None and fid in nodos else None,
-            }
+            (
+                fecha_ef.isoformat() if fecha_ef else "",
+                {
+                    "azdo_id": t["azdo_id"],
+                    "titulo": t.get("titulo", ""),
+                    "tipo": t.get("tipo", ""),
+                    "estado": t.get("estado"),
+                    "completed_work": float(t.get("completed_work") or 0),
+                    "original_estimate": float(t.get("original_estimate") or 0),
+                    "remaining_work": float(t.get("remaining_work") or 0),
+                    "fecha_inicio": fecha.isoformat() if fecha else None,
+                    "fecha_fin": fecha_fin.isoformat() if fecha_fin else None,
+                    "iteration_path": t.get("iteration_path", ""),
+                    "url": t.get("url", ""),
+                    "feature_id": fid,
+                    "feature_titulo": (
+                        nodos[fid][2] if fid is not None and fid in nodos else None
+                    ),
+                },
+            )
         )
-    # Dos pasadas estables: azdo_id desc y luego fecha_inicio desc (la fecha manda).
-    salida.sort(key=lambda x: x["azdo_id"], reverse=True)
-    salida.sort(key=lambda x: x["fecha_inicio"] or "", reverse=True)
-    return salida
+    # Dos pasadas estables: azdo_id desc y luego fecha efectiva desc (la fecha manda).
+    salida.sort(key=lambda par: par[1]["azdo_id"], reverse=True)
+    salida.sort(key=lambda par: par[0], reverse=True)
+    return [item for _clave, item in salida]
 
 
 async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) -> list[dict]:
@@ -1756,7 +1793,7 @@ async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) 
         {
             "org_key": org_key,
             "tipo": {"$in": list(_TIPOS_CON_HORAS)},
-            "fecha_inicio": {"$gte": inicio, "$lt": fin},
+            **_filtro_mes_efectivo(inicio, fin),
         },
         {"azdo_id": 1, "parent_id": 1, "asignado_a": 1, "completed_work": 1, "_id": 0},
     ):
@@ -1831,7 +1868,8 @@ async def esquema_detalle_feature(
         por_sprint[sprint][doc.asignado_a] = (
             por_sprint[sprint].get(doc.asignado_a, 0.0) + doc.completed_work
         )
-        mes = doc.fecha_inicio.strftime("%Y-%m") if doc.fecha_inicio else "Sin fecha"
+        fecha_ef = _fecha_efectiva(doc)
+        mes = fecha_ef.strftime("%Y-%m") if fecha_ef else "Sin fecha"
         por_mes.setdefault(mes, {})
         por_mes[mes][doc.asignado_a] = por_mes[mes].get(doc.asignado_a, 0.0) + doc.completed_work
 

@@ -211,9 +211,18 @@ export interface FilaDesarrollador {
   filas: HorasFeaturePersona[]
 }
 
+export interface CorreoSinPersona {
+  /** Correo normalizado; '' si Azure no lo trae (tareas sin asignar). */
+  email: string
+  horas: number
+  items: number
+}
+
 export interface CorreosSinPersona {
   correos: number
   horas: number
+  /** Detalle por correo, ordenado por horas descendente. */
+  detalle: CorreoSinPersona[]
 }
 
 /**
@@ -278,14 +287,13 @@ export function correosAzureSinPersona(
   horasPorEmail: Map<string, HorasAzurePersona>,
 ): CorreosSinPersona {
   const conocidos = new Set(personas.map((p) => p.email).filter(Boolean))
-  let correos = 0
-  let horas = 0
+  const detalle: CorreoSinPersona[] = []
   for (const [email, entrada] of horasPorEmail) {
     if (conocidos.has(email) || entrada.completed_work <= 0) continue
-    correos += 1
-    horas += entrada.completed_work
+    detalle.push({ email, horas: entrada.completed_work, items: entrada.items })
   }
-  return { correos, horas }
+  detalle.sort((a, b) => b.horas - a.horas || a.email.localeCompare(b.email))
+  return { correos: detalle.length, horas: detalle.reduce((s, d) => s + d.horas, 0), detalle }
 }
 
 export interface CifrasGanancia {
