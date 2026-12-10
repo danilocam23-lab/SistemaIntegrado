@@ -10,15 +10,11 @@ import {
 import { COLOR_GRAFICA } from '../components/ui/graficas'
 import { anoActualColombia, mesActualColombia } from './asignaciones/anosAsignaciones'
 import { ETIQUETA_NIVEL, formatearHorasAprox, formatearPct } from './asignaciones/carga'
-import { mesesDisponibles, nombreMes } from './asignaciones/calculoDesarrolladores'
+import { mesesDisponibles, nombreMes, totalizarGananciaActas } from './asignaciones/calculoDesarrolladores'
 import type { FiltrosDashboard } from './asignaciones/calculoDesarrolladores'
-import {
-  GraficaCargaPersonas, GraficaCargaPorGrupo, GraficaDistribucionHoras,
-} from './asignaciones/GraficasCargaDesarrolladores'
+import { GraficaCargaPorGrupo, GraficaDistribucionHoras } from './asignaciones/GraficasCargaDesarrolladores'
 import { ListasSobrecargaHolgura } from './asignaciones/ListasCargaDesarrolladores'
-import {
-  GraficaHorasAzure, GraficaRankingRequerimientos, ListaSinFeature,
-} from './asignaciones/PanelesRequerimientosDesarrolladores'
+import { ListaSinFeature, ListaSinHorasAzure, TablaGananciaActas } from './asignaciones/PanelesRequerimientosDesarrolladores'
 import { useDashboardDesarrolladores } from './asignaciones/useDashboardDesarrolladores'
 import { CLAVE_FILTROS_ASIGNACIONES } from './asignaciones/useFiltrosAsignaciones'
 
@@ -31,14 +27,16 @@ export default function DashboardDesarrolladores() {
   const puedeVerRequerimientos = tienePermiso('requerimientos.ver')
   const mesActual = useMemo(() => mesActualColombia(), [])
   const [mes, setMes] = useState(mesActual)
-  const [squads, setSquads] = useState<Set<string>>(new Set())
+  const [actas, setActas] = useState<Set<string>>(new Set())
   const [roles, setRoles] = useState<Set<string>>(new Set())
   const [niveles, setNiveles] = useState<Set<string>>(new Set())
-  const filtros = useMemo<FiltrosDashboard>(() => ({ squads, roles, niveles }), [squads, roles, niveles])
+  const filtros = useMemo<FiltrosDashboard>(() => ({ actas, roles, niveles }), [actas, roles, niveles])
   const datos = useDashboardDesarrolladores(mes, filtros)
   const { resumen } = datos
   const mesNombre = nombreMes(mes)
-  const hayFiltros = squads.size > 0 || roles.size > 0 || niveles.size > 0
+  const hayFiltros = actas.size > 0 || roles.size > 0 || niveles.size > 0
+  const azureListo = !datos.cargandoAzure && !datos.errorAzure
+  const totalGanancia = useMemo(() => totalizarGananciaActas(datos.gananciaActas), [datos.gananciaActas])
 
   // Abre Asignaciones (pestaña Por Personas) con la persona y el mes elegidos: esa pantalla
   // lee sus filtros de sessionStorage al montarse.
@@ -60,7 +58,7 @@ export default function DashboardDesarrolladores() {
   const alAbrirPersona = puedeVerAsignaciones ? abrirPersona : () => undefined
 
   function limpiarFiltros() {
-    setSquads(new Set())
+    setActas(new Set())
     setRoles(new Set())
     setNiveles(new Set())
   }
@@ -78,7 +76,7 @@ export default function DashboardDesarrolladores() {
         )}
       />
       <div className="pagina space-y-5">
-        <BarraFiltros titulo="Mes, squad, rol y nivel de carga">
+        <BarraFiltros titulo="Mes, rol, nivel de carga y acta">
           <Selector
             etiqueta="Mes" value={mes} data-analytics-id="dashboard_desarrolladores.mes"
             onChange={(evento) => setMes(evento.target.value)}
@@ -87,9 +85,9 @@ export default function DashboardDesarrolladores() {
               <option key={valor} value={valor}>{nombreMes(valor)}</option>
             ))}
           </Selector>
-          <FiltroDesplegable label="Squad" opciones={datos.opcionesSquads} activos={squads} setActivos={setSquads} anchoPanel="220px" />
           <FiltroDesplegable label="Rol" opciones={datos.opcionesRoles} activos={roles} setActivos={setRoles} />
           <FiltroDesplegable label="Nivel de carga" opciones={OPCIONES_NIVEL} activos={niveles} setActivos={setNiveles} />
+          <FiltroDesplegable label="Acta" opciones={datos.opcionesActas} activos={actas} setActivos={setActas} anchoPanel="240px" />
           {hayFiltros && (
             <Boton variante="fantasma" tamano="sm" onClick={limpiarFiltros}>Limpiar filtros</Boton>
           )}
@@ -113,7 +111,9 @@ export default function DashboardDesarrolladores() {
             <Aviso>
               <p><strong>{mesNombre}.</strong> Carga = % de la capacidad del mes ocupado por requerimientos activos,
                 trabajo sin requerimiento y WO de soporte (misma cifra que Asignaciones). Se excluyen personas inactivas y el rol LT_EPM.</p>
-              <p>Carga promedio: promedio simple de las personas filtradas. Una persona en varios squads cuenta en cada uno.</p>
+              <p>Carga promedio: promedio simple de las personas filtradas. Horas trabajadas = completed_work de Azure DevOps en el mes
+                en las Features de sus requerimientos activos (cruce por correo); la capacidad sale de la carga. Con el filtro de acta se
+                muestran las personas asignadas a requerimientos de esas actas.</p>
             </Aviso>
 
             {datos.personas.length === 0 ? (
@@ -133,11 +133,15 @@ export default function DashboardDesarrolladores() {
                     acento={resumen.enSobrecarga > 0 ? COLOR_GRAFICA.malo : undefined}
                   />
                   <Kpi
-                    rotulo="Horas comprometidas"
-                    valor={`${formatearHorasAprox(resumen.horasComprometidas)} / ${formatearHorasAprox(resumen.capacidadHoras)} h`}
-                    nota={resumen.capacidadHoras > 0
-                      ? `${formatearPct((resumen.horasComprometidas / resumen.capacidadHoras) * 100)}% de la capacidad`
-                      : 'sin capacidad registrada'}
+                    rotulo="Horas trabajadas (Azure)"
+                    valor={azureListo
+                      ? `${formatearHorasAprox(resumen.horasAzure)} / ${formatearHorasAprox(resumen.capacidadHoras)} h`
+                      : datos.cargandoAzure ? 'Cargando…' : 'Sin datos'}
+                    nota={!azureListo
+                      ? (datos.cargandoAzure ? 'consultando Azure DevOps' : 'error al consultar Azure DevOps')
+                      : resumen.capacidadHoras > 0
+                        ? `${formatearPct((resumen.horasAzure / resumen.capacidadHoras) * 100)}% de la capacidad`
+                        : 'sin capacidad registrada'}
                   />
                   <Kpi
                     rotulo="WO vencidas" valor={resumen.woVencidas}
@@ -146,29 +150,30 @@ export default function DashboardDesarrolladores() {
                   />
                 </div>
 
-                <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-3">
-                  <div className="min-w-0 xl:col-span-2">
-                    <GraficaCargaPersonas personas={datos.personas} mesNombre={mesNombre} alAbrirPersona={alAbrirPersona} />
-                  </div>
-                  <GraficaDistribucionHoras resumen={resumen} mesNombre={mesNombre} />
-                </div>
+                {!azureListo && (
+                  datos.cargandoAzure ? (
+                    <div role="status"><Aviso>Cargando horas de Azure DevOps de {mesNombre}…</Aviso></div>
+                  ) : (
+                    <div role="alert">
+                      <Aviso tono="error">{datos.errorAzure}. No se muestran cifras mezcladas; usa «Actualizar» para reintentar.</Aviso>
+                    </div>
+                  )
+                )}
 
                 <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
-                  <GraficaCargaPorGrupo
-                    titulo="Carga promedio por squad" grupos={datos.porSquad}
-                    nota="Una persona en varios squads cuenta en cada uno"
-                  />
+                  {azureListo && <GraficaDistribucionHoras resumen={resumen} mesNombre={mesNombre} />}
                   <GraficaCargaPorGrupo titulo="Carga promedio por rol" grupos={datos.porRol} />
                 </div>
 
                 <ListasSobrecargaHolgura personas={datos.personas} alAbrirPersona={alAbrirPersona} />
 
-                <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
-                  <GraficaHorasAzure azure={datos.azure} cargando={datos.cargandoAzure} error={datos.errorAzure} mesNombre={mesNombre} />
-                  <GraficaRankingRequerimientos requerimientos={datos.requerimientos} mesNombre={mesNombre} />
-                </div>
+                {azureListo && <ListaSinHorasAzure personas={datos.personasSinHorasAzure} mesNombre={mesNombre} />}
 
-                <ListaSinFeature requerimientos={datos.azure.sinFeature} puedeVerRequerimientos={puedeVerRequerimientos} />
+                <ListaSinFeature requerimientos={datos.sinFeature} puedeVerRequerimientos={puedeVerRequerimientos} />
+
+                {azureListo && (
+                  <TablaGananciaActas filas={datos.gananciaActas} total={totalGanancia} mesNombre={mesNombre} />
+                )}
               </>
             )}
           </>

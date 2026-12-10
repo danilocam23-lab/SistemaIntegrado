@@ -13,6 +13,8 @@ export interface HorasAzureFeatureEntry {
   remaining_work: number
   /** Meses ('YYYY-MM') con horas de la persona en la Feature. */
   meses?: string[]
+  /** Horas completadas (completed_work) de la persona en la Feature por mes ('YYYY-MM'). */
+  completed_por_mes?: Record<string, number>
 }
 
 /**
@@ -34,6 +36,8 @@ export function useHorasAzurePorFeature(requerimientos: Requerimiento[]) {
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [intento, setIntento] = useState(0)
+  /** Clave de ids cuya respuesta (o fallo) ya se resolvió: evita mostrar cifras de una consulta anterior. */
+  const [claveResuelta, setClaveResuelta] = useState<string | null>(null)
 
   const clave = idsUnicos.join(',')
 
@@ -41,8 +45,10 @@ export function useHorasAzurePorFeature(requerimientos: Requerimiento[]) {
     if (!idsUnicos.length) {
       setHorasAzurePorFeature(new Map())
       setError('')
+      setClaveResuelta(clave)
       return
     }
+    let cancelado = false
     setCargando(true)
     setError('')
     const usuarioId = window.localStorage.getItem(CLAVE_USUARIO_ESQUEMA)
@@ -52,6 +58,7 @@ export function useHorasAzurePorFeature(requerimientos: Requerimiento[]) {
         `/azdo/esquema/horas-por-feature?ids=${clave}&target=hitss${parametroUsuario}`,
       )
       .then((r) => {
+        if (cancelado) return
         const map = new Map<number, HorasAzureFeatureEntry[]>()
         for (const [id, entradas] of Object.entries(r.data ?? {})) {
           map.set(Number(id), Array.isArray(entradas) ? entradas : [])
@@ -59,14 +66,25 @@ export function useHorasAzurePorFeature(requerimientos: Requerimiento[]) {
         setHorasAzurePorFeature(map)
       })
       .catch(() => {
+        if (cancelado) return
         setHorasAzurePorFeature(new Map())
         setError('No fue posible cargar las horas de Azure DevOps')
       })
-      .finally(() => setCargando(false))
+      .finally(() => {
+        if (cancelado) return
+        setCargando(false)
+        setClaveResuelta(clave)
+      })
+    return () => { cancelado = true }
     // `idsUnicos` se resume en `clave`: solo se vuelve a pedir si cambian los ids o se reintenta.
   }, [clave, intento])
 
   const reintentar = useCallback(() => setIntento((n) => n + 1), [])
 
-  return { horasAzurePorFeature, cargandoAzure: cargando, errorAzure: error, reintentarAzure: reintentar }
+  return {
+    horasAzurePorFeature,
+    cargandoAzure: cargando || claveResuelta !== clave,
+    errorAzure: error,
+    reintentarAzure: reintentar,
+  }
 }

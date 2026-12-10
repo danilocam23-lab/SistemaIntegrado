@@ -1532,6 +1532,9 @@ async def esquema_horas_por_feature(
 ) -> dict:
     """Horas de las Tasks y Bugs descendientes de una o varias Features, por persona.
 
+    Cada persona incluye ``meses`` y ``completed_por_mes`` (``completed_work`` por
+    mes ``YYYY-MM`` de ``fecha_inicio``; sin fecha se omiten del desglose, no del total).
+
     Lee del espejo sincronizado ``AzdoEsquemaItem`` (no consulta Azure DevOps en
     vivo). Exige ``asignaciones.ver`` en vez de ``azure_devops.ver`` como el
     resto de los endpoints de este archivo: el consumidor es la columna "Horas
@@ -1561,13 +1564,15 @@ async def esquema_horas_por_feature(
 
         agregados: dict[str | None, dict[str, float]] = {}
         meses_por_persona: dict[str | None, set[str]] = {}
+        completed_mes_por_persona: dict[str | None, dict[str, float]] = {}
         for doc in descendientes:
             if doc.tipo not in _TIPOS_CON_HORAS:
                 continue
             if doc.fecha_inicio:
-                meses_por_persona.setdefault(doc.asignado_a, set()).add(
-                    doc.fecha_inicio.strftime("%Y-%m")
-                )
+                mes = doc.fecha_inicio.strftime("%Y-%m")
+                meses_por_persona.setdefault(doc.asignado_a, set()).add(mes)
+                por_mes = completed_mes_por_persona.setdefault(doc.asignado_a, {})
+                por_mes[mes] = por_mes.get(mes, 0.0) + doc.completed_work
             acumulado = agregados.setdefault(
                 doc.asignado_a,
                 {"original_estimate": 0.0, "completed_work": 0.0, "remaining_work": 0.0},
@@ -1577,7 +1582,14 @@ async def esquema_horas_por_feature(
             acumulado["remaining_work"] += doc.remaining_work
 
         resultado[str(feature_id)] = [
-            {"email": email, **horas, "meses": sorted(meses_por_persona.get(email, set()))}
+            {
+                "email": email,
+                **horas,
+                "meses": sorted(meses_por_persona.get(email, set())),
+                "completed_por_mes": dict(
+                    sorted(completed_mes_por_persona.get(email, {}).items())
+                ),
+            }
             for email, horas in agregados.items()
         ]
 

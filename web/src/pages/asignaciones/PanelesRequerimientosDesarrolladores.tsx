@@ -2,111 +2,100 @@
 // SPDX-License-Identifier: MIT
 
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, Tooltip, XAxis, YAxis } from 'recharts'
-import { Aviso, Chip, Tarjeta } from '../../components/ui'
-import {
-  COLOR_GRAFICA, ContenedorGrafica, PALETA_SERIES, TooltipGrafica, ejeCategoria, ejeValor, etiquetaBarra,
-  leyenda, rejilla,
-} from '../../components/ui/graficas'
-import { recortar } from './calculoDesarrolladores'
-import type { RequerimientoConPersonas, ResumenAzure } from './calculoDesarrolladores'
+import { Aviso, Chip, Tarjeta, TablaScroll } from '../../components/ui'
+import { formatearHorasAprox } from './carga'
+import type { FilaGananciaActa, PersonaDashboard, RequerimientoConPersonas } from './calculoDesarrolladores'
 
-const redondear = (n: number) => Math.round(n * 10) / 10
+/* ── Ganancia por acta ────────────────────────────────────────── */
 
-/* ── Horas Azure por requerimiento ────────────────────────────── */
+const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
-export function GraficaHorasAzure({
-  azure, cargando, error, mesNombre,
+function ChipGanancia({ fila }: { fila: FilaGananciaActa }) {
+  if (fila.diferencia > 0) return <Chip tono="exito">Con ganancia</Chip>
+  return <Chip tono={fila.diferencia < 0 ? 'error' : 'alerta'}>Sin ganancia</Chip>
+}
+
+export function TablaGananciaActas({
+  filas, total, mesNombre,
 }: {
-  azure: ResumenAzure
-  cargando: boolean
-  error: string
+  filas: FilaGananciaActa[]
+  total: FilaGananciaActa
   mesNombre: string
 }) {
-  const datos = azure.conFeature.map((r) => ({
-    id: r.id,
-    etiqueta: r.etiqueta,
-    nombre: r.nombre,
-    estimadas: redondear(r.estimadas),
-    trabajadas: redondear(r.trabajadas),
-    restantes: redondear(r.restantes),
-  }))
-  const porId = new Map(datos.map((d) => [d.id, d]))
-  if (cargando) {
-    return <div role="status"><Aviso>Cargando horas de Azure DevOps…</Aviso></div>
-  }
-  if (error) {
-    return <div role="alert"><Aviso tono="error">{error}. Usa «Actualizar» para reintentar.</Aviso></div>
-  }
   return (
-    <ContenedorGrafica
-      titulo="Horas Azure por requerimiento"
-      descripcion={`Requerimientos con asignación vigente en ${mesNombre} · estimadas, trabajadas y restantes de la Feature vinculada`}
-      alto={Math.max(240, datos.length * 66 + 50)}
-      altoMaximo={560}
-      vacio={datos.length === 0}
-    >
-      <BarChart data={datos} layout="vertical" margin={{ top: 8, right: 24, bottom: 8, left: 0 }}>
-        <CartesianGrid {...rejilla('vertical')} />
-        <XAxis type="number" {...ejeValor()} tickFormatter={(v: number) => `${v} h`} />
-        <YAxis
-          type="category" dataKey="id" width={112} interval={0} {...ejeCategoria()}
-          tickFormatter={(v: string) => recortar(porId.get(v)?.etiqueta ?? '', 16)}
-        />
-        <Tooltip
-          content={<TooltipGrafica sufijo=" h" />}
-          labelFormatter={(valor) => {
-            const d = porId.get(String(valor))
-            return d ? `${d.etiqueta}${d.nombre ? ` · ${d.nombre}` : ''}` : 'Requerimiento no disponible'
-          }}
-        />
-        <Legend {...leyenda()} />
-        <Bar dataKey="estimadas" name="Estimadas" fill={PALETA_SERIES[1]} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false} />
-        <Bar dataKey="trabajadas" name="Trabajadas" fill={PALETA_SERIES[0]} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false} />
-        <Bar dataKey="restantes" name="Restantes" fill={PALETA_SERIES[2]} radius={[0, 4, 4, 0]} barSize={14} isAnimationActive={false} />
-      </BarChart>
-    </ContenedorGrafica>
+    <Tarjeta className="min-w-0 space-y-3">
+      <h3 className="titulo-seccion">Ganancia por acta</h3>
+      <p className="text-sm text-slate-600">
+        Actas de los requerimientos activos de {mesNombre}. Horas metodología = horas estimadas × 90 %; horas Azure =
+        completed_work acumulado (todos los meses y personas) de las Features de sus requerimientos. Diferencia =
+        metodología − Azure.
+      </p>
+      {filas.length === 0 ? (
+        <Aviso>No hay requerimientos activos con acta para mostrar.</Aviso>
+      ) : (
+        <TablaScroll>
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>Acta</th>
+                <th className="text-right">Horas estimadas</th>
+                <th className="text-right">Horas metodología</th>
+                <th className="text-right">Horas Azure</th>
+                <th className="text-right">Diferencia</th>
+                <th>Ganancia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f) => (
+                <tr key={f.acta}>
+                  <td>{f.acta} <span className="text-xs text-slate-500">· {f.requerimientos} req.</span></td>
+                  <td className="text-right">{formatearHoras(f.estimadas)}</td>
+                  <td className="text-right">{formatearHoras(f.metodologia)}</td>
+                  <td className="text-right">{formatearHoras(f.azure)}</td>
+                  <td className="text-right">{formatearHoras(f.diferencia)}</td>
+                  <td><ChipGanancia fila={f} /></td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="font-semibold">
+                <td>{total.acta} <span className="text-xs font-normal text-slate-500">· {total.requerimientos} req.</span></td>
+                <td className="text-right">{formatearHoras(total.estimadas)}</td>
+                <td className="text-right">{formatearHoras(total.metodologia)}</td>
+                <td className="text-right">{formatearHoras(total.azure)}</td>
+                <td className="text-right">{formatearHoras(total.diferencia)}</td>
+                <td><ChipGanancia fila={total} /></td>
+              </tr>
+            </tfoot>
+          </table>
+        </TablaScroll>
+      )}
+    </Tarjeta>
   )
 }
 
-/* ── Ranking de requerimientos con más personas ───────────────── */
+/* ── Personas sin horas en Azure ──────────────────────────────── */
 
-export function GraficaRankingRequerimientos({
-  requerimientos, mesNombre,
-}: {
-  requerimientos: RequerimientoConPersonas[]
-  mesNombre: string
-}) {
-  const datos = requerimientos.slice(0, 10).map((r) => ({
-    id: r.id, etiqueta: r.etiqueta, nombre: r.nombre, personas: r.personas,
-  }))
-  const porId = new Map(datos.map((d) => [d.id, d]))
+export function ListaSinHorasAzure({ personas, mesNombre }: { personas: PersonaDashboard[]; mesNombre: string }) {
   return (
-    <ContenedorGrafica
-      titulo="Requerimientos con más personas"
-      descripcion={`${mesNombre} · top ${datos.length} de ${requerimientos.length} requerimientos con asignación vigente`}
-      alto={Math.max(180, datos.length * 34 + 40)}
-      vacio={datos.length === 0}
-    >
-      <BarChart data={datos} layout="vertical" margin={{ top: 8, right: 36, bottom: 8, left: 0 }}>
-        <CartesianGrid {...rejilla('vertical')} />
-        <XAxis type="number" domain={[0, 'auto']} {...ejeValor()} />
-        <YAxis
-          type="category" dataKey="id" width={112} interval={0} {...ejeCategoria()}
-          tickFormatter={(v: string) => recortar(porId.get(v)?.etiqueta ?? '', 16)}
-        />
-        <Tooltip
-          content={<TooltipGrafica sufijo=" personas" />}
-          labelFormatter={(valor) => {
-            const d = porId.get(String(valor))
-            return d ? `${d.etiqueta}${d.nombre ? ` · ${d.nombre}` : ''}` : 'Requerimiento no disponible'
-          }}
-        />
-        <Bar dataKey="personas" name="Personas" fill={COLOR_GRAFICA.serie} radius={[0, 6, 6, 0]} barSize={20} isAnimationActive={false}>
-          <LabelList dataKey="personas" {...etiquetaBarra('right', 11)} />
-        </Bar>
-      </BarChart>
-    </ContenedorGrafica>
+    <Tarjeta className="min-w-0 space-y-3">
+      <h3 className="titulo-seccion">Personas sin horas en Azure</h3>
+      {personas.length === 0 ? (
+        <Aviso tono="exito">Todas las personas filtradas tienen horas trabajadas en Azure en {mesNombre}.</Aviso>
+      ) : (
+        <>
+          <p className="text-sm text-slate-600">
+            {personas.length} persona{personas.length === 1 ? '' : 's'} sin horas completadas en Azure DevOps en {mesNombre}
+            (sin correo que coincida, sin Feature vinculada o sin horas registradas).
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {personas.map((p) => (
+              <li key={p.id}><Chip tono="alerta" title={p.email || 'Sin correo'}>{p.nombre}</Chip></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Tarjeta>
   )
 }
 
@@ -127,7 +116,7 @@ export function ListaSinFeature({
         <>
           <p className="text-sm text-slate-600">
             {requerimientos.length} requerimiento{requerimientos.length === 1 ? '' : 's'} sin horas de Azure por no tener
-            Feature vinculada; no aparecen en la gráfica de horas.
+            Feature vinculada; aportan 0 horas Azure a la tabla de ganancia por acta.
           </p>
           <ul className="flex flex-wrap gap-2">
             {requerimientos.map((r) => (
