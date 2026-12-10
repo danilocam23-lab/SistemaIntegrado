@@ -29,6 +29,26 @@ function TarjetaPanel({ titulo, descripcion, children }: { titulo: string; descr
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
+/** Capacidad a hoy (la calcula el backend); 0 si la persona no tiene carga o el backend aún no la envía. */
+const capacidadAHoy = (f: FilaDesarrollador) => f.persona.carga?.capacidad_horas_a_hoy ?? 0
+
+/** Horas Azure del mes − capacidad a hoy; `null` si no hay capacidad (o la persona no tiene correo). */
+function diferenciaCapacidad(f: FilaDesarrollador): number | null {
+  const capacidad = capacidadAHoy(f)
+  return capacidad > 0 && f.persona.email ? f.horas - capacidad : null
+}
+
+function ChipDiferenciaCapacidad({ diferencia }: { diferencia: number | null }) {
+  if (diferencia === null) return <>—</>
+  const excede = diferencia > 0
+  return (
+    <Chip tono={excede ? 'error' : 'exito'}>
+      {`${excede ? '+' : ''}${formatearHoras(diferencia)}`}
+      <span className="sr-only">{excede ? ' (excede la capacidad a hoy)' : ' (dentro de la capacidad a hoy)'}</span>
+    </Chip>
+  )
+}
+
 export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDesarrollador[]; mesNombre: string }) {
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
   const alternar = (id: string) => setAbiertas((previas) => {
@@ -37,6 +57,10 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
     return siguientes
   })
   const total = filas.reduce((s, f) => s + f.horas, 0)
+  const totalItems = filas.reduce((s, f) => s + f.items, 0)
+  const totalCapacidad = filas.reduce((s, f) => s + capacidadAHoy(f), 0)
+  // Solo cuentan en la diferencia las personas con capacidad a hoy.
+  const totalDiferencia = filas.reduce((s, f) => s + (diferenciaCapacidad(f) ?? 0), 0)
   return (
     <TarjetaPanel
       titulo="Carga por desarrollador"
@@ -47,13 +71,27 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
           <thead>
             <tr>
               <th>Desarrollador</th>
-              <th className="text-right">Horas Azure del mes</th>
               <th className="text-right">Tareas</th>
+              <th className="text-right">Horas Azure del mes</th>
+              <th
+                className="text-right"
+                title="Capacidad mensual prorrateada por días hábiles transcurridos hasta hoy (mes pasado = completa, mes futuro = 0)."
+              >
+                Capacidad a hoy (h)
+              </th>
+              <th
+                className="text-right"
+                title="Horas Azure del mes − capacidad a hoy. Positivo = excede la capacidad a la fecha."
+              >
+                Azure − capacidad (h)
+              </th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => {
               const abierta = abiertas.has(f.persona.id)
+              const capacidad = capacidadAHoy(f)
+              const diferencia = diferenciaCapacidad(f)
               return [
                 <tr key={f.persona.id}>
                   <td>
@@ -69,12 +107,14 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                     </Boton>
                     {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
                   </td>
-                  <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
                   <td className="text-right">{f.persona.email ? f.items : '—'}</td>
+                  <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
+                  <td className="text-right">{capacidad > 0 ? formatearHoras(capacidad) : '—'}</td>
+                  <td className="text-right"><ChipDiferenciaCapacidad diferencia={diferencia} /></td>
                 </tr>,
                 abierta && (
                   <tr key={`${f.persona.id}-detalle`}>
-                    <td colSpan={3}>
+                    <td colSpan={5}>
                       {f.filas.length === 0 ? (
                         <p className="text-sm text-slate-600">Sin horas registradas en Azure en {mesNombre}.</p>
                       ) : (
@@ -84,8 +124,8 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                               <tr>
                                 <th>Código SC</th>
                                 <th>Requerimiento</th>
-                                <th className="text-right">Horas Azure del mes</th>
                                 <th className="text-right">Tareas</th>
+                                <th className="text-right">Horas Azure del mes</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -93,16 +133,16 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                                 <tr key={r.clave}>
                                   <td>{r.codigoSc || '—'}</td>
                                   <td>{r.tipo === 'requerimiento' ? r.requerimiento : r.descripcion}</td>
-                                  <td className="text-right">{formatearHoras(r.horas)}</td>
                                   <td className="text-right">{r.items}</td>
+                                  <td className="text-right">{formatearHoras(r.horas)}</td>
                                 </tr>
                               ))}
                             </tbody>
                             <tfoot>
                               <tr className="font-semibold">
                                 <td colSpan={2}>Total</td>
-                                <td className="text-right">{formatearHoras(f.horas)}</td>
                                 <td className="text-right">{f.items}</td>
+                                <td className="text-right">{formatearHoras(f.horas)}</td>
                               </tr>
                             </tfoot>
                           </table>
@@ -117,8 +157,12 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
           <tfoot>
             <tr className="font-semibold">
               <td>Total · {filas.length} persona{filas.length === 1 ? '' : 's'}</td>
+              <td className="text-right">{totalItems}</td>
               <td className="text-right">{formatearHoras(total)}</td>
-              <td className="text-right">{filas.reduce((s, f) => s + f.items, 0)}</td>
+              <td className="text-right">{totalCapacidad > 0 ? formatearHoras(totalCapacidad) : '—'}</td>
+              <td className="text-right">
+                <ChipDiferenciaCapacidad diferencia={totalCapacidad > 0 ? totalDiferencia : null} />
+              </td>
             </tr>
           </tfoot>
         </table>

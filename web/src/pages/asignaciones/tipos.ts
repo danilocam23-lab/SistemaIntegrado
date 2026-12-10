@@ -174,6 +174,8 @@ export interface PersonaCargaEquipo {
   persona_id: string
   nombre: string
   capacidad_horas: number
+  /** Capacidad del mes prorrateada por horas hábiles transcurridas hasta hoy (la calcula el backend). */
+  capacidad_horas_a_hoy?: number
   capacidad_por_defecto: boolean
   horas_req: number
   horas_sin_req: number

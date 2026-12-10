@@ -247,6 +247,15 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
 
     # --- Armado por persona ----------------------------------------------------
     salida: list[dict] = []
+    # Factor de capacidad transcurrida a corte de hoy (incluido), mismo criterio de prorrateo.
+    if hoy < primero or not base_mes:
+        factor_a_hoy = 0.0
+    elif hoy >= ultimo:
+        factor_a_hoy = 1.0
+    else:
+        _, base_a_hoy = meta_rango(primero, hoy, festivos)
+        factor_a_hoy = base_a_hoy / base_mes
+
     for pid, p in por_id.items():
         fila_cap = caps.get((pid, p.aplicacion_id))
         if fila_cap:
@@ -298,6 +307,7 @@ async def calcular_carga(ctx: ContextoAplicacion, mes: str) -> dict[str, Any]:
             "persona_id": pid,
             "nombre": p.nombre,
             "capacidad_horas": _r2(capacidad),
+            "capacidad_horas_a_hoy": _r2(capacidad * factor_a_hoy),
             "capacidad_por_defecto": por_defecto,
             "horas_req": _r2(h_req),
             "horas_sin_req": _r2(h_sin),
