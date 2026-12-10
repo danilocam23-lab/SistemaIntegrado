@@ -2,12 +2,28 @@
 // SPDX-License-Identifier: MIT
 
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Aviso, Boton, Chip, Icono, Tarjeta, TablaScroll } from '../../components/ui'
+import { Aviso, Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import { formatearHorasAprox } from './carga'
 import type {
   CifrasGanancia, FilaDesarrollador, FilaGananciaRequerimiento, PersonaDashboard, RequerimientoConPersonas,
 } from './calculoDesarrolladores'
+
+/** Tarjeta con cabecera (título + subtítulo corto) y cuerpo, como las tablas de DashboardSoporte. */
+function TarjetaPanel({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: ReactNode }) {
+  return (
+    <div className="tarjeta min-w-0">
+      <div className="tarjeta-encabezado">
+        <div className="min-w-0">
+          <h3 className="titulo-seccion">{titulo}</h3>
+          {descripcion && <p className="subtitulo-pagina">{descripcion}</p>}
+        </div>
+      </div>
+      <div className="tarjeta-pad">{children}</div>
+    </div>
+  )
+}
 
 /* ── Carga por desarrollador ──────────────────────────────────── */
 
@@ -22,12 +38,10 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
   })
   const total = filas.reduce((s, f) => s + f.horas, 0)
   return (
-    <Tarjeta className="min-w-0 space-y-3">
-      <h3 className="titulo-seccion">Carga por desarrollador</h3>
-      <p className="text-sm text-slate-600">
-        Horas completadas en Azure DevOps en {mesNombre} por persona (cruce por correo). Incluye todas las tareas de
-        Azure del mes, con y sin Feature. Despliega una fila para ver el detalle por Feature o requerimiento.
-      </p>
+    <TarjetaPanel
+      titulo="Carga por desarrollador"
+      descripcion={`Horas completadas en Azure DevOps en ${mesNombre} por persona (cruce por correo), con y sin Feature. Despliega una fila para ver el detalle`}
+    >
       <TablaScroll>
         <table className="tabla">
           <thead>
@@ -109,7 +123,7 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
           </tfoot>
         </table>
       </TablaScroll>
-    </Tarjeta>
+    </TarjetaPanel>
   )
 }
 
@@ -128,13 +142,10 @@ export function TablaGananciaRequerimientos({
   mesNombre: string
 }) {
   return (
-    <Tarjeta className="min-w-0 space-y-3">
-      <h3 className="titulo-seccion">Ganancia por requerimiento</h3>
-      <p className="text-sm text-slate-600">
-        Requerimientos activos con asignación vigente en {mesNombre}. Horas metodología = horas estimadas × 90 %; horas
-        Azure = completed_work acumulado (todos los meses y personas) de la Feature vinculada. Diferencia = metodología −
-        Azure.
-      </p>
+    <TarjetaPanel
+      titulo="Ganancia por requerimiento"
+      descripcion={`Asignación vigente en ${mesNombre}. Metodología = estimadas × 90 %; Azure = completed_work acumulado de la Feature; diferencia = metodología − Azure`}
+    >
       {filas.length === 0 ? (
         <Aviso>No hay requerimientos activos para mostrar.</Aviso>
       ) : (
@@ -179,7 +190,7 @@ export function TablaGananciaRequerimientos({
           </table>
         </TablaScroll>
       )}
-    </Tarjeta>
+    </TarjetaPanel>
   )
 }
 
@@ -187,24 +198,20 @@ export function TablaGananciaRequerimientos({
 
 export function ListaSinHorasAzure({ personas, mesNombre }: { personas: PersonaDashboard[]; mesNombre: string }) {
   return (
-    <Tarjeta className="min-w-0 space-y-3">
-      <h3 className="titulo-seccion">Personas sin horas en Azure</h3>
+    <TarjetaPanel
+      titulo="Personas sin horas en Azure"
+      descripcion={personas.length === 0 ? undefined : `${personas.length} sin horas completadas en ${mesNombre} (o sin correo coincidente)`}
+    >
       {personas.length === 0 ? (
         <Aviso tono="exito">Todas las personas filtradas tienen horas trabajadas en Azure en {mesNombre}.</Aviso>
       ) : (
-        <>
-          <p className="text-sm text-slate-600">
-            {personas.length} persona{personas.length === 1 ? '' : 's'} sin horas completadas en Azure DevOps en {mesNombre}
-            (sin correo que coincida en Azure o sin horas registradas).
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {personas.map((p) => (
-              <li key={p.id}><Chip tono="alerta" title={p.email || 'Sin correo'}>{p.nombre}</Chip></li>
-            ))}
-          </ul>
-        </>
+        <ul className="flex flex-wrap gap-2">
+          {personas.map((p) => (
+            <li key={p.id}><Chip tono="alerta" title={p.email || 'Sin correo'}>{p.nombre}</Chip></li>
+          ))}
+        </ul>
       )}
-    </Tarjeta>
+    </TarjetaPanel>
   )
 }
 
@@ -217,35 +224,31 @@ export function ListaSinFeature({
   puedeVerRequerimientos: boolean
 }) {
   return (
-    <Tarjeta className="min-w-0 space-y-3">
-      <h3 className="titulo-seccion">Requerimientos sin Feature de Azure</h3>
+    <TarjetaPanel
+      titulo="Requerimientos sin Feature de Azure"
+      descripcion={requerimientos.length === 0 ? undefined : `${requerimientos.length} sin Feature vinculada; aportan 0 horas Azure a la ganancia`}
+    >
       {requerimientos.length === 0 ? (
         <Aviso tono="exito">Todos los requerimientos con asignación vigente tienen Feature vinculada.</Aviso>
       ) : (
-        <>
-          <p className="text-sm text-slate-600">
-            {requerimientos.length} requerimiento{requerimientos.length === 1 ? '' : 's'} sin horas de Azure por no tener
-            Feature vinculada; aportan 0 horas Azure a la tabla de ganancia por requerimiento.
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {requerimientos.map((r) => (
-              <li key={r.id}>
-                {puedeVerRequerimientos && r.requerimiento ? (
-                  <Link
-                    to={`/requerimientos/${encodeURIComponent(r.id)}`}
-                    data-analytics-id="dashboard_desarrolladores.requerimiento"
-                    aria-label={`Abrir requerimiento ${r.etiqueta}`}
-                  >
-                    <Chip tono="alerta" title={r.nombre || undefined}>{r.etiqueta} · {r.personas} pers.</Chip>
-                  </Link>
-                ) : (
+        <ul className="flex flex-wrap gap-2">
+          {requerimientos.map((r) => (
+            <li key={r.id}>
+              {puedeVerRequerimientos && r.requerimiento ? (
+                <Link
+                  to={`/requerimientos/${encodeURIComponent(r.id)}`}
+                  data-analytics-id="dashboard_desarrolladores.requerimiento"
+                  aria-label={`Abrir requerimiento ${r.etiqueta}`}
+                >
                   <Chip tono="alerta" title={r.nombre || undefined}>{r.etiqueta} · {r.personas} pers.</Chip>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
+                </Link>
+              ) : (
+                <Chip tono="alerta" title={r.nombre || undefined}>{r.etiqueta} · {r.personas} pers.</Chip>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-    </Tarjeta>
+    </TarjetaPanel>
   )
 }

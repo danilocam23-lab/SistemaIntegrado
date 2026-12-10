@@ -2,19 +2,34 @@
 // SPDX-License-Identifier: MIT
 
 import { useMemo, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useAuth } from '../context/AuthContext'
 import {
-  Aviso, BarraFiltros, Boton, EncabezadoPagina, FiltroDesplegable, Icono, Kpi, Selector,
+  Aviso, BarraFiltros, Boton, EncabezadoPagina, FiltroDesplegable, Icono, Kpi,
 } from '../components/ui'
 import { COLOR_GRAFICA } from '../components/ui/graficas'
 import { anoActualColombia, mesActualColombia } from './asignaciones/anosAsignaciones'
 import { formatearHorasAprox, formatearPct } from './asignaciones/carga'
-import { MESES, anosDisponibles, nombreMes } from './asignaciones/calculoDesarrolladores'
+import { anosDisponibles, nombreMes } from './asignaciones/calculoDesarrolladores'
 import type { FiltrosDashboard } from './asignaciones/calculoDesarrolladores'
 import {
   ListaSinFeature, ListaSinHorasAzure, TablaCargaDesarrolladores, TablaGananciaRequerimientos,
 } from './asignaciones/PanelesRequerimientosDesarrolladores'
 import { useDashboardDesarrolladores } from './asignaciones/useDashboardDesarrolladores'
+
+const MESES_LABELS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+/** Adapta un FiltroDesplegable a selección única: queda el último valor marcado y nunca se vacía. */
+function seleccionUnica(
+  actual: string, aplicar: (valor: string) => void,
+): Dispatch<SetStateAction<Set<string>>> {
+  return (accion) => {
+    const previo = new Set([actual])
+    const siguiente = typeof accion === 'function' ? accion(previo) : accion
+    const nuevo = [...siguiente].find((valor) => valor !== actual)
+    if (nuevo !== undefined) aplicar(nuevo)
+  }
+}
 
 export default function DashboardDesarrolladores() {
   const { tienePermiso } = useAuth()
@@ -46,7 +61,7 @@ export default function DashboardDesarrolladores() {
     <div className="min-w-0">
       <EncabezadoPagina
         titulo="Desarrolladores"
-        icono={<Icono nombre="grafico-barras" />}
+        icono={<Icono nombre="personas" />}
         descripcion="Horas trabajadas en Azure DevOps (todas las tareas del mes, con y sin Feature) y ganancia por requerimiento"
         acciones={(
           <Boton data-analytics-id="dashboard_desarrolladores.recargar" onClick={datos.recargar} disabled={datos.cargando}>
@@ -56,22 +71,19 @@ export default function DashboardDesarrolladores() {
       />
       <div className="pagina space-y-5">
         <BarraFiltros titulo="Año, mes, rol, código SC y requerimiento">
-          <Selector
-            etiqueta="Año" value={ano} data-analytics-id="dashboard_desarrolladores.ano"
-            onChange={(evento) => setAno(evento.target.value)}
-          >
-            {anosDisponibles(anoActual, ano).map((valor) => (
-              <option key={valor} value={valor}>{valor}</option>
-            ))}
-          </Selector>
-          <Selector
-            etiqueta="Mes" value={mesElegido} data-analytics-id="dashboard_desarrolladores.mes"
-            onChange={(evento) => setMesElegido(evento.target.value)}
-          >
-            {MESES.map((nombre, indice) => (
-              <option key={nombre} value={String(indice + 1).padStart(2, '0')}>{nombre}</option>
-            ))}
-          </Selector>
+          <FiltroDesplegable
+            label="Año" icono={<Icono nombre="calendario" />}
+            opciones={anosDisponibles(anoActual, ano)}
+            activos={new Set([ano])}
+            setActivos={seleccionUnica(ano, setAno)}
+          />
+          <FiltroDesplegable
+            label="Mes" icono={<Icono nombre="calendario" />}
+            opciones={MESES_LABELS}
+            activos={new Set([String(Number(mesElegido))])}
+            setActivos={seleccionUnica(String(Number(mesElegido)), (valor) => setMesElegido(valor.padStart(2, '0')))}
+            esMes anchoPanel="240px"
+          />
           <FiltroDesplegable label="Rol" opciones={datos.opcionesRoles} activos={roles} setActivos={setRoles} />
           <FiltroDesplegable label="Código SC" opciones={datos.opcionesCodigosSc} activos={codigosSc} setActivos={setCodigosSc} anchoPanel="220px" />
           <FiltroDesplegable label="Requerimiento" opciones={datos.opcionesRequerimientos} activos={requerimientos} setActivos={setRequerimientos} anchoPanel="320px" />
@@ -99,10 +111,11 @@ export default function DashboardDesarrolladores() {
               <div role="status"><Aviso>Ninguna persona cumple los filtros seleccionados.</Aviso></div>
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <Kpi rotulo="Personas" valor={resumen.personas} nota={hayFiltros ? `de ${datos.todas.length} en total` : 'activas con rol operativo'} />
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <Kpi rotulo="Personas" valor={resumen.personas} acento={COLOR_GRAFICA.serie} nota={hayFiltros ? `de ${datos.todas.length} en total` : 'activas con rol operativo'} />
                   <Kpi
                     rotulo="Horas trabajadas (Azure)"
+                    acento={COLOR_GRAFICA.serie}
                     valor={azureListo
                       ? `${formatearHorasAprox(resumen.horasAzure)} / ${formatearHorasAprox(resumen.capacidadHoras)} h`
                       : datos.cargandoAzure ? 'Cargando…' : 'Sin datos'}
@@ -115,7 +128,7 @@ export default function DashboardDesarrolladores() {
                   <Kpi
                     rotulo="WO vencidas" valor={resumen.woVencidas}
                     nota={datos.woSinPersona ? `${datos.woSinPersona} WO sin persona asignada` : 'fecha programada de fin ya pasó'}
-                    acento={resumen.woVencidas > 0 ? COLOR_GRAFICA.malo : undefined}
+                    acento={resumen.woVencidas > 0 ? COLOR_GRAFICA.malo : COLOR_GRAFICA.ok}
                   />
                 </div>
 
@@ -138,16 +151,17 @@ export default function DashboardDesarrolladores() {
                   </Aviso>
                 )}
 
-                {azureListo && <ListaSinHorasAzure personas={datos.personasSinHorasAzure} mesNombre={mesNombre} />}
-
-                <ListaSinFeature requerimientos={datos.sinFeature} puedeVerRequerimientos={puedeVerRequerimientos} />
-
                 {azureListo && (
                   <>
                     <TablaCargaDesarrolladores filas={datos.cargaDesarrolladores} mesNombre={mesNombre} />
                     <TablaGananciaRequerimientos filas={datos.gananciaRequerimientos} total={datos.totalGanancia} mesNombre={mesNombre} />
                   </>
                 )}
+
+                <div className="grid gap-6 xl:grid-cols-2">
+                  {azureListo && <ListaSinHorasAzure personas={datos.personasSinHorasAzure} mesNombre={mesNombre} />}
+                  <ListaSinFeature requerimientos={datos.sinFeature} puedeVerRequerimientos={puedeVerRequerimientos} />
+                </div>
               </>
             )}
           </>
