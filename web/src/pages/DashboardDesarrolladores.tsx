@@ -10,11 +10,11 @@ import {
 import { COLOR_GRAFICA } from '../components/ui/graficas'
 import { anoActualColombia, mesActualColombia } from './asignaciones/anosAsignaciones'
 import { ETIQUETA_NIVEL, formatearHorasAprox, formatearPct } from './asignaciones/carga'
-import { mesesDisponibles, nombreMes, totalizarGananciaActas } from './asignaciones/calculoDesarrolladores'
+import { mesesDisponibles, nombreMes } from './asignaciones/calculoDesarrolladores'
 import type { FiltrosDashboard } from './asignaciones/calculoDesarrolladores'
 import { GraficaCargaPorGrupo, GraficaDistribucionHoras } from './asignaciones/GraficasCargaDesarrolladores'
 import { ListasSobrecargaHolgura } from './asignaciones/ListasCargaDesarrolladores'
-import { ListaSinFeature, ListaSinHorasAzure, TablaGananciaActas } from './asignaciones/PanelesRequerimientosDesarrolladores'
+import { ListaSinFeature, ListaSinHorasAzure, TablaGananciaRequerimientos } from './asignaciones/PanelesRequerimientosDesarrolladores'
 import { useDashboardDesarrolladores } from './asignaciones/useDashboardDesarrolladores'
 import { CLAVE_FILTROS_ASIGNACIONES } from './asignaciones/useFiltrosAsignaciones'
 
@@ -27,16 +27,19 @@ export default function DashboardDesarrolladores() {
   const puedeVerRequerimientos = tienePermiso('requerimientos.ver')
   const mesActual = useMemo(() => mesActualColombia(), [])
   const [mes, setMes] = useState(mesActual)
-  const [actas, setActas] = useState<Set<string>>(new Set())
+  const [codigosSc, setCodigosSc] = useState<Set<string>>(new Set())
+  const [requerimientos, setRequerimientos] = useState<Set<string>>(new Set())
   const [roles, setRoles] = useState<Set<string>>(new Set())
   const [niveles, setNiveles] = useState<Set<string>>(new Set())
-  const filtros = useMemo<FiltrosDashboard>(() => ({ actas, roles, niveles }), [actas, roles, niveles])
+  const filtros = useMemo<FiltrosDashboard>(
+    () => ({ codigosSc, requerimientos, roles, niveles }),
+    [codigosSc, requerimientos, roles, niveles],
+  )
   const datos = useDashboardDesarrolladores(mes, filtros)
   const { resumen } = datos
   const mesNombre = nombreMes(mes)
-  const hayFiltros = actas.size > 0 || roles.size > 0 || niveles.size > 0
+  const hayFiltros = codigosSc.size > 0 || requerimientos.size > 0 || roles.size > 0 || niveles.size > 0
   const azureListo = !datos.cargandoAzure && !datos.errorAzure
-  const totalGanancia = useMemo(() => totalizarGananciaActas(datos.gananciaActas), [datos.gananciaActas])
 
   // Abre Asignaciones (pestaña Por Personas) con la persona y el mes elegidos: esa pantalla
   // lee sus filtros de sessionStorage al montarse.
@@ -58,7 +61,8 @@ export default function DashboardDesarrolladores() {
   const alAbrirPersona = puedeVerAsignaciones ? abrirPersona : () => undefined
 
   function limpiarFiltros() {
-    setActas(new Set())
+    setCodigosSc(new Set())
+    setRequerimientos(new Set())
     setRoles(new Set())
     setNiveles(new Set())
   }
@@ -76,7 +80,7 @@ export default function DashboardDesarrolladores() {
         )}
       />
       <div className="pagina space-y-5">
-        <BarraFiltros titulo="Mes, rol, nivel de carga y acta">
+        <BarraFiltros titulo="Mes, rol, nivel de carga, código SC y requerimiento">
           <Selector
             etiqueta="Mes" value={mes} data-analytics-id="dashboard_desarrolladores.mes"
             onChange={(evento) => setMes(evento.target.value)}
@@ -87,7 +91,8 @@ export default function DashboardDesarrolladores() {
           </Selector>
           <FiltroDesplegable label="Rol" opciones={datos.opcionesRoles} activos={roles} setActivos={setRoles} />
           <FiltroDesplegable label="Nivel de carga" opciones={OPCIONES_NIVEL} activos={niveles} setActivos={setNiveles} />
-          <FiltroDesplegable label="Acta" opciones={datos.opcionesActas} activos={actas} setActivos={setActas} anchoPanel="240px" />
+          <FiltroDesplegable label="Código SC" opciones={datos.opcionesCodigosSc} activos={codigosSc} setActivos={setCodigosSc} anchoPanel="220px" />
+          <FiltroDesplegable label="Requerimiento" opciones={datos.opcionesRequerimientos} activos={requerimientos} setActivos={setRequerimientos} anchoPanel="320px" />
           {hayFiltros && (
             <Boton variante="fantasma" tamano="sm" onClick={limpiarFiltros}>Limpiar filtros</Boton>
           )}
@@ -112,8 +117,8 @@ export default function DashboardDesarrolladores() {
               <p><strong>{mesNombre}.</strong> Carga = % de la capacidad del mes ocupado por requerimientos activos,
                 trabajo sin requerimiento y WO de soporte (misma cifra que Asignaciones). Se excluyen personas inactivas y el rol LT_EPM.</p>
               <p>Carga promedio: promedio simple de las personas filtradas. Horas trabajadas = completed_work de Azure DevOps en el mes
-                en las Features de sus requerimientos activos (cruce por correo); la capacidad sale de la carga. Con el filtro de acta se
-                muestran las personas asignadas a requerimientos de esas actas.</p>
+                en las Features de sus requerimientos activos (cruce por correo); la capacidad sale de la carga.                 Con los filtros de código SC y requerimiento se
+                                muestran las personas asignadas a esos requerimientos.</p>
             </Aviso>
 
             {datos.personas.length === 0 ? (
@@ -172,7 +177,7 @@ export default function DashboardDesarrolladores() {
                 <ListaSinFeature requerimientos={datos.sinFeature} puedeVerRequerimientos={puedeVerRequerimientos} />
 
                 {azureListo && (
-                  <TablaGananciaActas filas={datos.gananciaActas} total={totalGanancia} mesNombre={mesNombre} />
+                  <TablaGananciaRequerimientos filas={datos.gananciaRequerimientos} total={datos.totalGanancia} mesNombre={mesNombre} />
                 )}
               </>
             )}

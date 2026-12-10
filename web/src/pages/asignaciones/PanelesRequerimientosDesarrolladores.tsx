@@ -4,40 +4,42 @@
 import { Link } from 'react-router-dom'
 import { Aviso, Chip, Tarjeta, TablaScroll } from '../../components/ui'
 import { formatearHorasAprox } from './carga'
-import type { FilaGananciaActa, PersonaDashboard, RequerimientoConPersonas } from './calculoDesarrolladores'
+import type { CifrasGanancia, FilaGananciaRequerimiento, PersonaDashboard, RequerimientoConPersonas } from './calculoDesarrolladores'
 
-/* ── Ganancia por acta ────────────────────────────────────────── */
+/* ── Ganancia por requerimiento ───────────────────────────────── */
 
 const formatearHoras = (horas: number) => formatearHorasAprox(horas)
 
-function ChipGanancia({ fila }: { fila: FilaGananciaActa }) {
+function ChipGanancia({ fila }: { fila: CifrasGanancia }) {
   if (fila.diferencia > 0) return <Chip tono="exito">Con ganancia</Chip>
   return <Chip tono={fila.diferencia < 0 ? 'error' : 'alerta'}>Sin ganancia</Chip>
 }
 
-export function TablaGananciaActas({
+export function TablaGananciaRequerimientos({
   filas, total, mesNombre,
 }: {
-  filas: FilaGananciaActa[]
-  total: FilaGananciaActa
+  filas: FilaGananciaRequerimiento[]
+  total: CifrasGanancia
   mesNombre: string
 }) {
   return (
     <Tarjeta className="min-w-0 space-y-3">
-      <h3 className="titulo-seccion">Ganancia por acta</h3>
+      <h3 className="titulo-seccion">Ganancia por requerimiento</h3>
       <p className="text-sm text-slate-600">
-        Actas de los requerimientos activos de {mesNombre}. Horas metodología = horas estimadas × 90 %; horas Azure =
-        completed_work acumulado (todos los meses y personas) de las Features de sus requerimientos. Diferencia =
-        metodología − Azure.
+        Requerimientos activos con asignación vigente en {mesNombre}. Horas metodología = horas estimadas × 90 %; horas
+        Azure = completed_work acumulado (todos los meses y personas) de la Feature vinculada. Diferencia = metodología −
+        Azure.
       </p>
       {filas.length === 0 ? (
-        <Aviso>No hay requerimientos activos con acta para mostrar.</Aviso>
+        <Aviso>No hay requerimientos activos para mostrar.</Aviso>
       ) : (
         <TablaScroll>
           <table className="tabla">
             <thead>
               <tr>
-                <th>Acta</th>
+                <th>Código SC</th>
+                <th>Requerimiento</th>
+                <th>ID Azure</th>
                 <th className="text-right">Horas estimadas</th>
                 <th className="text-right">Horas metodología</th>
                 <th className="text-right">Horas Azure</th>
@@ -47,8 +49,10 @@ export function TablaGananciaActas({
             </thead>
             <tbody>
               {filas.map((f) => (
-                <tr key={f.acta}>
-                  <td>{f.acta} <span className="text-xs text-slate-500">· {f.requerimientos} req.</span></td>
+                <tr key={f.id}>
+                  <td>{f.codigoSc || '—'}</td>
+                  <td>{f.codigoReq}{f.nombre ? ` · ${f.nombre}` : ''}</td>
+                  <td>{f.idAzure ?? '—'}</td>
                   <td className="text-right">{formatearHoras(f.estimadas)}</td>
                   <td className="text-right">{formatearHoras(f.metodologia)}</td>
                   <td className="text-right">{formatearHoras(f.azure)}</td>
@@ -59,7 +63,7 @@ export function TablaGananciaActas({
             </tbody>
             <tfoot>
               <tr className="font-semibold">
-                <td>{total.acta} <span className="text-xs font-normal text-slate-500">· {total.requerimientos} req.</span></td>
+                <td colSpan={3}>Total · {filas.length} requerimiento{filas.length === 1 ? '' : 's'}</td>
                 <td className="text-right">{formatearHoras(total.estimadas)}</td>
                 <td className="text-right">{formatearHoras(total.metodologia)}</td>
                 <td className="text-right">{formatearHoras(total.azure)}</td>
@@ -116,7 +120,7 @@ export function ListaSinFeature({
         <>
           <p className="text-sm text-slate-600">
             {requerimientos.length} requerimiento{requerimientos.length === 1 ? '' : 's'} sin horas de Azure por no tener
-            Feature vinculada; aportan 0 horas Azure a la tabla de ganancia por acta.
+            Feature vinculada; aportan 0 horas Azure a la tabla de ganancia por requerimiento.
           </p>
           <ul className="flex flex-wrap gap-2">
             {requerimientos.map((r) => (

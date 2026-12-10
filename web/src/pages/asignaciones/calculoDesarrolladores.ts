@@ -5,10 +5,10 @@
  * Lógica pura (sin React) del dashboard de desarrolladores: une las personas con
  * la carga del mes (`GET /asignaciones/carga`), aplica los filtros y calcula los
  * KPIs, las agrupaciones, las horas de Azure DevOps del mes por persona y la
- * ganancia por acta (horas de metodología vs. horas de Azure).
+ * ganancia por requerimiento (horas de metodología vs. horas de Azure).
  */
 
-import type { Acta, Persona, Requerimiento } from '../../types'
+import type { Persona, Requerimiento } from '../../types'
 import { ETIQUETA_NIVEL, nivelCarga } from './carga'
 import type { NivelCarga } from './carga'
 import { ROLES_EXCLUIDOS } from './tipos'
@@ -16,18 +16,20 @@ import type { PersonaCargaEquipo } from './tipos'
 import type { HorasAzureFeatureEntry } from './useHorasAzurePorFeature'
 
 export const SIN_SQUAD = 'Sin squad'
-export const SIN_ACTA = 'Sin acta'
 
 /** Las horas de la metodología son el 90 % de las horas estimadas del requerimiento. */
 export const FACTOR_METODOLOGIA = 0.9
 
 const normalizarEmail = (email: string | null | undefined) => (email ?? '').trim().toLowerCase()
 
-/** Clave de comparación de un acta (sin importar mayúsculas ni espacios); vacía = «Sin acta». */
-const claveActa = (texto: string | null | undefined) => (texto ?? '').trim().toLowerCase() || SIN_ACTA.toLowerCase()
+/** Código SC del requerimiento (`solicitud.codigo_sc`), sin espacios; '' si no tiene. */
+export const codigoScDe = (req: Requerimiento) => (req.solicitud?.codigo_sc ?? '').trim()
 
-/** Etiqueta del acta de un requerimiento (`Requerimiento.acta_trabajo`) o «Sin acta». */
-export const etiquetaActaDe = (req: Requerimiento) => req.acta_trabajo?.trim() || SIN_ACTA
+/** Etiqueta de un requerimiento para filtros y tablas: código + nombre recortado. */
+export function etiquetaRequerimiento(req: Requerimiento): string {
+  const nombre = (req.nombre ?? '').trim()
+  return nombre ? `${req.codigo_req} · ${recortar(nombre, 40)}` : req.codigo_req
+}
 
 export interface PersonaDashboard {
   id: string
@@ -41,12 +43,24 @@ export interface PersonaDashboard {
   nivel: NivelCarga
 }
 
-/** Conjuntos vacíos = sin filtro. `niveles` guarda las etiquetas de `ETIQUETA_NIVEL`; `actas`, las etiquetas de acta. */
+/**
+ * Conjuntos vacíos = sin filtro. `niveles` guarda las etiquetas de `ETIQUETA_NIVEL`;
+ * `codigosSc`, los códigos SC; `requerimientos`, las etiquetas de `etiquetaRequerimiento`.
+ */
 export interface FiltrosDashboard {
-  actas: Set<string>
+  codigosSc: Set<string>
+  requerimientos: Set<string>
   roles: Set<string>
   niveles: Set<string>
 }
+
+/** `true` si el requerimiento cumple los filtros de código SC y de requerimiento. */
+function cumpleFiltroReq(req: Requerimiento, filtros: FiltrosDashboard): boolean {
+  return (filtros.codigosSc.size === 0 || filtros.codigosSc.has(codigoScDe(req))) &&
+    (filtros.requerimientos.size === 0 || filtros.requerimientos.has(etiquetaRequerimiento(req)))
+}
+
+const hayFiltroReq = (filtros: FiltrosDashboard) => filtros.codigosSc.size > 0 || filtros.requerimientos.size > 0
 
 /** Personas activas con rol operativo (sin `ROLES_EXCLUIDOS`) que tienen carga en el mes. */
 export function construirPersonas(
@@ -87,18 +101,17 @@ export function filtrarPersonas(
   filtros: FiltrosDashboard,
   requerimientoPorId: Map<string, Requerimiento>,
 ): PersonaDashboard[] {
-  const clavesActas = new Set(Array.from(filtros.actas, (a) => claveActa(a)))
-  const tieneActa = (p: PersonaDashboard) => {
+  const tieneReq = (p: PersonaDashboard) => {
     for (const id of requerimientosVigentesDe(p)) {
       const req = requerimientoPorId.get(id)
-      if (req && clavesActas.has(claveActa(req.acta_trabajo))) return true
+      if (req && cumpleFiltroReq(req, filtros)) return true
     }
     return false
   }
   return personas.filter((p) =>
     (filtros.roles.size === 0 || filtros.roles.has(p.rol)) &&
     (filtros.niveles.size === 0 || filtros.niveles.has(ETIQUETA_NIVEL[p.nivel])) &&
-    (filtros.actas.size === 0 || tieneActa(p)),
+    (!hayFiltroReq(filtros) || tieneReq(p)),
   )
 }
 
@@ -106,17 +119,20 @@ export function opcionesRol(personas: PersonaDashboard[]): string[] {
   return Array.from(new Set(personas.map((p) => p.rol))).sort((a, b) => a.localeCompare(b, 'es'))
 }
 
-/** Actas de la aplicación (`/actas`) más las que figuran en sus requerimientos, sin repetir; incluye «Sin acta» primero. */
-export function opcionesActa(actas: Acta[], requerimientos: Requerimiento[]): string[] {
-  const porClave = new Map<string, string>()
-  const agregar = (texto: string | null | undefined) => {
-    const limpio = (texto ?? '').trim()
-    if (limpio && !porClave.has(claveActa(limpio))) porClave.set(claveActa(limpio), limpio)
+/** Códigos SC distintos de los requerimientos de la aplicación (los vacíos se omiten). */
+export function opcionesCodigoSc(requerimientos: Requerimiento[]): string[] {
+  const codigos = new Set<string>()
+  for (const req of requerimientos) {
+    const codigo = codigoScDe(req)
+    if (codigo) codigos.add(codigo)
   }
-  for (const acta of actas) agregar(acta.codigo)
-  for (const req of requerimientos) agregar(req.acta_trabajo)
-  porClave.delete(claveActa(SIN_ACTA))
-  return [SIN_ACTA, ...Array.from(porClave.values()).sort((a, b) => a.localeCompare(b, 'es'))]
+  return Array.from(codigos).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+}
+
+/** Etiquetas de los requerimientos de la aplicación, sin repetir y ordenadas. */
+export function opcionesRequerimiento(requerimientos: Requerimiento[]): string[] {
+  return Array.from(new Set(requerimientos.map(etiquetaRequerimiento)))
+    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
 }
 
 export interface ResumenDashboard {
@@ -234,14 +250,13 @@ export function requerimientosSinFeature(requerimientos: RequerimientoConPersona
   return requerimientos.filter((r) => (r.requerimiento?.id_azure_hitss ?? null) === null)
 }
 
-/** Aplica el filtro de actas a la lista de requerimientos (vacío = todos). */
-export function filtrarRequerimientosPorActa(
+/** Aplica los filtros de código SC y requerimiento a la lista de requerimientos (vacíos = todos). */
+export function filtrarRequerimientos(
   requerimientos: RequerimientoConPersonas[],
-  actas: Set<string>,
+  filtros: FiltrosDashboard,
 ): RequerimientoConPersonas[] {
-  if (actas.size === 0) return requerimientos
-  const claves = new Set(Array.from(actas, (a) => claveActa(a)))
-  return requerimientos.filter((r) => r.requerimiento !== null && claves.has(claveActa(r.requerimiento.acta_trabajo)))
+  if (!hayFiltroReq(filtros)) return requerimientos
+  return requerimientos.filter((r) => r.requerimiento !== null && cumpleFiltroReq(r.requerimiento, filtros))
 }
 
 /**
@@ -275,64 +290,62 @@ export function horasAzureMesPorPersona(
   return resultado
 }
 
-export interface FilaGananciaActa {
-  acta: string
-  requerimientos: number
-  /** Suma de `total_horas_estimadas` de los requerimientos del acta. */
+export interface CifrasGanancia {
+  /** Suma de `total_horas_estimadas`. */
   estimadas: number
   /** Estimadas × `FACTOR_METODOLOGIA`. */
   metodologia: number
-  /** completed_work total acumulado de las Features de los requerimientos (todos los emails y meses). */
+  /** completed_work total acumulado de la(s) Feature(s) (todos los emails y meses). */
   azure: number
   /** Metodología − Azure. */
   diferencia: number
-  conGanancia: boolean
 }
 
-function completarFila(acta: string, requerimientos: number, estimadas: number, azure: number): FilaGananciaActa {
+export interface FilaGananciaRequerimiento extends CifrasGanancia {
+  id: string
+  codigoSc: string
+  codigoReq: string
+  nombre: string
+  /** `id_azure_hitss`; `null` = sin Feature (aporta 0 horas Azure). */
+  idAzure: number | null
+}
+
+function calcularCifras(estimadas: number, azure: number): CifrasGanancia {
   const metodologia = estimadas * FACTOR_METODOLOGIA
-  const diferencia = Math.round((metodologia - azure) * 100) / 100
-  return { acta, requerimientos, estimadas, metodologia, azure, diferencia, conGanancia: diferencia > 0 }
+  return { estimadas, metodologia, azure, diferencia: Math.round((metodologia - azure) * 100) / 100 }
 }
 
 /**
- * Una fila por acta de los requerimientos dados (los sin acta van a «Sin acta»; los sin
- * Feature aportan 0 horas Azure). Con `actas` no vacío solo se incluyen esas actas.
+ * Una fila por requerimiento (sin agrupar), ordenadas por código SC y luego por
+ * requerimiento. Los requerimientos sin Feature aportan 0 horas Azure.
  */
-export function construirGananciaActas(
+export function construirGananciaRequerimientos(
   requerimientos: RequerimientoConPersonas[],
   horasPorFeature: Map<number, HorasAzureFeatureEntry[]>,
-  actas: Set<string>,
-): FilaGananciaActa[] {
-  const claves = new Set(Array.from(actas, (a) => claveActa(a)))
-  const grupos = new Map<string, { acta: string; n: number; estimadas: number; azure: number }>()
+): FilaGananciaRequerimiento[] {
+  const filas: FilaGananciaRequerimiento[] = []
   for (const item of requerimientos) {
     const req = item.requerimiento
     if (!req) continue
-    const clave = claveActa(req.acta_trabajo)
-    if (claves.size > 0 && !claves.has(clave)) continue
-    const grupo = grupos.get(clave) ?? { acta: etiquetaActaDe(req), n: 0, estimadas: 0, azure: 0 }
-    grupo.n += 1
-    grupo.estimadas += req.total_horas_estimadas ?? 0
     const entradas = req.id_azure_hitss !== null ? horasPorFeature.get(req.id_azure_hitss) ?? [] : []
-    grupo.azure += entradas.reduce((s, e) => s + (e.completed_work || 0), 0)
-    grupos.set(clave, grupo)
+    const azure = entradas.reduce((s, e) => s + (e.completed_work || 0), 0)
+    filas.push({
+      id: req.id,
+      codigoSc: codigoScDe(req),
+      codigoReq: req.codigo_req,
+      nombre: (req.nombre ?? '').trim(),
+      idAzure: req.id_azure_hitss,
+      ...calcularCifras(req.total_horas_estimadas ?? 0, azure),
+    })
   }
-  const sinActa = SIN_ACTA.toLowerCase()
-  return Array.from(grupos, ([clave, g]) => ({ clave, fila: completarFila(g.acta, g.n, g.estimadas, g.azure) }))
-    .sort((a, b) =>
-      (a.clave === sinActa ? 1 : 0) - (b.clave === sinActa ? 1 : 0) || a.fila.acta.localeCompare(b.fila.acta, 'es'))
-    .map((x) => x.fila)
+  return filas.sort((a, b) =>
+    a.codigoSc.localeCompare(b.codigoSc, 'es', { numeric: true }) ||
+    a.codigoReq.localeCompare(b.codigoReq, 'es', { numeric: true }))
 }
 
-/** Fila de totales de la tabla «Ganancia por acta». */
-export function totalizarGananciaActas(filas: FilaGananciaActa[]): FilaGananciaActa {
-  return completarFila(
-    'Total',
-    filas.reduce((s, f) => s + f.requerimientos, 0),
-    filas.reduce((s, f) => s + f.estimadas, 0),
-    filas.reduce((s, f) => s + f.azure, 0),
-  )
+/** Fila de totales de la tabla «Ganancia por requerimiento». */
+export function totalizarGanancia(filas: FilaGananciaRequerimiento[]): CifrasGanancia {
+  return calcularCifras(filas.reduce((s, f) => s + f.estimadas, 0), filas.reduce((s, f) => s + f.azure, 0))
 }
 
 /** Recorta un nombre largo para el eje de una gráfica (el nombre completo va en el tooltip). */
