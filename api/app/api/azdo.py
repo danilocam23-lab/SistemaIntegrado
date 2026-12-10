@@ -4,6 +4,7 @@
 """Router de integración con Azure DevOps."""
 import logging
 import re
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -1615,14 +1616,25 @@ async def esquema_horas_por_persona(
     (hasta 7 niveles) y las que no tienen ancestro Feature van a ``feature_id`` null.
     Lee del espejo ``AzdoEsquemaItem``; ordenado por ``completed_work`` desc.
     """
+    inicio, fin = _rango_mes(mes)
+    org_key = await _org_key_esquema(ctx, usuario, target, usuario_id)
+    return await _horas_por_persona_mes(org_key, inicio, fin)
+
+
+def _rango_mes(mes: str) -> tuple[datetime, datetime]:
+    """Valida ``YYYY-MM`` y devuelve el rango [inicio, fin) del mes."""
     if not _PATRON_MES.match(mes):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "mes debe tener formato YYYY-MM.")
     anio, num_mes = int(mes[:4]), int(mes[5:])
     if not 1 <= num_mes <= 12:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "mes debe tener formato YYYY-MM.")
-    inicio = datetime(anio, num_mes, 1)
-    fin = datetime(anio + (num_mes == 12), num_mes % 12 + 1, 1)
+    return datetime(anio, num_mes, 1), datetime(anio + (num_mes == 12), num_mes % 12 + 1, 1)
 
+
+async def _org_key_esquema(
+    ctx: ContextoAplicacion, usuario: Usuario, target: str, usuario_id: str | None
+) -> str:
+    """Resuelve el ``org_key`` del espejo para el target/usuario indicados."""
     target = _normalizar_target(target)
     usuario_id_efectivo = await _usuario_id_efectivo(usuario, usuario_id)
     cfg, _aplicacion_id = await _resolver_config_contexto(ctx, target, None, usuario_id_efectivo)
@@ -1631,14 +1643,14 @@ async def esquema_horas_por_persona(
     )
     if not org_key:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Sin configuración de Azure DevOps.")
+    return org_key
 
-    return await _horas_por_persona_mes(org_key, inicio, fin)
 
-
-async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) -> list[dict]:
-    """Agrega horas del rango [inicio, fin) por persona y Feature ancestro."""
+async def _cargar_nodos_y_resolutor(
+    org_key: str,
+) -> tuple[dict[int, tuple[int | None, str, str]], Callable[[int | None], int | None]]:
+    """Carga mínima de la org y función que resuelve la Feature ancestro (≤8 saltos)."""
     coleccion = AzdoEsquemaItem.get_pymongo_collection()
-    # Una sola carga mínima de toda la org para resolver ancestros en memoria.
     nodos: dict[int, tuple[int | None, str, str]] = {}
     async for d in coleccion.find(
         {"org_key": org_key},
@@ -1667,6 +1679,77 @@ async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) 
         for visitado in recorrido:
             cache.setdefault(visitado, resultado)
         return resultado
+
+    return nodos, feature_de
+
+
+@router.get("/esquema/tareas-por-persona", dependencies=[permiso("asignaciones.ver")])
+async def esquema_tareas_por_persona(
+    mes: str,
+    email: str,
+    feature_id: int | None = None,
+    sin_feature: bool = False,
+    target: str = "hitss",
+    usuario_id: str | None = None,
+    usuario: Usuario = Depends(usuario_actual),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+) -> list[dict]:
+    """Tasks y Bugs de una persona en el mes (misma base que ``horas-por-persona``).
+
+    ``feature_id`` limita a las tareas bajo esa Feature; ``sin_feature=true`` a las
+    que no tienen Feature ancestro; sin ninguno, todas las del correo en el mes.
+    Ordenado por ``fecha_inicio`` desc y ``azdo_id`` desc.
+    """
+    inicio, fin = _rango_mes(mes)
+    correo = email.strip().lower()
+    if not correo:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "email es obligatorio.")
+    org_key = await _org_key_esquema(ctx, usuario, target, usuario_id)
+    nodos, feature_de = await _cargar_nodos_y_resolutor(org_key)
+
+    salida: list[dict] = []
+    async for t in AzdoEsquemaItem.get_pymongo_collection().find(
+        {
+            "org_key": org_key,
+            "tipo": {"$in": list(_TIPOS_CON_HORAS)},
+            "fecha_inicio": {"$gte": inicio, "$lt": fin},
+            "$expr": {"$eq": [{"$toLower": {"$trim": {"input": "$asignado_a"}}}, correo]},
+        },
+        {"_id": 0},
+    ):
+        fid = feature_de(t.get("parent_id"))
+        if feature_id is not None and fid != feature_id:
+            continue
+        if sin_feature and fid is not None:
+            continue
+        fecha = t.get("fecha_inicio")
+        salida.append(
+            {
+                "azdo_id": t["azdo_id"],
+                "titulo": t.get("titulo", ""),
+                "tipo": t.get("tipo", ""),
+                "estado": t.get("estado"),
+                "completed_work": float(t.get("completed_work") or 0),
+                "original_estimate": float(t.get("original_estimate") or 0),
+                "remaining_work": float(t.get("remaining_work") or 0),
+                "fecha_inicio": fecha.isoformat() if fecha else None,
+                "iteration_path": t.get("iteration_path", ""),
+                "url": t.get("url", ""),
+                "feature_id": fid,
+                "feature_titulo": nodos[fid][2] if fid is not None and fid in nodos else None,
+            }
+        )
+    # Dos pasadas estables: azdo_id desc y luego fecha_inicio desc (la fecha manda).
+    salida.sort(key=lambda x: x["azdo_id"], reverse=True)
+    salida.sort(key=lambda x: x["fecha_inicio"] or "", reverse=True)
+    return salida
+
+
+async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) -> list[dict]:
+    """Agrega horas del rango [inicio, fin) por persona y Feature ancestro."""
+    coleccion = AzdoEsquemaItem.get_pymongo_collection()
+    # Una sola carga mínima de toda la org para resolver ancestros en memoria.
+    nodos, feature_de = await _cargar_nodos_y_resolutor(org_key)
 
     personas: dict[str | None, dict[str, Any]] = {}
     async for t in coleccion.find(

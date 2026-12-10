@@ -57,6 +57,8 @@ export const CONTROLES = {
   'dashboard_desarrolladores.ano': ['filtrar_ano', 'filtro'],
   'dashboard_desarrolladores.mes': ['filtrar_mes', 'filtro'],
   'dashboard_desarrolladores.desplegar_persona': ['desplegar_persona', 'boton'],
+  'dashboard_desarrolladores.ver_tareas': ['ver_tareas_persona', 'boton'],
+  'dashboard_desarrolladores.abrir_tarea_azure': ['abrir_tarea_azure', 'enlace'],
   'dashboard_desarrolladores.recargar': ['recargar', 'boton'],
   'dashboard_desarrolladores.persona': ['abrir_persona_en_asignaciones', 'enlace'],
   'dashboard_desarrolladores.requerimiento': ['abrir_requerimiento', 'enlace'],

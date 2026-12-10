@@ -153,7 +153,7 @@ export default function DashboardDesarrolladores() {
 
                 {azureListo && (
                   <>
-                    <TablaCargaDesarrolladores filas={datos.cargaDesarrolladores} mesNombre={mesNombre} />
+                    <TablaCargaDesarrolladores filas={datos.cargaDesarrolladores} mes={mes} mesNombre={mesNombre} />
                     <TablaGananciaRequerimientos filas={datos.gananciaRequerimientos} total={datos.totalGanancia} mesNombre={mesNombre} />
                   </>
                 )}

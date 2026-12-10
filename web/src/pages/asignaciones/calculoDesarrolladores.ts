@@ -196,6 +196,8 @@ export interface HorasFeaturePersona {
   requerimiento: string
   /** `Feature <id> · <título>` si no está vinculada; 'Sin Feature (soporte y otras tareas)' si no hay Feature. */
   descripcion: string
+  /** Feature de Azure de la fila (`null` = sin Feature). */
+  featureId: number | null
   /** completed_work de la persona en el mes. */
   horas: number
   items: number
@@ -244,17 +246,17 @@ export function construirCargaDesarrolladores(
       if (req) {
         filas.push({
           clave: `feature-${f.feature_id}`, tipo: 'requerimiento', codigoSc: codigoScDe(req),
-          requerimiento: etiquetaCompleta(req), descripcion: '', horas: f.completed_work, items: f.items,
+          requerimiento: etiquetaCompleta(req), descripcion: '', featureId: f.feature_id, horas: f.completed_work, items: f.items,
         })
       } else if (f.feature_id !== null) {
         filas.push({
           clave: `feature-${f.feature_id}`, tipo: 'feature', codigoSc: '', requerimiento: '',
-          descripcion: `Feature ${f.feature_id}${f.titulo ? ` · ${f.titulo}` : ''}`, horas: f.completed_work, items: f.items,
+          descripcion: `Feature ${f.feature_id}${f.titulo ? ` · ${f.titulo}` : ''}`, featureId: f.feature_id, horas: f.completed_work, items: f.items,
         })
       } else {
         filas.push({
           clave: 'sin-feature', tipo: 'sin_feature', codigoSc: '', requerimiento: '',
-          descripcion: 'Sin Feature (soporte y otras tareas)', horas: f.completed_work, items: f.items,
+          descripcion: 'Sin Feature (soporte y otras tareas)', featureId: null, horas: f.completed_work, items: f.items,
         })
       }
     }

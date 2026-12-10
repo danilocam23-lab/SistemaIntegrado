@@ -6,8 +6,11 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Aviso, Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import { formatearHorasAprox } from './carga'
+import ModalTareasPersona from './ModalTareasPersona'
+import type { SolicitudModalTareas } from './ModalTareasPersona'
 import type {
-  CifrasGanancia, FilaDesarrollador, FilaGananciaRequerimiento, PersonaDashboard, RequerimientoConPersonas,
+  CifrasGanancia, FilaDesarrollador, FilaGananciaRequerimiento, HorasFeaturePersona, PersonaDashboard,
+  RequerimientoConPersonas,
 } from './calculoDesarrolladores'
 
 /** Tarjeta con cabecera (título + subtítulo corto) y cuerpo, como las tablas de DashboardSoporte. */
@@ -49,13 +52,43 @@ function ChipDiferenciaCapacidad({ diferencia }: { diferencia: number | null }) 
   )
 }
 
-export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDesarrollador[]; mesNombre: string }) {
+/** Número de tareas; si es > 0 es un botón (estilo enlace) que abre el detalle. */
+function CeldaTareas({ items, alAbrir }: { items: number; alAbrir: () => void }) {
+  if (items <= 0) return <>{items}</>
+  return (
+    <button
+      type="button" className="enlace-accion" onClick={alAbrir}
+      data-analytics-id="dashboard_desarrolladores.ver_tareas"
+      aria-label={`Ver detalle de ${items} tarea${items === 1 ? '' : 's'}`}
+    >
+      {items}
+    </button>
+  )
+}
+
+export function TablaCargaDesarrolladores({
+  filas, mes, mesNombre,
+}: {
+  filas: FilaDesarrollador[]
+  /** 'YYYY-MM' del mes elegido (para consultar el detalle de tareas). */
+  mes: string
+  mesNombre: string
+}) {
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
+  const [solicitudTareas, setSolicitudTareas] = useState<SolicitudModalTareas | null>(null)
   const alternar = (id: string) => setAbiertas((previas) => {
     const siguientes = new Set(previas)
     if (!siguientes.delete(id)) siguientes.add(id)
     return siguientes
   })
+  const verTareasPersona = (f: FilaDesarrollador) =>
+    setSolicitudTareas({ mes, email: f.persona.email, nombre: f.persona.nombre, mesNombre })
+  const verTareasFila = (f: FilaDesarrollador, r: HorasFeaturePersona) =>
+    setSolicitudTareas({
+      mes, email: f.persona.email, nombre: f.persona.nombre, mesNombre,
+      ...(r.featureId !== null ? { featureId: r.featureId } : { sinFeature: true }),
+      detalle: [r.codigoSc, r.tipo === 'requerimiento' ? r.requerimiento : r.descripcion].filter(Boolean).join(' · '),
+    })
   const total = filas.reduce((s, f) => s + f.horas, 0)
   const totalItems = filas.reduce((s, f) => s + f.items, 0)
   const totalCapacidad = filas.reduce((s, f) => s + capacidadAHoy(f), 0)
@@ -106,8 +139,15 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                       {f.persona.nombre}
                     </Boton>
                     {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
+                    {(f.persona.carga?.capacidad_horas ?? 0) > 0 && (
+                      <span className="ml-1 text-sm text-slate-500" title="Capacidad total del mes">
+                        ({formatearHoras(f.persona.carga?.capacidad_horas ?? 0)} h)
+                      </span>
+                    )}
                   </td>
-                  <td className="text-right">{f.persona.email ? f.items : '—'}</td>
+                  <td className="text-right">
+                    {f.persona.email ? <CeldaTareas items={f.items} alAbrir={() => verTareasPersona(f)} /> : '—'}
+                  </td>
                   <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
                   <td className="text-right">{capacidad > 0 ? formatearHoras(capacidad) : '—'}</td>
                   <td className="text-right"><ChipDiferenciaCapacidad diferencia={diferencia} /></td>
@@ -133,7 +173,9 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                                 <tr key={r.clave}>
                                   <td>{r.codigoSc || '—'}</td>
                                   <td>{r.tipo === 'requerimiento' ? r.requerimiento : r.descripcion}</td>
-                                  <td className="text-right">{r.items}</td>
+                                  <td className="text-right">
+                                    <CeldaTareas items={r.items} alAbrir={() => verTareasFila(f, r)} />
+                                  </td>
                                   <td className="text-right">{formatearHoras(r.horas)}</td>
                                 </tr>
                               ))}
@@ -167,6 +209,7 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
           </tfoot>
         </table>
       </TablaScroll>
+      <ModalTareasPersona solicitud={solicitudTareas} onCerrar={() => setSolicitudTareas(null)} />
     </TarjetaPanel>
   )
 }
