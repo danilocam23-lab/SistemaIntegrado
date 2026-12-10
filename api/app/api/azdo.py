@@ -4,6 +4,7 @@
 """Router de integración con Azure DevOps."""
 import logging
 import re
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -1594,6 +1595,118 @@ async def esquema_horas_por_feature(
         ]
 
     return resultado
+
+
+_PATRON_MES = re.compile(r"^\d{4}-\d{2}$")
+
+
+@router.get("/esquema/horas-por-persona", dependencies=[permiso("asignaciones.ver")])
+async def esquema_horas_por_persona(
+    mes: str,
+    target: str = "hitss",
+    usuario_id: str | None = None,
+    usuario: Usuario = Depends(usuario_actual),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+) -> list[dict]:
+    """Horas del mes (``completed_work`` por ``fecha_inicio``) de TODAS las Tasks y
+    Bugs de la org, agrupadas por persona y desglosadas por Feature ancestro.
+
+    No depende de que la tarea cuelgue de una Feature: se sube por ``parent_id``
+    (hasta 7 niveles) y las que no tienen ancestro Feature van a ``feature_id`` null.
+    Lee del espejo ``AzdoEsquemaItem``; ordenado por ``completed_work`` desc.
+    """
+    if not _PATRON_MES.match(mes):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "mes debe tener formato YYYY-MM.")
+    anio, num_mes = int(mes[:4]), int(mes[5:])
+    if not 1 <= num_mes <= 12:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "mes debe tener formato YYYY-MM.")
+    inicio = datetime(anio, num_mes, 1)
+    fin = datetime(anio + (num_mes == 12), num_mes % 12 + 1, 1)
+
+    target = _normalizar_target(target)
+    usuario_id_efectivo = await _usuario_id_efectivo(usuario, usuario_id)
+    cfg, _aplicacion_id = await _resolver_config_contexto(ctx, target, None, usuario_id_efectivo)
+    org_key = (
+        normalizar_org_key(cfg.org_url) if cfg else await _resolver_org_key_compartido(target)
+    )
+    if not org_key:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Sin configuración de Azure DevOps.")
+
+    return await _horas_por_persona_mes(org_key, inicio, fin)
+
+
+async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) -> list[dict]:
+    """Agrega horas del rango [inicio, fin) por persona y Feature ancestro."""
+    coleccion = AzdoEsquemaItem.get_pymongo_collection()
+    # Una sola carga mínima de toda la org para resolver ancestros en memoria.
+    nodos: dict[int, tuple[int | None, str, str]] = {}
+    async for d in coleccion.find(
+        {"org_key": org_key},
+        {"azdo_id": 1, "parent_id": 1, "tipo": 1, "titulo": 1, "_id": 0},
+    ):
+        nodos[d["azdo_id"]] = (d.get("parent_id"), d.get("tipo", ""), d.get("titulo", ""))
+
+    cache: dict[int, int | None] = {}
+
+    def feature_de(azdo_id: int | None) -> int | None:
+        actual = azdo_id
+        recorrido: list[int] = []
+        resultado: int | None = None
+        for _nivel in range(8):
+            if actual is None or actual not in nodos:
+                break
+            if actual in cache:
+                resultado = cache[actual]
+                break
+            recorrido.append(actual)
+            padre, tipo, _titulo = nodos[actual]
+            if tipo == "Feature":
+                resultado = actual
+                break
+            actual = padre
+        for visitado in recorrido:
+            cache.setdefault(visitado, resultado)
+        return resultado
+
+    personas: dict[str | None, dict[str, Any]] = {}
+    async for t in coleccion.find(
+        {
+            "org_key": org_key,
+            "tipo": {"$in": list(_TIPOS_CON_HORAS)},
+            "fecha_inicio": {"$gte": inicio, "$lt": fin},
+        },
+        {"azdo_id": 1, "parent_id": 1, "asignado_a": 1, "completed_work": 1, "_id": 0},
+    ):
+        bruto = t.get("asignado_a")
+        email = bruto.strip().lower() if isinstance(bruto, str) and bruto.strip() else None
+        horas = float(t.get("completed_work") or 0)
+        feature_id = feature_de(t.get("parent_id"))
+        persona = personas.setdefault(
+            email, {"email": email, "completed_work": 0.0, "items": 0, "_f": {}}
+        )
+        persona["completed_work"] += horas
+        persona["items"] += 1
+        f = persona["_f"].setdefault(feature_id, {"completed_work": 0.0, "items": 0})
+        f["completed_work"] += horas
+        f["items"] += 1
+
+    salida: list[dict] = []
+    for persona in personas.values():
+        por_feature = [
+            {
+                "feature_id": fid,
+                "titulo": nodos[fid][2] if fid is not None and fid in nodos else None,
+                "completed_work": round(f["completed_work"], 2),
+                "items": f["items"],
+            }
+            for fid, f in persona.pop("_f").items()
+        ]
+        por_feature.sort(key=lambda x: x["completed_work"], reverse=True)
+        persona["completed_work"] = round(persona["completed_work"], 2)
+        persona["por_feature"] = por_feature
+        salida.append(persona)
+    salida.sort(key=lambda x: x["completed_work"], reverse=True)
+    return salida
 
 
 @router.get("/esquema/detalle-feature", dependencies=[permiso("asignaciones.ver")])

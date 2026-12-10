@@ -9,13 +9,10 @@
  */
 
 import type { Persona, Requerimiento } from '../../types'
-import { nivelCarga } from './carga'
-import type { NivelCarga } from './carga'
 import { ROLES_EXCLUIDOS } from './tipos'
 import type { PersonaCargaEquipo } from './tipos'
 import type { HorasAzureFeatureEntry } from './useHorasAzurePorFeature'
-
-export const SIN_SQUAD = 'Sin squad'
+import type { HorasAzurePersona } from './useHorasAzurePorPersona'
 
 /** Las horas de la metodología son el 90 % de las horas estimadas del requerimiento. */
 export const FACTOR_METODOLOGIA = 0.9
@@ -31,16 +28,20 @@ export function etiquetaRequerimiento(req: Requerimiento): string {
   return nombre ? `${req.codigo_req} · ${recortar(nombre, 40)}` : req.codigo_req
 }
 
+/** Requerimiento completo para tablas: `codigo_req · nombre`. */
+const etiquetaCompleta = (req: Requerimiento) => {
+  const nombre = (req.nombre ?? '').trim()
+  return nombre ? `${req.codigo_req} · ${nombre}` : req.codigo_req
+}
+
 export interface PersonaDashboard {
   id: string
   nombre: string
   /** Correo normalizado (trim + minúsculas) para cruzar con Azure DevOps; '' si no tiene. */
   email: string
   rol: string
-  /** Squads vigentes hoy; `[SIN_SQUAD]` si no tiene ninguno. */
-  squads: string[]
-  carga: PersonaCargaEquipo
-  nivel: NivelCarga
+  /** Carga del mes; `null` si la persona no tiene carga calculada (capacidad y WO = 0). */
+  carga: PersonaCargaEquipo | null
 }
 
 /**
@@ -61,56 +62,31 @@ function cumpleFiltroReq(req: Requerimiento, filtros: FiltrosDashboard): boolean
 
 const hayFiltroReq = (filtros: FiltrosDashboard) => filtros.codigosSc.size > 0 || filtros.requerimientos.size > 0
 
-/** Personas activas con rol operativo (sin `ROLES_EXCLUIDOS`) que tienen carga en el mes. */
+/**
+ * Personas activas con rol operativo (sin `ROLES_EXCLUIDOS`) de la aplicación activa. No exige
+ * carga: si no la tienen, `carga` queda en `null`.
+ */
 export function construirPersonas(
   personas: Persona[],
   cargaPorPersona: Map<string, PersonaCargaEquipo> | null,
 ): PersonaDashboard[] {
-  if (!cargaPorPersona) return []
   const resultado: PersonaDashboard[] = []
   for (const persona of personas) {
     if (!persona.activo || !persona.rol_operativo || ROLES_EXCLUIDOS.includes(persona.rol_operativo)) continue
-    const carga = cargaPorPersona.get(persona.id)
-    if (!carga) continue
-    const squads = (persona.squads ?? []).filter(Boolean)
     resultado.push({
       id: persona.id,
       nombre: persona.nombre,
       email: normalizarEmail(persona.email),
       rol: persona.rol_operativo,
-      squads: squads.length > 0 ? squads : [SIN_SQUAD],
-      carga,
-      nivel: nivelCarga(carga.pct_total),
+      carga: cargaPorPersona?.get(persona.id) ?? null,
     })
   }
-  return resultado.sort((a, b) => b.carga.pct_total - a.carga.pct_total || a.nombre.localeCompare(b.nombre, 'es'))
+  return resultado.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
-/** Ids de requerimientos con asignación activa y vigente en el mes de la persona. */
-function requerimientosVigentesDe(persona: PersonaDashboard): Set<string> {
-  const ids = new Set<string>()
-  for (const asig of persona.carga.asignaciones) {
-    if (asig.tipo === 'activa' && asig.vigente && asig.requerimiento_id) ids.add(asig.requerimiento_id)
-  }
-  return ids
-}
-
-export function filtrarPersonas(
-  personas: PersonaDashboard[],
-  filtros: FiltrosDashboard,
-  requerimientoPorId: Map<string, Requerimiento>,
-): PersonaDashboard[] {
-  const tieneReq = (p: PersonaDashboard) => {
-    for (const id of requerimientosVigentesDe(p)) {
-      const req = requerimientoPorId.get(id)
-      if (req && cumpleFiltroReq(req, filtros)) return true
-    }
-    return false
-  }
-  return personas.filter((p) =>
-    (filtros.roles.size === 0 || filtros.roles.has(p.rol)) &&
-    (!hayFiltroReq(filtros) || tieneReq(p)),
-  )
+/** Filtra por rol. Los filtros de código SC / requerimiento actúan sobre las filas de `construirCargaDesarrolladores`. */
+export function filtrarPersonas(personas: PersonaDashboard[], filtros: FiltrosDashboard): PersonaDashboard[] {
+  return personas.filter((p) => filtros.roles.size === 0 || filtros.roles.has(p.rol))
 }
 
 export function opcionesRol(personas: PersonaDashboard[]): string[] {
@@ -153,8 +129,8 @@ export function resumirDashboard(
   }
   for (const { id, carga } of personas) {
     resumen.horasAzure += horasAzurePorPersona.get(id) ?? 0
-    resumen.capacidadHoras += carga.capacidad_horas
-    resumen.woVencidas += carga.wo_vencidas ?? 0
+    resumen.capacidadHoras += carga?.capacidad_horas ?? 0
+    resumen.woVencidas += carga?.wo_vencidas ?? 0
   }
   return resumen
 }
@@ -178,7 +154,7 @@ export function requerimientosConPersonas(
 ): RequerimientoConPersonas[] {
   const porReq = new Map<string, Set<string>>()
   for (const persona of personas) {
-    for (const asig of persona.carga.asignaciones) {
+    for (const asig of persona.carga?.asignaciones ?? []) {
       if (asig.tipo !== 'activa' || !asig.vigente || !asig.requerimiento_id) continue
       const set = porReq.get(asig.requerimiento_id) ?? new Set<string>()
       set.add(persona.id)
@@ -211,53 +187,103 @@ export function filtrarRequerimientos(
   return requerimientos.filter((r) => r.requerimiento !== null && cumpleFiltroReq(r.requerimiento, filtros))
 }
 
-export interface HorasRequerimientoPersona {
-  id: string
+export interface HorasFeaturePersona {
+  /** Clave única de la fila dentro de la persona. */
+  clave: string
+  tipo: 'requerimiento' | 'feature' | 'sin_feature'
+  /** Código SC y requerimiento (código · nombre) si la Feature está vinculada a un requerimiento. */
   codigoSc: string
-  codigoReq: string
-  nombre: string
-  /** Horas completadas en el mes por la persona en la Feature del requerimiento (0 sin Feature o sin correo). */
+  requerimiento: string
+  /** `Feature <id> · <título>` si no está vinculada; 'Sin Feature (soporte y otras tareas)' si no hay Feature. */
+  descripcion: string
+  /** completed_work de la persona en el mes. */
   horas: number
+  items: number
 }
 
 export interface FilaDesarrollador {
   persona: PersonaDashboard
-  /** Suma de las horas de sus requerimientos activos vigentes. */
+  /** completed_work del mes de la persona (suma de sus filas). */
   horas: number
-  requerimientos: HorasRequerimientoPersona[]
+  items: number
+  filas: HorasFeaturePersona[]
+}
+
+export interface CorreosSinPersona {
+  correos: number
+  horas: number
 }
 
 /**
- * Por persona: horas trabajadas en el mes según Azure (`completed_por_mes[mes]`, cruce por
- * email sobre las entradas de la Feature de cada requerimiento activo vigente) y su desglose
- * por requerimiento. Ordenadas por horas descendente.
+ * Por persona de la aplicación: horas del mes según Azure (`/azdo/esquema/horas-por-persona`,
+ * cruce por email), con y sin Feature. El desglose por Feature se liga a un requerimiento por
+ * `id_azure_hitss` (se consideran TODOS los requerimientos). Con filtros de código SC /
+ * requerimiento, solo quedan las filas de requerimientos que los cumplen (y se ocultan las
+ * personas sin filas). Ordenadas por horas descendente.
  */
 export function construirCargaDesarrolladores(
   personas: PersonaDashboard[],
-  requerimientoPorId: Map<string, Requerimiento>,
-  horasPorFeature: Map<number, HorasAzureFeatureEntry[]>,
-  mes: string,
+  requerimientos: Requerimiento[],
+  horasPorEmail: Map<string, HorasAzurePersona>,
+  filtros: FiltrosDashboard,
 ): FilaDesarrollador[] {
-  const filas: FilaDesarrollador[] = personas.map((persona) => {
-    const requerimientos: HorasRequerimientoPersona[] = []
-    for (const id of requerimientosVigentesDe(persona)) {
-      const req = requerimientoPorId.get(id)
-      if (!req) continue
-      let horas = 0
-      if (persona.email && req.id_azure_hitss !== null) {
-        for (const entrada of horasPorFeature.get(req.id_azure_hitss) ?? []) {
-          if (normalizarEmail(entrada.email) === persona.email) horas += entrada.completed_por_mes?.[mes] ?? 0
-        }
-      }
-      requerimientos.push({ id, codigoSc: codigoScDe(req), codigoReq: req.codigo_req, nombre: (req.nombre ?? '').trim(), horas })
+  const requerimientoPorFeature = new Map<number, Requerimiento>()
+  for (const req of requerimientos) {
+    if (req.id_azure_hitss !== null && !requerimientoPorFeature.has(req.id_azure_hitss)) {
+      requerimientoPorFeature.set(req.id_azure_hitss, req)
     }
-    requerimientos.sort((a, b) =>
-      b.horas - a.horas ||
-      a.codigoSc.localeCompare(b.codigoSc, 'es', { numeric: true }) ||
-      a.codigoReq.localeCompare(b.codigoReq, 'es', { numeric: true }))
-    return { persona, horas: requerimientos.reduce((s, r) => s + r.horas, 0), requerimientos }
-  })
-  return filas.sort((a, b) => b.horas - a.horas || a.persona.nombre.localeCompare(b.persona.nombre, 'es'))
+  }
+  const filtrando = hayFiltroReq(filtros)
+  const resultado: FilaDesarrollador[] = []
+  for (const persona of personas) {
+    const entrada = persona.email ? horasPorEmail.get(persona.email) : undefined
+    const filas: HorasFeaturePersona[] = []
+    for (const f of entrada?.por_feature ?? []) {
+      const req = f.feature_id !== null ? requerimientoPorFeature.get(f.feature_id) : undefined
+      if (filtrando && !(req && cumpleFiltroReq(req, filtros))) continue
+      if (req) {
+        filas.push({
+          clave: `feature-${f.feature_id}`, tipo: 'requerimiento', codigoSc: codigoScDe(req),
+          requerimiento: etiquetaCompleta(req), descripcion: '', horas: f.completed_work, items: f.items,
+        })
+      } else if (f.feature_id !== null) {
+        filas.push({
+          clave: `feature-${f.feature_id}`, tipo: 'feature', codigoSc: '', requerimiento: '',
+          descripcion: `Feature ${f.feature_id}${f.titulo ? ` · ${f.titulo}` : ''}`, horas: f.completed_work, items: f.items,
+        })
+      } else {
+        filas.push({
+          clave: 'sin-feature', tipo: 'sin_feature', codigoSc: '', requerimiento: '',
+          descripcion: 'Sin Feature (soporte y otras tareas)', horas: f.completed_work, items: f.items,
+        })
+      }
+    }
+    if (filtrando && filas.length === 0) continue
+    filas.sort((a, b) => b.horas - a.horas || a.clave.localeCompare(b.clave))
+    resultado.push({
+      persona,
+      horas: filas.reduce((s, r) => s + r.horas, 0),
+      items: filas.reduce((s, r) => s + r.items, 0),
+      filas,
+    })
+  }
+  return resultado.sort((a, b) => b.horas - a.horas || a.persona.nombre.localeCompare(b.persona.nombre, 'es'))
+}
+
+/** Correos de Azure con horas en el mes que no corresponden a ninguna persona de la aplicación activa. */
+export function correosAzureSinPersona(
+  personas: PersonaDashboard[],
+  horasPorEmail: Map<string, HorasAzurePersona>,
+): CorreosSinPersona {
+  const conocidos = new Set(personas.map((p) => p.email).filter(Boolean))
+  let correos = 0
+  let horas = 0
+  for (const [email, entrada] of horasPorEmail) {
+    if (conocidos.has(email) || entrada.completed_work <= 0) continue
+    correos += 1
+    horas += entrada.completed_work
+  }
+  return { correos, horas }
 }
 
 export interface CifrasGanancia {

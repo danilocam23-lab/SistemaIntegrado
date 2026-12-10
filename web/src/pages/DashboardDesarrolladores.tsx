@@ -47,7 +47,7 @@ export default function DashboardDesarrolladores() {
       <EncabezadoPagina
         titulo="Desarrolladores"
         icono={<Icono nombre="grafico-barras" />}
-        descripcion="Horas trabajadas en Azure DevOps y ganancia por requerimiento de la aplicación activa"
+        descripcion="Horas trabajadas en Azure DevOps (todas las tareas del mes, con y sin Feature) y ganancia por requerimiento"
         acciones={(
           <Boton data-analytics-id="dashboard_desarrolladores.recargar" onClick={datos.recargar} disabled={datos.cargando}>
             Actualizar
@@ -91,16 +91,16 @@ export default function DashboardDesarrolladores() {
           </div>
         ) : datos.todas.length === 0 ? (
           <div role="status">
-            <Aviso>No hay personas activas con carga calculada para {mesNombre} en la aplicación activa.</Aviso>
+            <Aviso>No hay personas activas con rol operativo en la aplicación activa.</Aviso>
           </div>
         ) : (
           <>
-            {datos.personas.length === 0 ? (
+            {azureListo && datos.personas.length === 0 ? (
               <div role="status"><Aviso>Ninguna persona cumple los filtros seleccionados.</Aviso></div>
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <Kpi rotulo="Personas" valor={resumen.personas} nota={hayFiltros ? `de ${datos.todas.length} en total` : 'activas con carga'} />
+                  <Kpi rotulo="Personas" valor={resumen.personas} nota={hayFiltros ? `de ${datos.todas.length} en total` : 'activas con rol operativo'} />
                   <Kpi
                     rotulo="Horas trabajadas (Azure)"
                     valor={azureListo
@@ -127,6 +127,15 @@ export default function DashboardDesarrolladores() {
                       <Aviso tono="error">{datos.errorAzure}. No se muestran cifras mezcladas; usa «Actualizar» para reintentar.</Aviso>
                     </div>
                   )
+                )}
+
+                {azureListo && datos.correosSinPersona.correos > 0 && (
+                  <Aviso>
+                    {datos.correosSinPersona.correos} correo{datos.correosSinPersona.correos === 1 ? '' : 's'} de Azure DevOps
+                    con {formatearHorasAprox(datos.correosSinPersona.horas)} h en {mesNombre} no
+                    corresponde{datos.correosSinPersona.correos === 1 ? '' : 'n'} a ninguna persona de la aplicación activa
+                    y no se incluye{datos.correosSinPersona.correos === 1 ? '' : 'n'} en estas cifras.
+                  </Aviso>
                 )}
 
                 {azureListo && <ListaSinHorasAzure personas={datos.personasSinHorasAzure} mesNombre={mesNombre} />}

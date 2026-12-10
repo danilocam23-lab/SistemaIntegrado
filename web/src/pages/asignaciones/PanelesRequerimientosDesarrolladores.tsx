@@ -25,8 +25,8 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
     <Tarjeta className="min-w-0 space-y-3">
       <h3 className="titulo-seccion">Carga por desarrollador</h3>
       <p className="text-sm text-slate-600">
-        Horas completadas en Azure DevOps en {mesNombre} por persona (cruce por correo) en las Features de sus
-        requerimientos activos vigentes. Despliega una fila para ver el detalle por requerimiento.
+        Horas completadas en Azure DevOps en {mesNombre} por persona (cruce por correo). Incluye todas las tareas de
+        Azure del mes, con y sin Feature. Despliega una fila para ver el detalle por Feature o requerimiento.
       </p>
       <TablaScroll>
         <table className="tabla">
@@ -34,6 +34,7 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
             <tr>
               <th>Desarrollador</th>
               <th className="text-right">Horas Azure del mes</th>
+              <th className="text-right">Tareas</th>
             </tr>
           </thead>
           <tbody>
@@ -46,7 +47,7 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                       variante="fantasma" tamano="sm"
                       data-analytics-id="dashboard_desarrolladores.desplegar_persona"
                       aria-expanded={abierta}
-                      aria-label={`${abierta ? 'Contraer' : 'Desplegar'} requerimientos de ${f.persona.nombre}`}
+                      aria-label={`${abierta ? 'Contraer' : 'Desplegar'} detalle de ${f.persona.nombre}`}
                       icono={<Icono nombre={abierta ? 'chevron-abajo' : 'chevron-derecha'} />}
                       onClick={() => alternar(f.persona.id)}
                     >
@@ -55,12 +56,13 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                     {!f.persona.email && <span className="ml-2 text-xs text-slate-500">sin correo</span>}
                   </td>
                   <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
+                  <td className="text-right">{f.persona.email ? f.items : '—'}</td>
                 </tr>,
                 abierta && (
                   <tr key={`${f.persona.id}-detalle`}>
-                    <td colSpan={2}>
-                      {f.requerimientos.length === 0 ? (
-                        <p className="text-sm text-slate-600">Sin requerimientos activos vigentes en {mesNombre}.</p>
+                    <td colSpan={3}>
+                      {f.filas.length === 0 ? (
+                        <p className="text-sm text-slate-600">Sin horas registradas en Azure en {mesNombre}.</p>
                       ) : (
                         <TablaScroll>
                           <table className="tabla">
@@ -69,21 +71,24 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
                                 <th>Código SC</th>
                                 <th>Requerimiento</th>
                                 <th className="text-right">Horas Azure del mes</th>
+                                <th className="text-right">Tareas</th>
                               </tr>
                             </thead>
                             <tbody>
-                              {f.requerimientos.map((r) => (
-                                <tr key={r.id}>
+                              {f.filas.map((r) => (
+                                <tr key={r.clave}>
                                   <td>{r.codigoSc || '—'}</td>
-                                  <td>{r.codigoReq}{r.nombre ? ` · ${r.nombre}` : ''}</td>
-                                  <td className="text-right">{f.persona.email ? formatearHoras(r.horas) : '—'}</td>
+                                  <td>{r.tipo === 'requerimiento' ? r.requerimiento : r.descripcion}</td>
+                                  <td className="text-right">{formatearHoras(r.horas)}</td>
+                                  <td className="text-right">{r.items}</td>
                                 </tr>
                               ))}
                             </tbody>
                             <tfoot>
                               <tr className="font-semibold">
                                 <td colSpan={2}>Total</td>
-                                <td className="text-right">{f.persona.email ? formatearHoras(f.horas) : '—'}</td>
+                                <td className="text-right">{formatearHoras(f.horas)}</td>
+                                <td className="text-right">{f.items}</td>
                               </tr>
                             </tfoot>
                           </table>
@@ -99,6 +104,7 @@ export function TablaCargaDesarrolladores({ filas, mesNombre }: { filas: FilaDes
             <tr className="font-semibold">
               <td>Total · {filas.length} persona{filas.length === 1 ? '' : 's'}</td>
               <td className="text-right">{formatearHoras(total)}</td>
+              <td className="text-right">{filas.reduce((s, f) => s + f.items, 0)}</td>
             </tr>
           </tfoot>
         </table>
@@ -189,7 +195,7 @@ export function ListaSinHorasAzure({ personas, mesNombre }: { personas: PersonaD
         <>
           <p className="text-sm text-slate-600">
             {personas.length} persona{personas.length === 1 ? '' : 's'} sin horas completadas en Azure DevOps en {mesNombre}
-            (sin correo que coincida, sin Feature vinculada o sin horas registradas).
+            (sin correo que coincida en Azure o sin horas registradas).
           </p>
           <ul className="flex flex-wrap gap-2">
             {personas.map((p) => (
