@@ -1506,6 +1506,10 @@ async def esquema_sync_estado(
 
 _TIPOS_CON_HORAS = ("Task", "Bug")
 
+# Solo las tareas en este estado cuentan para las horas (``completed_work``) del espejo.
+# Único lugar donde se define; los demás estados (To Do, In Progress, Removed) se excluyen.
+ESTADO_TAREA_CONTADA = "Done"
+
 # Política de mes de las horas: la fecha efectiva de un ítem es ``fecha_fin``
 # (FinishDate) si existe; si no, ``fecha_inicio`` (respaldo para datos del espejo
 # aún sin re-sincronizar). Único lugar donde se define; usar estos helpers.
@@ -1557,7 +1561,9 @@ async def esquema_horas_por_feature(
     usuario: Usuario = Depends(usuario_actual),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> dict:
-    """Horas de las Tasks y Bugs descendientes de una o varias Features, por persona.
+    """Horas de Tasks y Bugs Done descendientes de una o varias Features, por persona.
+
+    Solo cuentan los ítems con ``estado == ESTADO_TAREA_CONTADA`` ("Done").
 
     Cada persona incluye ``meses`` y ``completed_por_mes`` (``completed_work`` por
     mes ``YYYY-MM`` de la fecha efectiva —``fecha_fin``, con respaldo a ``fecha_inicio``—;
@@ -1594,7 +1600,7 @@ async def esquema_horas_por_feature(
         meses_por_persona: dict[str | None, set[str]] = {}
         completed_mes_por_persona: dict[str | None, dict[str, float]] = {}
         for doc in descendientes:
-            if doc.tipo not in _TIPOS_CON_HORAS:
+            if doc.tipo not in _TIPOS_CON_HORAS or doc.estado != ESTADO_TAREA_CONTADA:
                 continue
             fecha_ef = _fecha_efectiva(doc)
             if fecha_ef:
@@ -1637,8 +1643,8 @@ async def esquema_horas_por_persona(
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> list[dict]:
     """Horas del mes (``completed_work`` por fecha efectiva: ``fecha_fin``, con respaldo
-    a ``fecha_inicio``) de TODAS las Tasks y
-    Bugs de la org, agrupadas por persona y desglosadas por Feature ancestro.
+    a ``fecha_inicio``) de TODAS las Tasks y Bugs en estado Done (``ESTADO_TAREA_CONTADA``)
+    de la org, agrupadas por persona y desglosadas por Feature ancestro.
 
     No depende de que la tarea cuelgue de una Feature: se sube por ``parent_id``
     (hasta 7 niveles) y las que no tienen ancestro Feature van a ``feature_id`` null.
@@ -1722,7 +1728,7 @@ async def esquema_tareas_por_persona(
     usuario: Usuario = Depends(usuario_actual),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> list[dict]:
-    """Tasks y Bugs de una persona en el mes (misma base que ``horas-por-persona``).
+    """Tasks y Bugs Done de una persona en el mes (misma base que ``horas-por-persona``).
 
     ``feature_id`` limita a las tareas bajo esa Feature; ``sin_feature=true`` a las
     que no tienen Feature ancestro; sin ninguno, todas las del correo en el mes.
@@ -1741,6 +1747,7 @@ async def esquema_tareas_por_persona(
         {
             "org_key": org_key,
             "tipo": {"$in": list(_TIPOS_CON_HORAS)},
+            "estado": ESTADO_TAREA_CONTADA,
             **_filtro_mes_efectivo(inicio, fin),
             "$expr": {"$eq": [{"$toLower": {"$trim": {"input": "$asignado_a"}}}, correo]},
         },
@@ -1783,7 +1790,10 @@ async def esquema_tareas_por_persona(
 
 
 async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) -> list[dict]:
-    """Agrega horas del rango [inicio, fin) por persona y Feature ancestro."""
+    """Agrega horas del rango [inicio, fin) por persona y Feature ancestro.
+
+    Solo cuenta Tasks/Bugs con ``estado == ESTADO_TAREA_CONTADA`` ("Done").
+    """
     coleccion = AzdoEsquemaItem.get_pymongo_collection()
     # Una sola carga mínima de toda la org para resolver ancestros en memoria.
     nodos, feature_de = await _cargar_nodos_y_resolutor(org_key)
@@ -1793,6 +1803,7 @@ async def _horas_por_persona_mes(org_key: str, inicio: datetime, fin: datetime) 
         {
             "org_key": org_key,
             "tipo": {"$in": list(_TIPOS_CON_HORAS)},
+            "estado": ESTADO_TAREA_CONTADA,
             **_filtro_mes_efectivo(inicio, fin),
         },
         {"azdo_id": 1, "parent_id": 1, "asignado_a": 1, "completed_work": 1, "_id": 0},
@@ -1838,7 +1849,8 @@ async def esquema_detalle_feature(
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> dict:
     """Desglose de horas trabajadas (``completed_work``) de una Feature, por
-    Sprint y por Mes, a partir de sus Tasks y Bugs descendientes.
+    Sprint y por Mes, a partir de sus Tasks y Bugs descendientes en estado Done
+    (``ESTADO_TAREA_CONTADA``).
 
     Lee del espejo sincronizado ``AzdoEsquemaItem`` (no consulta Azure DevOps en
     vivo). Exige ``asignaciones.ver`` en vez de ``azure_devops.ver`` como el
@@ -1861,7 +1873,7 @@ async def esquema_detalle_feature(
     por_sprint: dict[str, dict[str | None, float]] = {}
     por_mes: dict[str, dict[str | None, float]] = {}
     for doc in descendientes:
-        if doc.tipo not in _TIPOS_CON_HORAS:
+        if doc.tipo not in _TIPOS_CON_HORAS or doc.estado != ESTADO_TAREA_CONTADA:
             continue
         sprint = doc.iteration_path or "Sin sprint"
         por_sprint.setdefault(sprint, {})
