@@ -18,6 +18,7 @@ interface Args {
   roles: string[]
   tiposContratacion: string[]
   esGerente: boolean
+  puedeVerContratacion: boolean
   puedeGuardar: boolean
   modoConsolidado: boolean
   aplicacionActiva: string
@@ -35,6 +36,7 @@ export function useFormularioPersona({
   roles,
   tiposContratacion,
   esGerente,
+  puedeVerContratacion,
   puedeGuardar,
   modoConsolidado,
   aplicacionActiva,
@@ -112,9 +114,10 @@ export function useFormularioPersona({
       nombre: nombre.trim(),
       email: email.trim() || null,
       rol_operativo: rol,
-      tipo_contratacion: tipo || null,
       activo,
     }
+    // Sin permiso de contratación el campo no viaja: el PUT es parcial y el backend conserva el valor.
+    if (puedeVerContratacion) payload.tipo_contratacion = tipo || null
     // `squads` es derivado de las membresías: solo viaja en el alta (arranca las membresías).
     if (!persona) payload.squads = squads
     if (esGerente) {

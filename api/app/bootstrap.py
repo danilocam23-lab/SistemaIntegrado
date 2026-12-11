@@ -36,6 +36,18 @@ MIGRACION_PERMISOS: dict[str, tuple[str, ...]] = {
     "viewer": ("personas.ver_valores", "dashboard.desarrolladores.ver"),
 }
 
+# Migración de UNA SOLA VEZ (con marcador persistente) de los permisos que se separaron de otros
+# existentes: (permiso de origen, permiso nuevo, claves de rol excluidas). Alcanza también a roles
+# personalizados. A diferencia de ``MIGRACION_PERMISOS`` no se reaplica en cada arranque, para no
+# deshacer lo que el admin desmarque después en la UI.
+MARCADOR_SEPARACION_PERMISOS = "separacion_permisos_dashboards_contratacion_v1"
+COLECCION_MIGRACIONES = "migraciones_sistema"
+SEPARACION_PERMISOS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("dashboard.ver", "dashboard.analistas.ver", ()),
+    ("soporte.solicitudes_fabrica.ver", "dashboard.soporte.ver", ()),
+    ("personas.ver", "personas.contratacion.ver", ("admin_app",)),
+)
+
 
 async def _asegurar_roles_base() -> dict[str, Rol]:
     roles: dict[str, Rol] = {}
@@ -81,6 +93,41 @@ async def migrar_permisos_roles_base() -> int:
         _log.exception("Falló la migración de permisos de roles base (se ignora)")
     _log.info("Migración de permisos de roles base: %d rol(es) actualizado(s)", actualizados)
     return actualizados
+
+
+async def migrar_separacion_permisos() -> int:
+    """Concede, una sola vez, los permisos de dashboards y contratación a roles existentes.
+
+    Quien tenía ``dashboard.ver`` recibe ``dashboard.analistas.ver``; quien tenía
+    ``soporte.solicitudes_fabrica.ver`` recibe ``dashboard.soporte.ver``; quien tenía
+    ``personas.ver`` (salvo ``admin_app``) recibe ``personas.contratacion.ver``. Incluye roles
+    personalizados y omite los que tienen ``"*"``. Usa ``$addToSet`` (atómico, sin pisar cambios
+    concurrentes). El marcador vive en una colección propia (no en ``Configuracion``, que se lista
+    en pantalla) y solo se escribe si todo terminó bien, así que es reintentable. Nunca
+    interrumpe el arranque. Devuelve cuántos roles modificó.
+    """
+    modificados = 0
+    try:
+        coleccion = Rol.get_pymongo_collection()
+        marcadores = coleccion.database[COLECCION_MIGRACIONES]
+        if await marcadores.find_one({"_id": MARCADOR_SEPARACION_PERMISOS}) is not None:
+            return 0
+        for origen, nuevo, excluidos in SEPARACION_PERMISOS:
+            filtro: dict = {"permisos": {"$all": [origen], "$nin": ["*", nuevo]}}
+            if excluidos:
+                filtro["clave"] = {"$nin": list(excluidos)}
+            resultado = await coleccion.update_many(filtro, {"$addToSet": {"permisos": nuevo}})
+            modificados += resultado.modified_count
+            _log.info("Separación de permisos: %s -> %s en %d rol(es)", origen, nuevo,
+                      resultado.modified_count)
+        await marcadores.update_one(
+            {"_id": MARCADOR_SEPARACION_PERMISOS},
+            {"$set": {"aplicada_en": datetime.now(UTC)}},
+            upsert=True,
+        )
+    except Exception:
+        _log.exception("Falló la migración de separación de permisos (se reintentará)")
+    return modificados
 
 
 _CAMPOS_LEGACY_SIGUIENTE_ANIO = (
@@ -208,7 +255,9 @@ async def bootstrap() -> None:
     await sembrar_tema_estacional()
 
     roles = await _asegurar_roles_base()
-    if await migrar_permisos_roles_base():
+    migrados_base = await migrar_permisos_roles_base()
+    migrados_separacion = await migrar_separacion_permisos()
+    if migrados_base or migrados_separacion:
         # Refresca los roles en memoria con los permisos migrados.
         roles = await _asegurar_roles_base()
     await _eliminar_roles_obsoletos(roles)

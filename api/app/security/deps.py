@@ -140,6 +140,32 @@ def permiso(nombre: str) -> Any:
     return Depends(requiere_permiso(nombre))
 
 
+def requiere_algun_permiso(*permisos: str):
+    """Dependencia que exige AL MENOS UNO de los permisos dados (patrón OR).
+
+    Reutiliza ``tiene_permiso`` (por tanto respeta ``"*"``). Marca la clausura con
+    ``.permiso_requerido`` = el primero de la lista, que es el que publica OpenAPI.
+    """
+    if not permisos:
+        raise ValueError("requiere_algun_permiso necesita al menos un permiso")
+
+    async def _dep(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
+        for permiso in permisos:
+            if await tiene_permiso(usuario, permiso):
+                return usuario
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, f"Falta alguno de los permisos: {', '.join(permisos)}"
+        )
+
+    _dep.permiso_requerido = permisos[0]  # type: ignore[attr-defined]
+    return _dep
+
+
+def algun_permiso(*nombres: str) -> Any:
+    """Azúcar sobre ``Depends(requiere_algun_permiso(...))``, análogo a ``permiso()``."""
+    return Depends(requiere_algun_permiso(*nombres))
+
+
 def calls_de_ruta(route: APIRoute) -> list[Any]:
     """Todas las funciones (``Dependant.call``) del árbol de dependencias de una
     ruta, a cualquier profundidad, sin duplicados.

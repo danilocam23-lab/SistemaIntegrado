@@ -22,6 +22,7 @@ interface Props {
   roles: string[]
   tiposContratacion: string[]
   esGerente: boolean
+  puedeVerContratacion: boolean
   puedeEditar: boolean
   puedeCrear: boolean
   puedeEliminar: boolean
@@ -59,6 +60,7 @@ export function PanelPersona(props: Props) {
     roles: props.roles,
     tiposContratacion: props.tiposContratacion,
     esGerente,
+    puedeVerContratacion: props.puedeVerContratacion,
     puedeGuardar,
     modoConsolidado,
     aplicacionActiva: props.aplicacionActiva,
@@ -140,7 +142,7 @@ export function PanelPersona(props: Props) {
 
         <Seccion
           titulo="Rol operativo"
-          nota={sinContratacion && 'LT_EPM es personal del cliente: no lleva contratación ni valores (igual que hoy).'}
+          nota={sinContratacion && props.puedeVerContratacion && 'LT_EPM es personal del cliente: no lleva contratación ni valores (igual que hoy).'}
         >
           <Selector data-analytics-id="personas.rol"
             etiqueta="Rol"
@@ -153,7 +155,7 @@ export function PanelPersona(props: Props) {
               <option key={r} value={r}>{r}</option>
             ))}
           </Selector>
-          {!sinContratacion && (
+          {!sinContratacion && props.puedeVerContratacion && (
             <Selector data-analytics-id="personas.tipo_contratacion"
               etiqueta="Tipo de contratación"
               value={f.tipo}

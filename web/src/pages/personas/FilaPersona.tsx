@@ -23,6 +23,8 @@ function dinero(valor: number | undefined): string {
 interface Props {
   persona: Persona
   verValores: boolean
+  /** Sin `personas.contratacion.ver` no se renderiza la celda de contratación. */
+  mostrarContratacion: boolean
   puedeEditar: boolean
   puedeEliminar: boolean
   ocupada: boolean
@@ -58,6 +60,7 @@ function ChipSquad({ d, destacado }: { d: SquadDetalle; destacado: boolean }) {
 export function FilaPersona({
   persona: p,
   verValores,
+  mostrarContratacion,
   puedeEditar,
   puedeEliminar,
   ocupada,
@@ -139,20 +142,22 @@ export function FilaPersona({
         )}
       </div>
 
-      <div className={cx('hidden min-w-0 text-xs md:block', COL_CONTRATACION)}>
-        {sinContratacion ? (
-          <span className="text-slate-400">No aplica ({ROL_SIN_CONTRATACION})</span>
-        ) : (
-          <>
-            <span className="block truncate text-slate-700">{p.tipo_contratacion ?? '—'}</span>
-            {mostrarValores && (
-              <span className="block truncate font-mono text-slate-500">
-                {dinero(p.valor_persona)} · per. {dinero(p.valor_perifericos)}
-              </span>
-            )}
-          </>
-        )}
-      </div>
+      {mostrarContratacion && (
+        <div className={cx('hidden min-w-0 text-xs md:block', COL_CONTRATACION)}>
+          {sinContratacion ? (
+            <span className="text-slate-400">No aplica ({ROL_SIN_CONTRATACION})</span>
+          ) : (
+            <>
+              <span className="block truncate text-slate-700">{p.tipo_contratacion ?? '—'}</span>
+              {mostrarValores && (
+                <span className="block truncate font-mono text-slate-500">
+                  {dinero(p.valor_persona)} · per. {dinero(p.valor_perifericos)}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className={cx('flex items-center gap-2', COL_ACTIVA)}>
         {puedeEditar ? (

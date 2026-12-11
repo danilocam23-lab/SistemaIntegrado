@@ -45,6 +45,7 @@ function ContenidoPersonas() {
   const puedeEliminar = tienePermiso('personas.eliminar')
   const puedeDeduplicar = tienePermiso('admin.acceso')
   const esGerente = tienePermiso('personas.ver_valores')
+  const puedeVerContratacion = tienePermiso('personas.contratacion.ver')
 
   const datos = useDatosPersonas(puedeDeduplicar)
   const { personas } = datos
@@ -85,7 +86,8 @@ function ContenidoPersonas() {
         nombre: p.nombre,
         email: p.email,
         rol_operativo: p.rol_operativo,
-        tipo_contratacion: p.tipo_contratacion ?? null,
+        // Sin permiso de contratación no se envía: el PUT es parcial y el backend la conserva.
+        ...(puedeVerContratacion ? { tipo_contratacion: p.tipo_contratacion ?? null } : {}),
         activo: !p.activo,
         es_lider_tecnico: p.es_lider_tecnico ?? false,
         permite_sobrecarga: p.permite_sobrecarga ?? false,
@@ -166,7 +168,7 @@ function ContenidoPersonas() {
           <>
             <Boton
               variante="exito"
-              onClick={() => exportarPersonasExcel(filtros.filtradas, esGerente)}
+              onClick={() => exportarPersonasExcel(filtros.filtradas, esGerente, puedeVerContratacion)}
               disabled={filtros.filtradas.length === 0}
               title="Exporta a Excel el listado de personas actualmente filtrado"
             >
@@ -247,7 +249,8 @@ function ContenidoPersonas() {
             contrataciones={filtros.opcionesContratacion}
             vista={filtros.vista}
             onVista={filtros.setVista}
-            mostrarControlValores={esGerente}
+            mostrarContratacion={puedeVerContratacion}
+            mostrarControlValores={esGerente && puedeVerContratacion}
             verValores={verValores}
             onVerValores={setVerValores}
           />
@@ -268,6 +271,7 @@ function ContenidoPersonas() {
               colapsados={filtros.colapsados}
               onAlternarGrupo={filtros.alternarGrupo}
               verValores={mostrarValores}
+              mostrarContratacion={puedeVerContratacion}
               puedeEditar={puedeEditar}
               puedeEliminar={puedeEliminar}
               idOcupada={idOcupada}
@@ -290,6 +294,7 @@ function ContenidoPersonas() {
           roles={datos.roles}
           tiposContratacion={datos.tiposContratacion}
           esGerente={esGerente}
+          puedeVerContratacion={puedeVerContratacion}
           puedeEditar={puedeEditar}
           puedeCrear={puedeCrear}
           puedeEliminar={puedeEliminar}

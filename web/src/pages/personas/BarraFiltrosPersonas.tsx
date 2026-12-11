@@ -15,7 +15,9 @@ interface Props {
   contrataciones: string[]
   vista: VistaPersonas
   onVista: (vista: VistaPersonas) => void
-  /** Solo con `personas.ver_valores`; si es `false` no existe el control. */
+  /** Solo con `personas.contratacion.ver`; si es `false` no existe el filtro. */
+  mostrarContratacion: boolean
+  /** Solo con `personas.ver_valores` y contratación visible; si es `false` no existe el control. */
   mostrarControlValores: boolean
   verValores: boolean
   onVerValores: (ver: boolean) => void
@@ -74,6 +76,7 @@ export function BarraFiltrosPersonas({
   contrataciones,
   vista,
   onVista,
+  mostrarContratacion,
   mostrarControlValores,
   verValores,
   onVerValores,
@@ -99,16 +102,18 @@ export function BarraFiltrosPersonas({
           <option key={s} value={s}>{s}</option>
         ))}
       </Selector>
-      <Selector
-        etiqueta="Contratación"
-        value={filtros.contratacion}
-        onChange={(e) => onCambiar({ contratacion: e.target.value })}
-      >
-        <option value="">Todas</option>
-        {contrataciones.map((c) => (
-          <option key={c} value={c}>{c}</option>
-        ))}
-      </Selector>
+      {mostrarContratacion && (
+        <Selector
+          etiqueta="Contratación"
+          value={filtros.contratacion}
+          onChange={(e) => onCambiar({ contratacion: e.target.value })}
+        >
+          <option value="">Todas</option>
+          {contrataciones.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </Selector>
+      )}
       <Segmentado
         etiqueta="Estado"
         opciones={ESTADOS}

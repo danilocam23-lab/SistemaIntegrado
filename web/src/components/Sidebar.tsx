@@ -31,11 +31,11 @@ const GRUPOS: Grupo[] = [
     icono: 'panel',
     items: [
       { to: '/dashboard', label: 'Dashboard', icono: 'panel', permiso: 'dashboard.ver' },
-      { to: '/dashboard-analistas', label: 'Analista de requerimientos', icono: 'personas', permiso: 'dashboard.ver' },
+      { to: '/dashboard-analistas', label: 'Analista de requerimientos', icono: 'personas', permiso: 'dashboard.analistas.ver' },
       { to: '/dashboard-estados', label: 'Estados', icono: 'marcador', permiso: 'dashboard.estados.ver' },
       { to: '/dashboard-backlog', label: 'Backlog', icono: 'portafolio', permiso: 'dashboard.squad.ver' },
       { to: '/dashboard-desarrolladores', label: 'Desarrolladores', icono: 'grafico-barras', permiso: 'dashboard.desarrolladores.ver' },
-      { to: '/dashboard-soporte', label: 'Soporte', icono: 'fabrica', permiso: 'soporte.solicitudes_fabrica.ver' },
+      { to: '/dashboard-soporte', label: 'Soporte', icono: 'fabrica', permiso: 'dashboard.soporte.ver' },
     ],
   },
   {

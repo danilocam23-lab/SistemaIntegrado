@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion
-from app.security.deps import permiso
+from app.security.deps import algun_permiso, permiso
 from app.security.rbac import PERM_ADMIN_ACCESO
 from app.services.soporte_solicitudes_fabrica_service import (
     REGEX_ESTADO_WO_CERRADO,
@@ -18,6 +18,9 @@ from app.services.soporte_solicitudes_fabrica_service import (
     estado_wo_cerrado,
 )
 from app.services.vigencia import hoy_bogota
+
+# El dashboard de soporte se lee con su permiso propio o con el de solicitudes de fábrica.
+_PERMISO_DASHBOARD = algun_permiso("dashboard.soporte.ver", "soporte.solicitudes_fabrica.ver")
 
 router = APIRouter(prefix="/soporte/solicitudes-fabrica", tags=["soporte"])
 # Alias con el contrato corto ``/soporte/wo-proximas-vencer`` (mismo handler).
@@ -66,7 +69,7 @@ async def dashboard_agregado(
     fecha_fin_real_desde: str | None = Query(None, pattern=_PATRON_FECHA),
     fecha_fin_real_hasta: str | None = Query(None, pattern=_PATRON_FECHA),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
-    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+    _: object = _PERMISO_DASHBOARD,
 ) -> dict:
     """Conteos de WO únicas por líder, task, ASGRP y CI, agregados en MongoDB.
 
@@ -80,7 +83,7 @@ async def dashboard_agregado(
 @router_alias.get("/dashboard-opciones")
 async def dashboard_opciones(
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
-    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+    _: object = _PERMISO_DASHBOARD,
 ) -> dict:
     """Valores distintos ordenados de líder, task, ASGRP y CI (sin filtros)."""
     return await SoporteSolicitudesFabricaService.dashboard_opciones(ctx)
@@ -98,7 +101,7 @@ async def dashboard_detalle(
     fecha_fin_real_desde: str | None = Query(None, pattern=_PATRON_FECHA),
     fecha_fin_real_hasta: str | None = Query(None, pattern=_PATRON_FECHA),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
-    _: object = permiso("soporte.solicitudes_fabrica.ver"),
+    _: object = _PERMISO_DASHBOARD,
 ) -> dict:
     """WO (solo campos mínimos) de un grupo del dashboard; sin ``valor`` devuelve todas.
 

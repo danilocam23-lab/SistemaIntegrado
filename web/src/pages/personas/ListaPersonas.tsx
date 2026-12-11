@@ -28,6 +28,8 @@ interface Props {
   colapsados: Set<string>
   onAlternarGrupo: (rol: string) => void
   verValores: boolean
+  /** Sin `personas.contratacion.ver` no hay columna de contratación. */
+  mostrarContratacion: boolean
   puedeEditar: boolean
   puedeEliminar: boolean
   idOcupada: string
@@ -40,7 +42,7 @@ interface Props {
   onAlternarActivo: (persona: Persona) => void
 }
 
-function EncabezadoColumnas() {
+function EncabezadoColumnas({ mostrarContratacion }: { mostrarContratacion: boolean }) {
   return (
     <div
       aria-hidden="true"
@@ -49,7 +51,7 @@ function EncabezadoColumnas() {
       <span className="min-w-[220px] flex-1">Persona</span>
       <span className={COL_ROL}>Rol</span>
       <span className={COL_SQUADS}>Squads</span>
-      <span className={COL_CONTRATACION}>Contratación</span>
+      {mostrarContratacion && <span className={COL_CONTRATACION}>Contratación</span>}
       <span className={COL_ACTIVA}>Activa</span>
       <span className={COL_ACCIONES}>Acciones</span>
     </div>
@@ -66,6 +68,7 @@ export function ListaPersonas(props: Props) {
         key={p.id}
         persona={p}
         verValores={props.verValores}
+        mostrarContratacion={props.mostrarContratacion}
         puedeEditar={props.puedeEditar}
         puedeEliminar={props.puedeEliminar}
         ocupada={props.idOcupada === p.id}
@@ -116,7 +119,7 @@ export function ListaPersonas(props: Props) {
   const hasta = Math.min(pagina * TAMANIO_PAGINA, filtradas.length)
   return (
     <div className="tarjeta overflow-hidden">
-      <EncabezadoColumnas />
+      <EncabezadoColumnas mostrarContratacion={props.mostrarContratacion} />
       <ul>{paginaActual.map(fila)}</ul>
       <div className={cx('flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3 py-2 text-xs text-slate-500')}>
         <span>

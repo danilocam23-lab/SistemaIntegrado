@@ -127,3 +127,47 @@ def test_catalogo_y_roles_base_horas_siguiente_anio():
     assert "requerimientos.editar" not in roles["admin_app"]
     assert especiales.isdisjoint(roles["viewer"])
     assert roles["superadmin"] == ["*"]
+
+
+def test_catalogo_y_roles_base_dashboards_y_contratacion():
+    nuevos = {"dashboard.analistas.ver", "dashboard.soporte.ver", "personas.contratacion.ver"}
+    assert nuevos <= set(PERMISOS_CATALOGO)
+    roles = {rol["clave"]: rol["permisos"] for rol in ROLES_BASE}
+    assert {"dashboard.analistas.ver", "dashboard.soporte.ver"} <= set(roles["admin_app"])
+    assert "personas.contratacion.ver" not in roles["admin_app"]
+    assert nuevos <= set(roles["viewer"])
+
+
+async def test_separacion_permisos_una_sola_vez_y_sin_deshacer_cambios():
+    from app.bootstrap import (
+        COLECCION_MIGRACIONES,
+        MARCADOR_SEPARACION_PERMISOS,
+        migrar_separacion_permisos,
+    )
+
+    coleccion = Rol.get_pymongo_collection()
+    marcadores = coleccion.database[COLECCION_MIGRACIONES]
+    await marcadores.delete_one({"_id": MARCADOR_SEPARACION_PERMISOS})
+    sufijo = uuid.uuid4().hex[:6]
+    a = await Rol(clave=f"t-a-{sufijo}", nombre="A", permisos=[
+        "dashboard.ver", "soporte.solicitudes_fabrica.ver", "personas.ver"]).insert()
+    b = await Rol(clave=f"t-b-{sufijo}", nombre="B", permisos=["*", "dashboard.ver"]).insert()
+    c = await Rol(clave=f"t-c-{sufijo}", nombre="C", permisos=["requerimientos.ver"]).insert()
+    try:
+        await migrar_separacion_permisos()
+        a = await Rol.get(a.id)
+        assert {"dashboard.analistas.ver", "dashboard.soporte.ver",
+                "personas.contratacion.ver"} <= set(a.permisos)
+        assert (await Rol.get(b.id)).permisos == ["*", "dashboard.ver"]
+        assert (await Rol.get(c.id)).permisos == ["requerimientos.ver"]
+        admin = await _rol("admin_app")
+        assert "personas.contratacion.ver" not in admin.permisos
+
+        # El admin desmarca un permiso: una segunda pasada no lo restituye.
+        a.permisos = [p for p in a.permisos if p != "dashboard.soporte.ver"]
+        await a.save()
+        assert await migrar_separacion_permisos() == 0
+        assert "dashboard.soporte.ver" not in (await Rol.get(a.id)).permisos
+    finally:
+        for rol in (a, b, c):
+            await rol.delete()
