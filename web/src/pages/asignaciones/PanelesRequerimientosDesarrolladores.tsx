@@ -9,8 +9,10 @@ import { formatearHorasAprox } from './carga'
 import { exportarCargaDesarrolladoresExcel } from './exportarCargaDesarrolladores'
 import ModalTareasPersona from './ModalTareasPersona'
 import type { SolicitudModalTareas } from './ModalTareasPersona'
+import ModalWoVencidas from './ModalWoVencidas'
+import type { SolicitudModalWoVencidas } from './ModalWoVencidas'
 import type {
-  CifrasGanancia, FilaDesarrollador, FilaGananciaRequerimiento, HorasFeaturePersona, PersonaDashboard,
+  FilaDesarrollador, HorasFeaturePersona, PersonaDashboard,
   RequerimientoConPersonas,
 } from './calculoDesarrolladores'
 
@@ -104,6 +106,7 @@ export function TablaCargaDesarrolladores({
 }) {
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
   const [solicitudTareas, setSolicitudTareas] = useState<SolicitudModalTareas | null>(null)
+  const [solicitudWo, setSolicitudWo] = useState<SolicitudModalWoVencidas | null>(null)
   const alternar = (id: string) => setAbiertas((previas) => {
     const siguientes = new Set(previas)
     if (!siguientes.delete(id)) siguientes.add(id)
@@ -130,7 +133,7 @@ export function TablaCargaDesarrolladores({
   return (
     <TarjetaPanel
       titulo="Carga por desarrollador"
-      descripcion={`Horas completadas en Azure DevOps en ${mesNombre} por persona (cruce por correo), con y sin Feature. Despliega una fila para ver el detalle`}
+      descripcion={`Horas completadas de las tareas en estado Done en Azure DevOps en ${mesNombre} por persona (cruce por correo), con y sin Feature. Despliega una fila para ver el detalle`}
     >
       <div className="mb-3 flex justify-end">
         <Boton
@@ -148,7 +151,7 @@ export function TablaCargaDesarrolladores({
           <thead>
             <tr>
               <th>Desarrollador</th>
-              <th className="text-right">Tareas</th>
+              <th className="text-right" title="Tareas (Task/Bug) en estado Done en Azure DevOps en el mes. Clic en el número para ver el detalle.">Tareas</th>
               <th className="text-right">Horas Azure del mes</th>
               <th
                 className="text-right"
@@ -210,10 +213,14 @@ export function TablaCargaDesarrolladores({
                   <td className="text-right"><ChipDiferenciaCapacidad diferencia={diferencia} /></td>
                   <td className="text-right">
                     {woVencidas > 0 ? (
-                      <Chip tono="error">
-                        {woVencidas}
-                        <span className="sr-only"> WO vencida{woVencidas === 1 ? '' : 's'}</span>
-                      </Chip>
+                      <button
+                        type="button" className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-marca-500"
+                        data-analytics-id="dashboard_desarrolladores.ver_wo_vencidas"
+                        aria-label={`Ver detalle de ${woVencidas} WO vencida${woVencidas === 1 ? '' : 's'} de ${f.persona.nombre}`}
+                        onClick={() => setSolicitudWo({ nombre: f.persona.nombre, wo: (f.persona.carga?.wo ?? []).filter((w) => w.vencida) })}
+                      >
+                        <Chip tono="error" className="cursor-pointer underline">{woVencidas}</Chip>
+                      </button>
                     ) : '0'}
                   </td>
                 </tr>,
@@ -276,73 +283,7 @@ export function TablaCargaDesarrolladores({
         </table>
       </TablaScroll>
       <ModalTareasPersona solicitud={solicitudTareas} onCerrar={() => setSolicitudTareas(null)} />
-    </TarjetaPanel>
-  )
-}
-
-/* ── Ganancia por requerimiento ───────────────────────────────── */
-
-function ChipGanancia({ fila }: { fila: CifrasGanancia }) {
-  if (fila.diferencia > 0) return <Chip tono="exito">Con ganancia</Chip>
-  return <Chip tono={fila.diferencia < 0 ? 'error' : 'alerta'}>Sin ganancia</Chip>
-}
-
-export function TablaGananciaRequerimientos({
-  filas, total, mesNombre,
-}: {
-  filas: FilaGananciaRequerimiento[]
-  total: CifrasGanancia
-  mesNombre: string
-}) {
-  return (
-    <TarjetaPanel
-      titulo="Ganancia por requerimiento"
-      descripcion={`Asignación vigente en ${mesNombre}. Metodología = estimadas × 90 %; Azure = completed_work acumulado de la Feature; diferencia = metodología − Azure`}
-    >
-      {filas.length === 0 ? (
-        <Aviso>No hay requerimientos activos para mostrar.</Aviso>
-      ) : (
-        <TablaScroll>
-          <table className="tabla">
-            <thead>
-              <tr>
-                <th>Código SC</th>
-                <th>Requerimiento</th>
-                <th>ID Azure</th>
-                <th className="text-right">Horas estimadas</th>
-                <th className="text-right">Horas metodología</th>
-                <th className="text-right">Horas Azure</th>
-                <th className="text-right">Diferencia</th>
-                <th>Ganancia</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((f) => (
-                <tr key={f.id}>
-                  <td>{f.codigoSc || '—'}</td>
-                  <td>{f.codigoReq}{f.nombre ? ` · ${f.nombre}` : ''}</td>
-                  <td>{f.idAzure ?? '—'}</td>
-                  <td className="text-right">{formatearHoras(f.estimadas)}</td>
-                  <td className="text-right">{formatearHoras(f.metodologia)}</td>
-                  <td className="text-right">{formatearHoras(f.azure)}</td>
-                  <td className="text-right">{formatearHoras(f.diferencia)}</td>
-                  <td><ChipGanancia fila={f} /></td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="font-semibold">
-                <td colSpan={3}>Total · {filas.length} requerimiento{filas.length === 1 ? '' : 's'}</td>
-                <td className="text-right">{formatearHoras(total.estimadas)}</td>
-                <td className="text-right">{formatearHoras(total.metodologia)}</td>
-                <td className="text-right">{formatearHoras(total.azure)}</td>
-                <td className="text-right">{formatearHoras(total.diferencia)}</td>
-                <td><ChipGanancia fila={total} /></td>
-              </tr>
-            </tfoot>
-          </table>
-        </TablaScroll>
-      )}
+      <ModalWoVencidas solicitud={solicitudWo} onCerrar={() => setSolicitudWo(null)} />
     </TarjetaPanel>
   )
 }
@@ -379,7 +320,7 @@ export function ListaSinFeature({
   return (
     <TarjetaPanel
       titulo="Requerimientos sin Feature de Azure"
-      descripcion={requerimientos.length === 0 ? undefined : `${requerimientos.length} sin Feature vinculada; aportan 0 horas Azure a la ganancia`}
+      descripcion={requerimientos.length === 0 ? undefined : `${requerimientos.length} sin Feature vinculada; no tienen horas de Azure vinculadas`}
     >
       {requerimientos.length === 0 ? (
         <Aviso tono="exito">Todos los requerimientos con asignación vigente tienen Feature vinculada.</Aviso>

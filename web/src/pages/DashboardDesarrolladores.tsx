@@ -13,7 +13,7 @@ import { formatearHorasAprox, formatearPct } from './asignaciones/carga'
 import { anosDisponibles, nombreMes } from './asignaciones/calculoDesarrolladores'
 import type { FiltrosDashboard } from './asignaciones/calculoDesarrolladores'
 import {
-  ListaSinFeature, ListaSinHorasAzure, TablaCargaDesarrolladores, TablaGananciaRequerimientos,
+  ListaSinFeature, ListaSinHorasAzure, TablaCargaDesarrolladores,
 } from './asignaciones/PanelesRequerimientosDesarrolladores'
 import ModalCorreosSinPersona from './asignaciones/ModalCorreosSinPersona'
 import { useDashboardDesarrolladores } from './asignaciones/useDashboardDesarrolladores'
@@ -73,7 +73,7 @@ export default function DashboardDesarrolladores() {
       <EncabezadoPagina
         titulo="Desarrolladores"
         icono={<Icono nombre="personas" />}
-        descripcion="Horas trabajadas en Azure DevOps (todas las tareas del mes, con y sin Feature) y ganancia por requerimiento"
+        descripcion="Horas trabajadas en Azure DevOps (todas las tareas del mes, con y sin Feature)"
       />
       <div className="pagina space-y-5">
         <BarraFiltros titulo="Año, mes, rol, código SC y requerimiento">
@@ -177,10 +177,7 @@ export default function DashboardDesarrolladores() {
                 />
 
                 {azureListo && (
-                  <>
-                    <TablaCargaDesarrolladores filas={datos.cargaDesarrolladores} mes={mes} mesNombre={mesNombre} />
-                    <TablaGananciaRequerimientos filas={datos.gananciaRequerimientos} total={datos.totalGanancia} mesNombre={mesNombre} />
-                  </>
+                  <TablaCargaDesarrolladores filas={datos.cargaDesarrolladores} mes={mes} mesNombre={mesNombre} />
                 )}
 
                 <div className="grid gap-6 xl:grid-cols-2">

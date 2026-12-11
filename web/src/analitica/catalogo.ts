@@ -59,6 +59,7 @@ export const CONTROLES = {
   'dashboard_desarrolladores.desplegar_persona': ['desplegar_persona', 'boton'],
   'dashboard_desarrolladores.exportar': ['exportar', 'boton'],
   'dashboard_desarrolladores.ver_tareas': ['ver_tareas_persona', 'boton'],
+  'dashboard_desarrolladores.ver_wo_vencidas': ['ver_wo_vencidas_persona', 'boton'],
   'dashboard_desarrolladores.ver_correos_sin_persona': ['ver_correos_sin_persona', 'boton'],
   'dashboard_desarrolladores.ver_tareas_correo': ['ver_tareas_correo_sin_persona', 'boton'],
   'dashboard_desarrolladores.abrir_tarea_azure': ['abrir_tarea_azure', 'enlace'],

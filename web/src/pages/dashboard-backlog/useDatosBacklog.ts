@@ -77,6 +77,8 @@ export function useDatosBacklog() {
     activa,
     appActiva,
     requerimientos,
+    /** Requerimientos tal como los entrega el servidor para la aplicación activa (sin el filtro por squad). */
+    todosRequerimientos: reqs,
     personas,
     capacidades,
     festivos,

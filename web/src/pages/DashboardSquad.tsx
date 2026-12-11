@@ -17,6 +17,7 @@ import ModalDetalleEntregas from './dashboard-backlog/ModalDetalleEntregas'
 import ModalDetallePersonas from './dashboard-backlog/ModalDetallePersonas'
 import ModalDetalleWo from './dashboard-backlog/ModalDetalleWo'
 import ModalReglasWo from './dashboard-backlog/ModalReglasWo'
+import SeccionGanancia from './dashboard-backlog/SeccionGanancia'
 import SeccionKpis from './dashboard-backlog/SeccionKpis'
 import TablaDetalleSquad from './dashboard-backlog/TablaDetalleSquad'
 import { useDatosBacklog } from './dashboard-backlog/useDatosBacklog'
@@ -30,6 +31,7 @@ import { MESES_LABELS } from './dashboard-backlog/utilidades'
 export default function DashboardSquad() {
   const { tienePermiso } = useAuth()
   const puedeVerHorasSiguienteAnio = tienePermiso('requerimientos.horas_siguiente_anio.ver')
+  const puedeVerGanancia = tienePermiso('asignaciones.ver')
   const datos = useDatosBacklog()
   const filtro = useFiltroPeriodo(datos.capacidades, datos.requerimientos, datos.soporteResumen)
 
@@ -146,7 +148,7 @@ export default function DashboardSquad() {
         />
 
         {/* Bento: entregas y WO lado a lado (2+2); comparativa ANS y capacidad (2+2);
-            tipo de costo a la izquierda (2); tabla de detalle a ancho completo. */}
+            tipo de costo a la izquierda (2); tabla de detalle y ganancia por requerimiento a ancho completo. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
           <div className="min-w-0 lg:col-span-2">
             <GraficaEntregasPorMes datos={derivados.entregasPorMes} />
@@ -201,6 +203,16 @@ export default function DashboardSquad() {
               onVerReglasWo={() => setMostrarReglasWo(true)}
             />
           </div>
+          {puedeVerGanancia && (
+            <div className="min-w-0 lg:col-span-4">
+              <SeccionGanancia
+                periodos={filtro.periodosSeleccionados}
+                activa={datos.activa}
+                personas={datos.personas}
+                requerimientos={datos.todosRequerimientos}
+              />
+            </div>
+          )}
         </div>
       </div>
 
