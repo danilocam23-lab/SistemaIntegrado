@@ -40,6 +40,7 @@ export const PANTALLAS = [
   ['/soporte/solicitudes-fabrica', 'soporte_solicitudes', 'soporte'],
   ['/soporte/detalle-ans', 'soporte_ans', 'soporte'],
   ['/soporte/garantias-wo', 'soporte_garantias', 'soporte'],
+  ['/soporte/wo-facturadas', 'soporte_wo_facturadas', 'soporte'],
 ] as const
 
 export type Modulo = typeof PANTALLAS[number][2]

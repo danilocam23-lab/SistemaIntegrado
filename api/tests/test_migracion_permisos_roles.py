@@ -171,3 +171,49 @@ async def test_separacion_permisos_una_sola_vez_y_sin_deshacer_cambios():
     finally:
         for rol in (a, b, c):
             await rol.delete()
+
+
+def test_catalogo_y_roles_base_wo_facturadas():
+    assert {"soporte.wo_facturadas.ver", "soporte.wo_facturadas.editar"} <= set(PERMISOS_CATALOGO)
+    roles = {rol["clave"]: rol["permisos"] for rol in ROLES_BASE}
+    assert {"soporte.wo_facturadas.ver", "soporte.wo_facturadas.editar"} <= set(roles["admin_app"])
+    assert "soporte.wo_facturadas.ver" in roles["viewer"]
+    assert "soporte.wo_facturadas.editar" not in roles["viewer"]
+    assert roles["superadmin"] == ["*"]
+
+
+async def test_separacion_permisos_wo_facturadas_una_sola_vez():
+    from app.bootstrap import (
+        COLECCION_MIGRACIONES,
+        MARCADOR_SEPARACION_WO_FACTURADAS,
+        migrar_separacion_permisos_wo_facturadas,
+    )
+
+    coleccion = Rol.get_pymongo_collection()
+    marcadores = coleccion.database[COLECCION_MIGRACIONES]
+    await marcadores.delete_one({"_id": MARCADOR_SEPARACION_WO_FACTURADAS})
+    sufijo = uuid.uuid4().hex[:6]
+    a = await Rol(clave=f"t-a-{sufijo}", nombre="A", permisos=[
+        "soporte.solicitudes_fabrica.ver", "soporte.solicitudes_fabrica.actualizar"]).insert()
+    b = await Rol(clave=f"t-b-{sufijo}", nombre="B", permisos=["soporte.solicitudes_fabrica.ver"]
+                  ).insert()
+    c = await Rol(clave=f"t-c-{sufijo}", nombre="C", permisos=["*"]).insert()
+    d = await Rol(clave=f"t-d-{sufijo}", nombre="D", permisos=["requerimientos.ver"]).insert()
+    try:
+        await migrar_separacion_permisos_wo_facturadas()
+        a = await Rol.get(a.id)
+        assert {"soporte.wo_facturadas.ver", "soporte.wo_facturadas.editar"} <= set(a.permisos)
+        b = await Rol.get(b.id)
+        assert "soporte.wo_facturadas.ver" in b.permisos
+        assert "soporte.wo_facturadas.editar" not in b.permisos
+        assert (await Rol.get(c.id)).permisos == ["*"]
+        assert (await Rol.get(d.id)).permisos == ["requerimientos.ver"]
+
+        # El admin desmarca un permiso: una segunda pasada no lo restituye.
+        a.permisos = [p for p in a.permisos if p != "soporte.wo_facturadas.editar"]
+        await a.save()
+        assert await migrar_separacion_permisos_wo_facturadas() == 0
+        assert "soporte.wo_facturadas.editar" not in (await Rol.get(a.id)).permisos
+    finally:
+        for rol in (a, b, c, d):
+            await rol.delete()

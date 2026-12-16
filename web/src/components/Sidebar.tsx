@@ -77,6 +77,7 @@ const GRUPOS: Grupo[] = [
       { to: '/soporte/solicitudes-fabrica', label: 'Solicitudes Fábrica', icono: 'fabrica', permiso: 'soporte.solicitudes_fabrica.ver' },
       { to: '/soporte/detalle-ans', label: 'Detalle ANS', icono: 'objetivo', permiso: 'soporte.solicitudes_fabrica.ver' },
       { to: '/soporte/garantias-wo', label: 'Garantías WO', icono: 'alerta', permiso: 'soporte.solicitudes_fabrica.ver' },
+      { to: '/soporte/wo-facturadas', label: 'WO facturadas', icono: 'facturacion', permiso: 'soporte.wo_facturadas.ver' },
     ],
   },
   {

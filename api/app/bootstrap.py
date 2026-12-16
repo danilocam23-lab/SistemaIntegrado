@@ -48,6 +48,13 @@ SEPARACION_PERMISOS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("personas.ver", "personas.contratacion.ver", ("admin_app",)),
 )
 
+# Segunda separación (misma mecánica, marcador propio): la vista "WO facturadas" de Soporte.
+MARCADOR_SEPARACION_WO_FACTURADAS = "separacion_permisos_wo_facturadas_v1"
+SEPARACION_PERMISOS_WO_FACTURADAS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("soporte.solicitudes_fabrica.ver", "soporte.wo_facturadas.ver", ()),
+    ("soporte.solicitudes_fabrica.actualizar", "soporte.wo_facturadas.editar", ()),
+)
+
 
 async def _asegurar_roles_base() -> dict[str, Rol]:
     roles: dict[str, Rol] = {}
@@ -95,8 +102,12 @@ async def migrar_permisos_roles_base() -> int:
     return actualizados
 
 
-async def migrar_separacion_permisos() -> int:
-    """Concede, una sola vez, los permisos de dashboards y contratación a roles existentes.
+async def _aplicar_separacion_permisos(
+    marcador: str, separaciones: tuple[tuple[str, str, tuple[str, ...]], ...]
+) -> int:
+    """Aplica, una sola vez por ``marcador``, una lista de separaciones de permisos.
+
+    Detalle de las reglas de dashboards y contratación (``migrar_separacion_permisos``):
 
     Quien tenía ``dashboard.ver`` recibe ``dashboard.analistas.ver``; quien tenía
     ``soporte.solicitudes_fabrica.ver`` recibe ``dashboard.soporte.ver``; quien tenía
@@ -110,9 +121,9 @@ async def migrar_separacion_permisos() -> int:
     try:
         coleccion = Rol.get_pymongo_collection()
         marcadores = coleccion.database[COLECCION_MIGRACIONES]
-        if await marcadores.find_one({"_id": MARCADOR_SEPARACION_PERMISOS}) is not None:
+        if await marcadores.find_one({"_id": marcador}) is not None:
             return 0
-        for origen, nuevo, excluidos in SEPARACION_PERMISOS:
+        for origen, nuevo, excluidos in separaciones:
             filtro: dict = {"permisos": {"$all": [origen], "$nin": ["*", nuevo]}}
             if excluidos:
                 filtro["clave"] = {"$nin": list(excluidos)}
@@ -121,13 +132,30 @@ async def migrar_separacion_permisos() -> int:
             _log.info("Separación de permisos: %s -> %s en %d rol(es)", origen, nuevo,
                       resultado.modified_count)
         await marcadores.update_one(
-            {"_id": MARCADOR_SEPARACION_PERMISOS},
+            {"_id": marcador},
             {"$set": {"aplicada_en": datetime.now(UTC)}},
             upsert=True,
         )
     except Exception:
-        _log.exception("Falló la migración de separación de permisos (se reintentará)")
+        _log.exception("Falló la migración de separación de permisos %s (se reintentará)", marcador)
     return modificados
+
+
+async def migrar_separacion_permisos() -> int:
+    """Dashboards y contratación (marcador ``MARCADOR_SEPARACION_PERMISOS``)."""
+    return await _aplicar_separacion_permisos(MARCADOR_SEPARACION_PERMISOS, SEPARACION_PERMISOS)
+
+
+async def migrar_separacion_permisos_wo_facturadas() -> int:
+    """Concede, una sola vez, ``soporte.wo_facturadas.ver``/``.editar`` a roles existentes.
+
+    Quien tenía ``soporte.solicitudes_fabrica.ver`` recibe ``.ver``; quien tenía
+    ``soporte.solicitudes_fabrica.actualizar`` recibe ``.editar``. Ver
+    ``_aplicar_separacion_permisos``.
+    """
+    return await _aplicar_separacion_permisos(
+        MARCADOR_SEPARACION_WO_FACTURADAS, SEPARACION_PERMISOS_WO_FACTURADAS
+    )
 
 
 _CAMPOS_LEGACY_SIGUIENTE_ANIO = (
@@ -256,7 +284,9 @@ async def bootstrap() -> None:
 
     roles = await _asegurar_roles_base()
     migrados_base = await migrar_permisos_roles_base()
-    migrados_separacion = await migrar_separacion_permisos()
+    migrados_separacion = (
+        await migrar_separacion_permisos() + await migrar_separacion_permisos_wo_facturadas()
+    )
     if migrados_base or migrados_separacion:
         # Refresca los roles en memoria con los permisos migrados.
         roles = await _asegurar_roles_base()

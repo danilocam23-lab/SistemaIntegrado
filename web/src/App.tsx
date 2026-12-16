@@ -41,6 +41,7 @@ import FacturacionValoresProyecto from './pages/FacturacionValoresProyecto'
 import SoporteSolicitudesFabrica from './pages/SoporteSolicitudesFabrica'
 import SoporteDetalleANS from './pages/SoporteDetalleANS'
 import SoporteGarantiasWO from './pages/SoporteGarantiasWO'
+import SoporteWOFacturadas from './pages/SoporteWOFacturadas'
 import UsoPersonas from './pages/UsoPersonas'
 import ObservadorNavegacion from './analitica/ObservadorNavegacion'
 
@@ -110,6 +111,7 @@ export default function App() {
               <Route path="soporte/solicitudes-fabrica" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteSolicitudesFabrica /></RoleRoute>} />
               <Route path="soporte/detalle-ans" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteDetalleANS /></RoleRoute>} />
               <Route path="soporte/garantias-wo" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteGarantiasWO /></RoleRoute>} />
+              <Route path="soporte/wo-facturadas" element={<RoleRoute permiso="soporte.wo_facturadas.ver"><SoporteWOFacturadas /></RoleRoute>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

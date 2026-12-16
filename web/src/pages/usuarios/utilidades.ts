@@ -65,6 +65,8 @@ export const PERMISOS_INFO: Record<string, { modulo: string; nombre: string; des
   'admin.configuracion.editar': { modulo: 'Administración', nombre: 'Editar configuración', descripcion: 'Permite modificar configuración general.' },
   'soporte.solicitudes_fabrica.ver': { modulo: 'Soporte', nombre: 'Ver soporte', descripcion: 'Consulta solicitudes fábrica y detalle ANS.' },
   'soporte.solicitudes_fabrica.actualizar': { modulo: 'Soporte', nombre: 'Sincronizar soporte', descripcion: 'Permite cargar y sincronizar solicitudes fábrica.' },
+  'soporte.wo_facturadas.ver': { modulo: 'Soporte', nombre: 'Ver WO facturadas', descripcion: 'Permite consultar la vista WO facturadas de Soporte.' },
+  'soporte.wo_facturadas.editar': { modulo: 'Soporte', nombre: 'Editar WO facturadas', descripcion: 'Permite modificar la información de WO facturadas.' },
   'soporte.detalle_ans.editar': { modulo: 'Soporte', nombre: 'Editar detalle ANS', descripcion: 'Permite modificar Se levantó ANS y Observaciones.' },
   'admin.acceso': { modulo: 'Administración', nombre: 'Acceso administrativo', descripcion: 'Habilita funciones administrativas avanzadas.' },
   'consolidado.ver': { modulo: 'Consolidado', nombre: 'Ver todos los squads', descripcion: 'Permite usar el selector Todos los squads.' },
