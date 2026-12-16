@@ -126,13 +126,26 @@ async def test_cascada_acota_cerradas_posteriores_y_cruza_aplicaciones(
     assert a_fecha_logica((await Membresia.get(posterior.id)).hasta) == _d("2026-10-10")
 
 
-async def test_put_persona_modo_consolidado_rechazado(
+async def test_put_persona_modo_consolidado_permitido(
     cliente, fabrica_aplicacion, fabrica_usuario
 ):
     a, _, token, persona = await _dos_apps(fabrica_aplicacion, fabrica_usuario)
     h = headers_con_token(token, "__todas__")
     put = await cliente.put(f"/api/personas/{persona.id}", json={"nombre": "X"}, headers=h)
-    assert put.status_code == 409
+    assert put.status_code == 200, put.text
+    assert (await Persona.get(persona.id)).nombre == "X"
+
+
+async def test_put_persona_modo_consolidado_app_ajena_404(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    a, _, token, _ = await _dos_apps(fabrica_aplicacion, fabrica_usuario)
+    ajena = await fabrica_aplicacion(f"C-{uuid.uuid4().hex[:6]}")
+    otra = await Persona(aplicacion_id=ajena.codigo, nombre="Ajena").insert()
+    h = headers_con_token(token, "__todas__")
+    put = await cliente.put(f"/api/personas/{otra.id}", json={"nombre": "X"}, headers=h)
+    assert put.status_code == 404
+    assert (await Persona.get(otra.id)).nombre == "Ajena"
 
 
 async def test_alta_duplicada_mismo_desde_devuelve_409(

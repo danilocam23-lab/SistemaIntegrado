@@ -598,13 +598,16 @@ async def crear(
 async def actualizar(
     persona_id: str,
     datos: PersonaIn,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.editar"),
 ) -> dict:
     """Actualización parcial: solo cambian los campos presentes en el cuerpo
     (``model_fields_set``); el resto (líder técnico, sobrecarga, usuario, squads,
     valores...) se conserva.
+
+    * Admite el modo consolidado (``__todas__``): la persona se carga por id y debe
+      pertenecer a una aplicación del contexto y autorizada al usuario (404 si no).
 
     * Los valores económicos exigen ``personas.ver_valores``; sin él se ignoran.
     * ``squads`` ya no decide ``aplicacion_id`` (ADR-0010): un cambio se traduce a
