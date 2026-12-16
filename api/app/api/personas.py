@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.errors import OperationFailure
 
@@ -55,6 +55,7 @@ TIPOS_CONTRATACION_DEFAULT = ["TERMINO INDEFINIDO", "TERMINO FIJO", "PRESTACION 
 class PersonaIn(BaseModel):
     nombre: str
     email: str | None = None
+    codigo_empleado: str | None = None
     rol_operativo: str = "DEV"
     tipo_contratacion: str | None = None
     activo: bool = True
@@ -69,6 +70,14 @@ class PersonaIn(BaseModel):
     # Desde cuándo rige la desactivación (editable; por defecto hoy, admite pasadas/futuras)
     fecha_efecto_desactivacion: datetime | None = None
     aplicacion_id: str | None = None  # requerido en modo consolidado; derivado del squad si no se indica
+
+    @field_validator("codigo_empleado", mode="before")
+    @classmethod
+    def _normalizar_codigo_empleado(cls, valor: object) -> object:
+        """Recorta espacios; un valor vacío se guarda como ``None``."""
+        if isinstance(valor, str):
+            return valor.strip() or None
+        return valor
 
 
 # ── helpers deduplicación ──────────────────────────────────────────────────────
@@ -93,6 +102,7 @@ def _persona_resumen(p: Persona) -> dict:
         "id": str(p.id),
         "nombre": p.nombre,
         "email": p.email,
+        "codigo_empleado": p.codigo_empleado,
         "squads": p.squads or [],
         "activo": p.activo,
         "aplicacion_id": p.aplicacion_id,
@@ -272,6 +282,8 @@ async def _fusionar_personas(
                     squads_union.append(app_doc.nombre)
             if not ganador.email and perdedor.email:
                 ganador.email = perdedor.email
+            if not ganador.codigo_empleado and perdedor.codigo_empleado:
+                ganador.codigo_empleado = perdedor.codigo_empleado
             if not ganador.usuario_id and perdedor.usuario_id:
                 ganador.usuario_id = perdedor.usuario_id
             ganador.squads = squads_union

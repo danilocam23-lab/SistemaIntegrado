@@ -73,6 +73,7 @@ export function useFiltrosPersonas(personas: Persona[], roles: string[], squadCo
       return (
         p.nombre.toLowerCase().includes(q) ||
         (p.email ?? '').toLowerCase().includes(q) ||
+        (p.codigo_empleado ?? '').toLowerCase().includes(q) ||
         nombresSquads(p).join(' ').toLowerCase().includes(q) ||
         (p.rol_operativo ?? '').toLowerCase().includes(q)
       )

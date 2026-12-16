@@ -138,6 +138,14 @@ export function PanelPersona(props: Props) {
               <span role="alert">{f.errorCorreo}</span>
             </Aviso>
           )}
+          <Campo data-analytics-id="personas.codigo_empleado"
+            etiqueta="Código de empleado"
+            type="text"
+            value={f.codigoEmpleado}
+            onChange={(e) => f.setCodigoEmpleado(e.target.value)}
+            disabled={!puedeGuardar}
+            className="w-full"
+          />
         </Seccion>
 
         <Seccion

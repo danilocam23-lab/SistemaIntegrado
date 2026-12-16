@@ -115,6 +115,9 @@ export function FilaPersona({
               (p.fecha_efecto_desactivacion ?? p.fecha_desactivacion) &&
               ` · activa hasta ${fechaCorta(p.fecha_efecto_desactivacion ?? p.fecha_desactivacion, true)}`}
           </span>
+          {p.codigo_empleado && (
+            <span className="block truncate text-xs text-slate-500">Cód. {p.codigo_empleado}</span>
+          )}
         </span>
       </button>
 

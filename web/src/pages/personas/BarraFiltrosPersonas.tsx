@@ -87,7 +87,7 @@ export function BarraFiltrosPersonas({
         etiqueta="Buscar"
         value={filtros.busqueda}
         onChange={(e) => onCambiar({ busqueda: e.target.value })}
-        placeholder="Nombre, correo, squad o rol…"
+        placeholder="Nombre, correo, código, squad o rol…"
         className="w-full sm:w-64"
       />
       <Selector etiqueta="Rol" value={filtros.rol} onChange={(e) => onCambiar({ rol: e.target.value })}>

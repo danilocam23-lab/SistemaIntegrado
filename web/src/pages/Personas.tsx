@@ -85,6 +85,7 @@ function ContenidoPersonas() {
       await client.put(`/personas/${p.id}`, {
         nombre: p.nombre,
         email: p.email,
+        codigo_empleado: p.codigo_empleado ?? null,
         rol_operativo: p.rol_operativo,
         // Sin permiso de contratación no se envía: el PUT es parcial y el backend la conserva.
         ...(puedeVerContratacion ? { tipo_contratacion: p.tipo_contratacion ?? null } : {}),

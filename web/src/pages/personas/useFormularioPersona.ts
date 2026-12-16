@@ -44,6 +44,7 @@ export function useFormularioPersona({
 }: Args) {
   const [nombre, setNombre] = useState(persona?.nombre ?? '')
   const [email, setEmail] = useState(persona?.email ?? '')
+  const [codigoEmpleado, setCodigoEmpleado] = useState(persona?.codigo_empleado ?? '')
   const [rol, setRol] = useState(persona?.rol_operativo ?? roles[0] ?? ROLES_DEFAULT[0])
   const [tipo, setTipo] = useState(persona?.tipo_contratacion ?? '')
   const [squads, setSquads] = useState<string[]>(persona?.squads ?? [])
@@ -113,6 +114,7 @@ export function useFormularioPersona({
     const payload: Record<string, unknown> = {
       nombre: nombre.trim(),
       email: email.trim() || null,
+      codigo_empleado: codigoEmpleado.trim() || null,
       rol_operativo: rol,
       activo,
     }
@@ -166,6 +168,7 @@ export function useFormularioPersona({
   return {
     nombre, setNombre,
     email, setEmail,
+    codigoEmpleado, setCodigoEmpleado,
     rol, setRol,
     tipo, setTipo,
     squads, setSquads,

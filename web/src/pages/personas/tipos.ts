@@ -5,6 +5,7 @@ export interface PersonaResumen {
   id: string
   nombre: string
   email: string | null
+  codigo_empleado?: string | null
   squads: string[]
   activo: boolean
   aplicacion_id: string

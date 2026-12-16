@@ -11,6 +11,7 @@ export function exportarPersonasExcel(personas: Persona[], incluirValores: boole
     const fila: Record<string, string | number> = {
       Nombre: p.nombre,
       Correo: p.email ?? '',
+      'Código de empleado': p.codigo_empleado ?? '',
       Squads: (p.squads ?? []).join(', '),
       Rol: p.rol_operativo ?? '',
     }
