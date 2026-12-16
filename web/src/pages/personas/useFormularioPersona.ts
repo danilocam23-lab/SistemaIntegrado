@@ -8,7 +8,6 @@ import client from '../../api/client'
 import { mensajeError } from '../../api/hooks'
 import type { Aplicacion, Persona } from '../../types'
 import { hoyISO } from './formatoFecha'
-import { ROLES_DEFAULT } from './roles'
 
 interface Args {
   /** `null` = alta nueva. */
@@ -45,7 +44,7 @@ export function useFormularioPersona({
   const [nombre, setNombre] = useState(persona?.nombre ?? '')
   const [email, setEmail] = useState(persona?.email ?? '')
   const [codigoEmpleado, setCodigoEmpleado] = useState(persona?.codigo_empleado ?? '')
-  const [rol, setRol] = useState(persona?.rol_operativo ?? roles[0] ?? ROLES_DEFAULT[0])
+  const [rol, setRol] = useState(persona?.rol_operativo ?? roles[0] ?? '')
   const [tipo, setTipo] = useState(persona?.tipo_contratacion ?? '')
   const [squads, setSquads] = useState<string[]>(persona?.squads ?? [])
   const [activo, setActivo] = useState(persona?.activo ?? true)
