@@ -33,15 +33,16 @@ from app.documents.persona import Persona
 from app.documents.plan_accion import PlanAccion
 from app.documents.requerimiento import Requerimiento
 from app.documents.rol import Rol
+from app.documents.seguimiento_hitss_categoria import SeguimientoHitssCategoria
 from app.documents.soporte_solicitud_fabrica import (
     SoporteSolicitudFabrica,
     SoporteSolicitudFabricaSyncLog,
 )
-from app.documents.seguimiento_hitss_categoria import SeguimientoHitssCategoria
 from app.documents.squad import Squad
 from app.documents.tarifa import Tarifa
 from app.documents.usuario import Usuario
 from app.documents.vacacion import Vacacion
+from app.documents.wo_facturada import WoFacturada
 
 ALL_DOCUMENTS = [
     # Plataforma
@@ -74,6 +75,7 @@ ALL_DOCUMENTS = [
     AzdoEsquemaSyncLog,
     AzdoConfig,
     GarantiaWO,
+    WoFacturada,
     ControlHoras,
     EndpointAdmin,
     PlanAccion,
@@ -111,6 +113,7 @@ __all__ = [
     "AzdoEsquemaSyncLog",
     "AzdoConfig",
     "GarantiaWO",
+    "WoFacturada",
     "ControlHoras",
     "EndpointAdmin",
     "PlanAccion",
