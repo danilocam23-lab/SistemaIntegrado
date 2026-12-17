@@ -16,8 +16,9 @@ from tests.conftest import CONSOLIDADO, headers_con_token
 URL = "/api/facturacion/entregas-mes-wo"
 
 
-def _fact(anio, mes, oc, horas):
+def _fact(anio, mes, oc, horas, aplicacion=None):
     return WoFacturada(
+        aplicacion=aplicacion,
         oc_suin=oc,
         fecha_operacion=datetime(anio, mes, 10, tzinfo=UTC),
         horas_aprobadas=None if horas is None else Decimal(horas),
@@ -45,11 +46,12 @@ def _del_anio(resp, anio):
 
 async def test_facturadas_agrupa_por_mes(cliente, fabrica_usuario, fabrica_aplicacion):
     app = await fabrica_aplicacion()
-    await _fact(2091, 3, "OC-1", "10.5")
-    await _fact(2091, 3, "OC-1", "2")
-    await _fact(2091, 3, "OC-2", None)
-    await _fact(2091, 3, "", "1")
-    await _fact(2091, 4, "OC-9", "4")
+    ap = app.codigo
+    await _fact(2091, 3, "OC-1", "10.5", ap)
+    await _fact(2091, 3, "OC-1", "2", ap)
+    await _fact(2091, 3, "OC-2", None, ap)
+    await _fact(2091, 3, "", "1", ap)
+    await _fact(2091, 4, "OC-9", "4", ap)
     await WoFacturada(oc_suin="OC-X", horas_aprobadas=Decimal("99")).insert()  # sin fecha
     _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
@@ -70,7 +72,7 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
 ):
     a = await fabrica_aplicacion()
     b = await fabrica_aplicacion()
-    await _fact(2092, 5, "OC-5", "3")  # solo facturadas
+    await _fact(2092, 5, "OC-5", "3", a.codigo)  # solo facturadas
     await _sop(a.codigo, 1, "WO-1", "2092-06-15", "2,5", "30")
     await _sop(a.codigo, 2, "WO-1", "2092-06-20", "100", "100")  # duplicada: no cuenta
     await _sop(a.codigo, 3, "WO-2", "16/06/2092 10:00:00", "1", "")
@@ -82,8 +84,9 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     meses = _del_anio(resp, 2092)
     assert set(meses) == {5, 6}
     assert meses[6]["cantidad_wo"] == 2
-    assert meses[6]["horas_reales"] == 3.5
-    assert meses[6]["minutos_reales"] == 30
+    # WO-1: 2,5 h + 30 min = 180 min; WO-2: 1 h = 60 min; total 240 min = 4 h.
+    assert meses[6]["horas_reales"] == 4.0
+    assert "minutos_reales" not in meses[6]
     assert meses[6]["cantidad_oc_suin"] == 0 and meses[6]["horas_aprobadas"] == 0
     assert meses[5]["cantidad_oc_suin"] == 1 and meses[5]["cantidad_wo"] == 0
 
@@ -92,11 +95,139 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     assert resp.status_code == 200
     m6 = _del_anio(resp, 2092)[6]
     assert m6["cantidad_wo"] == 3
-    assert m6["horas_reales"] == 10.5
+    assert m6["horas_reales"] == 11.12  # 240 + 427 min = 667 / 60
 
 
 async def test_sin_permiso_facturacion_ver_403(cliente, fabrica_usuario, fabrica_aplicacion):
     app = await fabrica_aplicacion()
     _, token = await fabrica_usuario([app.codigo], permisos=["soporte.solicitudes_fabrica.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
+    assert resp.status_code == 403
+
+
+async def test_horas_y_minutos_reales_son_una_sola_cifra(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    app = await fabrica_aplicacion()
+    await _sop(app.codigo, 1, "WO-A", "2093-02-10", "2", "30")  # 150 min
+    await _sop(app.codigo, 2, "WO-B", "2093-02-11", "1", "45")  # 105 min
+    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
+    resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
+    fila = _del_anio(resp, 2093)[2]
+    assert fila["horas_reales"] == 4.25
+    assert "minutos_reales" not in fila
+
+
+async def test_facturadas_siguen_selector_por_texto_aplicacion(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    crm = await fabrica_aplicacion("CRM")
+    bi = await fabrica_aplicacion("BI")
+    await _fact(2094, 1, "OC-1", "1", "crm")
+    await _fact(2094, 1, "OC-2", "2", "CRM ")
+    await _fact(2094, 1, "OC-3", "4", "Crm")
+    await _fact(2094, 1, "OC-4", "8", "BI")
+    await _fact(2094, 1, "OC-5", "16", None)
+    await _fact(2094, 1, "OC-6", "32", "Desconocida")
+    _, token = await fabrica_usuario([crm.codigo, bi.codigo], permisos=["facturacion.ver"])
+
+    resp = await cliente.get(URL, headers=headers_con_token(token, crm.codigo))
+    fila = _del_anio(resp, 2094)[1]
+    assert fila["cantidad_oc_suin"] == 3 and fila["horas_aprobadas"] == 7
+
+    # Consolidado: cuentan todas, incluidas sin aplicación y valores desconocidos.
+    resp = await cliente.get(URL, headers=headers_con_token(token, CONSOLIDADO))
+    fila = _del_anio(resp, 2094)[1]
+    assert fila["cantidad_oc_suin"] == 6 and fila["horas_aprobadas"] == 63
+
+
+async def test_facturadas_coincidencia_con_tildes(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion("Integración")
+    await _fact(2095, 2, "OC-1", "5", "Integracion")
+    await _fact(2095, 2, "OC-2", "6", "  INTEGRACIÓN  ")
+    await _fact(2095, 2, "OC-3", "9", "Otra")
+    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
+    resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
+    fila = _del_anio(resp, 2095)[2]
+    assert fila["cantidad_oc_suin"] == 2 and fila["horas_aprobadas"] == 11
+
+
+URL_NE = "/api/facturacion/entregas-mes-wo/{ano}/{mes}/no-encontradas"
+
+
+async def test_no_encontradas_detalle_y_cuenta(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    ap = app.codigo
+    await _fact(2096, 3, "WO0000000001", "1", ap)  # cierra en otro mes: encontrada
+    await _fact(2096, 3, "  wo0000000002 ", "2", ap)  # normalización: encontrada
+    await _fact(2096, 3, "WO0000000003", "3", ap)  # no encontrada
+    await _fact(2096, 3, "wo0000000003", "4.5", ap)  # misma OC: se agrupa
+    await _fact(2096, 4, "WO0000000009", "9", ap)  # otro mes
+    await _sop(app.codigo, 1, "WO0000000001", "2096-08-01")
+    await _sop(app.codigo, 2, "WO0000000002", "2096-03-01")
+    _, token = await fabrica_usuario([ap], permisos=["facturacion.ver"])
+    h = headers_con_token(token, ap)
+
+    resp = await cliente.get(URL_NE.format(ano=2096, mes=3), headers=h)
+    assert resp.status_code == 200
+    filas = resp.json()
+    assert len(filas) == 1
+    f = filas[0]
+    assert f["oc_suin"] == "WO0000000003"
+    assert f["filas"] == 2 and f["horas_aprobadas"] == 7.5
+    assert f["aplicacion"] == ap
+    assert set(f) >= {"fecha_operacion", "area", "pantalla", "tipo_requerimiento"}
+
+    resp = await cliente.get(URL, headers=h)
+    meses = _del_anio(resp, 2096)
+    assert meses[3]["cantidad_no_encontradas"] == 1
+    assert meses[4]["cantidad_no_encontradas"] == 1
+
+
+async def test_no_encontradas_respeta_filtro_aplicacion(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    crm = await fabrica_aplicacion("CRM")
+    bi = await fabrica_aplicacion("BI")
+    await _fact(2097, 5, "WO-CRM", "1", "crm")
+    await _fact(2097, 5, "WO-BI", "2", "BI")
+    _, token = await fabrica_usuario([crm.codigo, bi.codigo], permisos=["facturacion.ver"])
+
+    resp = await cliente.get(
+        URL_NE.format(ano=2097, mes=5), headers=headers_con_token(token, crm.codigo)
+    )
+    assert [f["oc_suin"] for f in resp.json()] == ["WO-CRM"]
+
+    resp = await cliente.get(
+        URL_NE.format(ano=2097, mes=5), headers=headers_con_token(token, CONSOLIDADO)
+    )
+    assert {f["oc_suin"] for f in resp.json()} == {"WO-CRM", "WO-BI"}
+
+
+async def test_wo_de_otra_aplicacion_no_cuenta_como_encontrada(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    a = await fabrica_aplicacion("CRM")
+    b = await fabrica_aplicacion("BI")
+    await _fact(2098, 6, "WO-X", "1", "crm")
+    await _sop(b.codigo, 1, "WO-X", "2098-06-01")  # solo existe en otra aplicación
+    _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=["facturacion.ver"])
+
+    h = headers_con_token(token, a.codigo)
+    resp = await cliente.get(URL_NE.format(ano=2098, mes=6), headers=h)
+    assert [f["oc_suin"] for f in resp.json()] == ["WO-X"]
+    resp = await cliente.get(URL, headers=h)
+    assert _del_anio(resp, 2098)[6]["cantidad_no_encontradas"] == 1
+
+    # En consolidado sí se encuentra.
+    h = headers_con_token(token, CONSOLIDADO)
+    assert (await cliente.get(URL_NE.format(ano=2098, mes=6), headers=h)).json() == []
+
+
+async def test_no_encontradas_sin_permiso_403(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=["soporte.solicitudes_fabrica.ver"])
+    resp = await cliente.get(
+        URL_NE.format(ano=2099, mes=1), headers=headers_con_token(token, app.codigo)
+    )
     assert resp.status_code == 403

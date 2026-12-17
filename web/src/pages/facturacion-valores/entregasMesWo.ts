@@ -11,7 +11,8 @@ export interface EntregaMesWo {
   horas_aprobadas: number
   cantidad_wo: number
   horas_reales: number
-  minutos_reales: number
+  /** OC SUIN del mes que no existen como Work Order ID en Solicitudes Fábrica. */
+  cantidad_no_encontradas: number
 }
 
 export interface FilaEntregaMesWo extends EntregaMesWo {
@@ -27,7 +28,6 @@ export interface TotalesEntregaMesWo {
   valorTotal: number
   cantidad_wo: number
   horas_reales: number
-  minutos_reales: number
 }
 
 /** Añade nombre del mes, valor hora de soporte del año y valor total (null si no hay tarifa). */
@@ -55,8 +55,7 @@ export function totalesEntregaMesWo(filas: FilaEntregaMesWo[]): TotalesEntregaMe
       valorTotal: total.valorTotal + (f.valorTotal ?? 0),
       cantidad_wo: total.cantidad_wo + f.cantidad_wo,
       horas_reales: total.horas_reales + f.horas_reales,
-      minutos_reales: total.minutos_reales + f.minutos_reales,
     }),
-    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_reales: 0, minutos_reales: 0 },
+    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_reales: 0 },
   )
 }

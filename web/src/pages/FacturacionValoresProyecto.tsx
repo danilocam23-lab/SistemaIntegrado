@@ -19,6 +19,7 @@ import {
   type EntregaMesWo,
 } from './facturacion-valores/entregasMesWo'
 import ModalEntregasMes from './facturacion-valores/ModalEntregasMes'
+import ModalOcNoEncontradas from './facturacion-valores/ModalOcNoEncontradas'
 
 interface RegistroSoporte {
   Work_Order_ID: string
@@ -47,6 +48,7 @@ export default function FacturacionValoresProyecto() {
   const { datos: tarifas, error: errorTarifas, cargando: cargandoTarifas } = useLista<Tarifa>('/tarifas')
   const { datos: requerimientos, error: errorRequerimientos, cargando: cargandoRequerimientos } = useLista<Requerimiento>('/requerimientos')
 
+  const [filaNoEncontradas, setFilaNoEncontradas] = useState<{ ano: number; mes: number; nombreMes: string } | null>(null)
   const { datos: entregasMesWo, error: errorEntregasWo, cargando: cargandoEntregasWo } =
     useLista<EntregaMesWo>('/facturacion/entregas-mes-wo')
 
@@ -498,8 +500,8 @@ export default function FacturacionValoresProyecto() {
                 <th className="text-center">Valor hora soporte</th>
                 <th className="text-center">Valor total</th>
                 <th className="text-center">Cantidad Work Order ID</th>
+                <th className="text-center">Diferencia</th>
                 <th className="text-center">Horas reales</th>
-                <th className="text-center">Minutos reales</th>
               </tr>
             </thead>
             <tbody>
@@ -529,8 +531,25 @@ export default function FacturacionValoresProyecto() {
                       ) : formatoMoneda(fila.valorTotal)}
                     </td>
                     <td>{fila.cantidad_wo}</td>
+                    <td>
+                      {(() => {
+                        const diferencia = fila.cantidad_oc_suin - fila.cantidad_wo
+                        const colorTexto = diferencia === 0 ? 'text-slate-600' : 'font-semibold text-amber-600'
+                        if (fila.cantidad_no_encontradas === 0) return <span className={colorTexto}>{diferencia}</span>
+                        return (
+                          <button
+                            type="button"
+                            className={`enlace-accion tabular-nums ${diferencia === 0 ? 'enlace-accion-sutil' : 'enlace-accion-alerta'}`}
+                            title={`Ver OC SUIN no encontradas (${fila.cantidad_no_encontradas})`}
+                            aria-label={`Ver ${fila.cantidad_no_encontradas} OC SUIN no encontradas de ${fila.nombreMes} ${fila.ano}`}
+                            onClick={() => setFilaNoEncontradas({ ano: fila.ano, mes: fila.mes, nombreMes: fila.nombreMes })}
+                          >
+                            {diferencia}
+                          </button>
+                        )
+                      })()}
+                    </td>
                     <td>{fila.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
-                    <td>{fila.minutos_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                   </tr>
                 ))
               )}
@@ -544,8 +563,10 @@ export default function FacturacionValoresProyecto() {
                   <td></td>
                   <td>{formatoMoneda(totalesEntregasMesWo.valorTotal)}</td>
                   <td>{totalesEntregasMesWo.cantidad_wo}</td>
+                  <td className={totalesEntregasMesWo.cantidad_oc_suin - totalesEntregasMesWo.cantidad_wo === 0 ? 'text-slate-600' : 'text-amber-600'}>
+                    {totalesEntregasMesWo.cantidad_oc_suin - totalesEntregasMesWo.cantidad_wo}
+                  </td>
                   <td>{totalesEntregasMesWo.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
-                  <td>{totalesEntregasMesWo.minutos_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                 </tr>
               </tfoot>
             )}
@@ -553,6 +574,14 @@ export default function FacturacionValoresProyecto() {
           </TablaScroll>
         </div>
       </div>
+      {filaNoEncontradas && (
+        <ModalOcNoEncontradas
+          ano={filaNoEncontradas.ano}
+          mes={filaNoEncontradas.mes}
+          nombreMes={filaNoEncontradas.nombreMes}
+          onCerrar={() => setFilaNoEncontradas(null)}
+        />
+      )}
       <ModalEntregasMes fila={filaDetalle} onCerrar={() => setFilaDetalle(null)} formatoMoneda={formatoMoneda} />
     </div>
   )
