@@ -231,3 +231,31 @@ async def test_no_encontradas_sin_permiso_403(cliente, fabrica_usuario, fabrica_
         URL_NE.format(ano=2099, mes=1), headers=headers_con_token(token, app.codigo)
     )
     assert resp.status_code == 403
+
+
+async def test_facturadas_vinculo_por_aplicacion_id_y_antiguas_por_texto(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
+    a = await fabrica_aplicacion()
+    b = await fabrica_aplicacion()
+    fecha = datetime(2093, 3, 10, tzinfo=UTC)
+    # Nueva: vinculada por código aunque el texto del Excel sea otro.
+    await WoFacturada(
+        aplicacion=a.nombre, aplicacion_original="Dynamics CRM", aplicacion_id=a.codigo,
+        oc_suin="N1", fecha_operacion=fecha, horas_aprobadas=Decimal("1"),
+    ).insert()
+    # Vinculada a otra app, con texto parecido: no cuenta.
+    await WoFacturada(
+        aplicacion=a.nombre, aplicacion_id=b.codigo, oc_suin="N2", fecha_operacion=fecha,
+    ).insert()
+    # Antigua sin vínculo: por texto (nombre de la app).
+    await WoFacturada(
+        aplicacion=a.nombre, oc_suin="V1", fecha_operacion=fecha, horas_aprobadas=Decimal("2"),
+    ).insert()
+    # Antigua sin vínculo con texto ajeno: no cuenta.
+    await WoFacturada(aplicacion="Otra cosa", oc_suin="V2", fecha_operacion=fecha).insert()
+    _, token = await fabrica_usuario([a.codigo], permisos=["facturacion.ver"])
+    resp = await cliente.get(URL, headers=headers_con_token(token, a.codigo))
+    mes = _del_anio(resp, 2093)[3]
+    assert mes["cantidad_oc_suin"] == 2
+    assert mes["horas_aprobadas"] == 3

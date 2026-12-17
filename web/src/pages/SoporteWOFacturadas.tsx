@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
-import { useState } from 'react'
-import { useLista } from '../api/hooks'
+import { useEffect, useRef, useState } from 'react'
+import client from '../api/client'
+import { mensajeError } from '../api/hooks'
 import { Aviso, BarraFiltros, Boton, EncabezadoPagina, Icono, TablaScroll } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import CargaWOFacturadasModal from './soporte-wo-facturadas/CargaWOFacturadasModal'
@@ -24,6 +25,14 @@ interface WOFacturada {
   horas_aprobadas: Decimal
   costo_oc: Decimal
   acta_aceptacion: string | null
+}
+
+interface ListadoWOFacturadas {
+  registros: WOFacturada[]
+  total: number
+  pagina: number
+  tamanio: number
+  total_paginas: number
 }
 
 function fechaDMA(iso: string | null): string {
@@ -64,9 +73,43 @@ function celda(fila: WOFacturada, clave: (typeof COLUMNAS_WO_FACTURADAS)[number]
 
 export default function SoporteWOFacturadas() {
   const { tienePermiso } = useAuth()
-  const { datos, cargando, error, recargar } = useLista<WOFacturada>('/wo-facturadas')
+  const [data, setData] = useState<ListadoWOFacturadas | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const [tamanio] = useState(100)
+  const peticionRef = useRef(0)
   const [modo, setModo] = useState<ModoWOFacturadas>('completo')
   const [modalAbierto, setModalAbierto] = useState(false)
+
+  async function cargar(pag: number): Promise<void> {
+    const id = ++peticionRef.current
+    setCargando(true)
+    setError('')
+    try {
+      const params = new URLSearchParams({ pagina: String(pag), tamanio: String(tamanio) })
+      const { data: resp } = await client.get<ListadoWOFacturadas>(`/wo-facturadas/pagina?${params}`)
+      if (id !== peticionRef.current) return
+      setData(resp)
+    } catch (err) {
+      if (id !== peticionRef.current) return
+      setError(mensajeError(err))
+    } finally {
+      if (id === peticionRef.current) setCargando(false)
+    }
+  }
+
+  useEffect(() => {
+    void cargar(1)
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  function irPagina(p: number): void {
+    setPagina(p)
+    void cargar(p)
+  }
+
+  const datos = data?.registros ?? []
+  const totalPaginas = data?.total_paginas ?? 1
 
   return (
     <div>
@@ -109,6 +152,31 @@ export default function SoporteWOFacturadas() {
       </BarraFiltros>
 
       {error && <Aviso tono="error">{error}</Aviso>}
+
+      <div className="mb-2 text-right text-xs text-slate-500">
+        Página {data?.pagina ?? 1} de {totalPaginas} — {data?.total ?? 0} registros totales
+      </div>
+
+      {data && totalPaginas > 1 && (
+        <div className="mb-2 flex items-center justify-center gap-2">
+          <Boton variante="secundario" tamano="sm" onClick={() => irPagina(1)} disabled={cargando || pagina <= 1}>
+            «
+          </Boton>
+          <Boton variante="secundario" tamano="sm" onClick={() => irPagina(pagina - 1)} disabled={cargando || pagina <= 1}>
+            ‹ Anterior
+          </Boton>
+          <span className="text-sm font-medium text-slate-700">
+            {pagina} / {totalPaginas}
+          </span>
+          <Boton variante="secundario" tamano="sm" onClick={() => irPagina(pagina + 1)} disabled={cargando || pagina >= totalPaginas}>
+            Siguiente ›
+          </Boton>
+          <Boton variante="secundario" tamano="sm" onClick={() => irPagina(totalPaginas)} disabled={cargando || pagina >= totalPaginas}>
+            »
+          </Boton>
+        </div>
+      )}
+
       {cargando ? (
         <p className="p-4 text-sm text-slate-500">Cargando…</p>
       ) : (
@@ -146,7 +214,7 @@ export default function SoporteWOFacturadas() {
         abierto={modalAbierto}
         modo={modo}
         onCerrar={() => setModalAbierto(false)}
-        onCargado={recargar}
+        onCargado={() => irPagina(1)}
       />
     </div>
   )

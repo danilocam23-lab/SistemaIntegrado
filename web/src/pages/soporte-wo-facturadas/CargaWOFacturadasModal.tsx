@@ -9,6 +9,8 @@ import Modal from '../../components/Modal'
 import { Aviso, Boton } from '../../components/ui'
 import { analizarHoja, leerLibro } from './leerExcel'
 import type { ResultadoHoja } from './leerExcel'
+import HomologacionAplicaciones from './HomologacionAplicaciones'
+import { extraerSinHomologar, useHomologacionAplicaciones } from './useHomologacionAplicaciones'
 
 export type ModoCarga = 'completo' | 'por_mes'
 
@@ -85,7 +87,9 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
   }
 
   const filas = analisis?.filas ?? []
-  const valido = !!analisis && analisis.faltantes.length === 0 && filas.length > 0
+  const estructuraValida = !!analisis && analisis.faltantes.length === 0 && filas.length > 0
+  const homologacion = useHomologacionAplicaciones(estructuraValida ? filas : [])
+  const valido = estructuraValida && !homologacion.bloqueada
 
   async function enviar() {
     if (!valido || enviando) return
@@ -93,6 +97,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
     setError('')
     setErroresFila([])
     try {
+      await homologacion.guardar()
       const r = await client.post<Resultado>('/wo-facturadas/carga', {
         archivo,
         hoja,
@@ -104,6 +109,12 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
       onCargado()
     } catch (err) {
       setConfirmando(false)
+      const sinHomologar = extraerSinHomologar(err)
+      if (sinHomologar && sinHomologar.length > 0) {
+        homologacion.marcarNuevos(sinHomologar)
+        setError('Hay aplicaciones sin homologar. Asigna un squad a cada una para continuar.')
+        return
+      }
       const data = (err as {
         response?: { data?: { errores?: ErrorFila[]; detail?: { errores?: ErrorFila[] } | unknown } }
       })?.response?.data
@@ -187,6 +198,10 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
             </Aviso>
             {filas.length === 0 && <Aviso tono="alerta">Ninguna fila tiene OC SUIN.</Aviso>}
           </>
+        )}
+
+        {estructuraValida && (
+          <HomologacionAplicaciones homologacion={homologacion} deshabilitado={enviando} />
         )}
 
         {confirmando && (

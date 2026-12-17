@@ -26,6 +26,7 @@ from app.documents.estimacion import Estimacion
 from app.documents.evento_uso import EventoUso
 from app.documents.festivo import Festivo
 from app.documents.garantia_wo import GarantiaWO
+from app.documents.homologacion_aplicacion import HomologacionAplicacion
 from app.documents.identidad_analitica import IdentidadAnalitica
 from app.documents.membresia import Membresia
 from app.documents.orden_compra import OrdenCompra
@@ -76,6 +77,7 @@ ALL_DOCUMENTS = [
     AzdoConfig,
     GarantiaWO,
     WoFacturada,
+    HomologacionAplicacion,
     ControlHoras,
     EndpointAdmin,
     PlanAccion,
@@ -114,6 +116,7 @@ __all__ = [
     "AzdoConfig",
     "GarantiaWO",
     "WoFacturada",
+    "HomologacionAplicacion",
     "ControlHoras",
     "EndpointAdmin",
     "PlanAccion",

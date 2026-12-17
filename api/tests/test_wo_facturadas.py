@@ -4,6 +4,7 @@
 """Tests de `/api/wo-facturadas`: listado global y carga desde Excel."""
 import pytest
 
+from app.documents.homologacion_aplicacion import HomologacionAplicacion
 from app.documents.wo_facturada import WoFacturada
 from tests.conftest import headers_con_token
 
@@ -15,13 +16,14 @@ _EDITAR = "soporte.wo_facturadas.editar"
 async def _limpiar_wo(cliente):
     """Datos globales: la colección se comparte entre tests, se vacía antes de cada uno."""
     await WoFacturada.find_all().delete()
+    await HomologacionAplicacion.find_all().delete()
 
 
 def _fila(**extra):
     base = {
         "area": "TI", "oc_suin": "OC-1", "fecha_operacion": "2026-03-15",
         "pantalla": "P1", "tipo_requerimiento": "Mejora", "numero_devoluciones": 1,
-        "aplicacion": "SAP", "horas_aprobadas": "1.234,5", "acta_aceptacion": "A-1",
+        "aplicacion": None, "horas_aprobadas": "1.234,5", "acta_aceptacion": "A-1",
         "costo_oc": "$ 2,000.50",
     }
     return {**base, **extra}
@@ -224,3 +226,160 @@ async def test_carga_fecha_texto_y_get_iso(cliente, superadmin_token):
     )
     assert bad.status_code == 422
     assert "Fecha de operación: valor '04/02/26'" in bad.json()["errores"][0]["mensaje"]
+
+
+async def _sembrar(n):
+    from datetime import datetime
+    from decimal import Decimal
+    for i in range(n):
+        await WoFacturada(
+            oc_suin=f"OC-{i}", fecha_operacion=datetime(2026, 1, 1 + i),
+            horas_aprobadas=Decimal("1.5"), costo_oc=Decimal("100.25"),
+            cargado_por="x@y.z", lote_id="L1",
+        ).insert()
+
+
+async def test_pagina_total_orden_y_segunda_pagina(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    await _sembrar(5)
+    _, token = await fabrica_usuario([app.codigo], permisos=[_VER])
+    h = headers_con_token(token, None)
+    r1 = (await cliente.get("/api/wo-facturadas/pagina?pagina=1&tamanio=2", headers=h)).json()
+    assert (r1["total"], r1["total_paginas"], r1["pagina"], r1["tamanio"]) == (5, 3, 1, 2)
+    assert [f["oc_suin"] for f in r1["registros"]] == ["OC-4", "OC-3"]
+    r2 = (await cliente.get("/api/wo-facturadas/pagina?pagina=2&tamanio=2", headers=h)).json()
+    assert [f["oc_suin"] for f in r2["registros"]] == ["OC-2", "OC-1"]
+    r4 = (await cliente.get("/api/wo-facturadas/pagina?pagina=9&tamanio=2", headers=h)).json()
+    assert r4["registros"] == [] and r4["total"] == 5
+
+
+async def test_pagina_proyeccion_y_decimales(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    await _sembrar(1)
+    _, token = await fabrica_usuario([app.codigo], permisos=[_VER])
+    h = headers_con_token(token, None)
+    for ruta in ("/api/wo-facturadas/pagina", "/api/wo-facturadas"):
+        resp = (await cliente.get(ruta, headers=h)).json()
+        fila = resp["registros"][0] if isinstance(resp, dict) else resp[0]
+        assert "cargado_por" not in fila and "lote_id" not in fila
+        assert fila["horas_aprobadas"] == 1.5 and fila["costo_oc"] == 100.25
+        assert isinstance(fila["id"], str) and fila["fecha_operacion"].startswith("2026-01-01")
+        assert fila["area"] is None
+
+
+async def test_pagina_sin_permiso_403(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=[])
+    resp = await cliente.get("/api/wo-facturadas/pagina", headers=headers_con_token(token, None))
+    assert resp.status_code == 403
+
+
+# --- Homologación de aplicaciones ---
+
+async def _crear_app(codigo, nombre):
+    from app.documents.aplicacion import Aplicacion
+    ap = await Aplicacion.find_one({"codigo": codigo})
+    if ap is None:
+        ap = await Aplicacion(codigo=codigo, nombre=nombre).insert()
+    return ap
+
+
+async def test_resolver_guardada_nombre_ninguna():
+    from app.services.homologacion_aplicacion import resolver_aplicaciones
+    await _crear_app("crm-h", "CRM Homolog")
+    await _crear_app("bi-h", "BI Homolog")
+    await HomologacionAplicacion(
+        valor_normalizado="dynamics crm", valor="Dynamics CRM", aplicacion_codigo="crm-h"
+    ).insert()
+    # La guardada gana aunque el texto coincida con el nombre de otra aplicación.
+    await HomologacionAplicacion(
+        valor_normalizado="bi homolog", valor="BI Homolog", aplicacion_codigo="crm-h"
+    ).insert()
+    res = await resolver_aplicaciones(["  Dynamics   CRM ", "BI HOMOLOG", "bi-h", "Zzz", "", None])
+    assert res["dynamics crm"] == ("crm-h", "guardada")
+    assert res["bi homolog"] == ("crm-h", "guardada")
+    assert res["bi-h"] == ("bi-h", "nombre")
+    assert res["zzz"] == (None, None)
+    assert "" not in res and len(res) == 4
+
+
+async def test_put_codigo_invalido_422_y_upsert(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=[_VER, _EDITAR])
+    h = headers_con_token(token, None)
+    malo = await cliente.put(
+        "/api/wo-facturadas/homologaciones", headers=h,
+        json={"homologaciones": [{"valor": "X", "aplicacion_codigo": "no-existe"}]},
+    )
+    assert malo.status_code == 422
+    assert await HomologacionAplicacion.find_all().count() == 0
+    for _ in range(2):  # idempotente
+        ok = await cliente.put(
+            "/api/wo-facturadas/homologaciones", headers=h,
+            json={"homologaciones": [{"valor": " Dynamics  CRM", "aplicacion_codigo": app.codigo}]},
+        )
+        assert ok.status_code == 200
+    assert ok.json() == [{
+        "valor": "Dynamics  CRM", "valor_normalizado": "dynamics crm",
+        "aplicacion_codigo": app.codigo, "aplicacion_nombre": app.nombre,
+    }]
+    assert (await cliente.get("/api/wo-facturadas/homologaciones", headers=h)).json() == ok.json()
+    res = await cliente.post(
+        "/api/wo-facturadas/homologaciones/resolver", headers=h,
+        json={"valores": ["dynamics crm", "DYNAMICS CRM", "otro", " "]},
+    )
+    assert res.json() == [
+        {"valor": "dynamics crm", "valor_normalizado": "dynamics crm",
+         "aplicacion_codigo": app.codigo, "aplicacion_nombre": app.nombre, "origen": "guardada"},
+        {"valor": "otro", "valor_normalizado": "otro", "aplicacion_codigo": None,
+         "aplicacion_nombre": None, "origen": None},
+    ]
+
+
+async def test_put_sin_editar_403(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=[_VER])
+    h = headers_con_token(token, None)
+    resp = await cliente.put(
+        "/api/wo-facturadas/homologaciones", headers=h,
+        json={"homologaciones": [{"valor": "X", "aplicacion_codigo": app.codigo}]},
+    )
+    assert resp.status_code == 403
+    assert (await cliente.get("/api/wo-facturadas/homologaciones", headers=h)).status_code == 200
+
+
+async def test_carga_sin_homologar_422_no_escribe(cliente, superadmin_token):
+    h = headers_con_token(superadmin_token, "__todas__")
+    await WoFacturada(oc_suin="previa").insert()
+    filas = [_fila(aplicacion="Dynamics Zeta"), _fila(aplicacion="Dynamics Zeta"), _fila()]
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h, json=_cuerpo("completo", filas)
+    )
+    assert resp.status_code == 422
+    cuerpo = resp.json()
+    assert cuerpo["sin_homologar"] == ["Dynamics Zeta"]
+    assert cuerpo["errores"][0]["fila"] == 0
+    assert cuerpo["errores"][0]["mensaje"].startswith("Hay aplicaciones sin homologar")
+    assert cuerpo["total_recibidas"] == 3 and cuerpo["omitidas_sin_oc"] == 0
+    assert [d.oc_suin for d in await WoFacturada.find_all().to_list()] == ["previa"]
+
+
+async def test_carga_con_homologacion_guarda_nombre_original_y_codigo(cliente, superadmin_token):
+    crm = await _crear_app("crm-c", "CRM")
+    await HomologacionAplicacion(
+        valor_normalizado="dynamics crm", valor="Dynamics CRM", aplicacion_codigo=crm.codigo
+    ).insert()
+    h = headers_con_token(superadmin_token, "__todas__")
+    filas = [_fila(aplicacion="Dynamics CRM"), _fila(oc_suin="OC-2"), _fila(
+        oc_suin="OC-3", aplicacion="crm")]
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h, json=_cuerpo("completo", filas)
+    )
+    assert resp.status_code == 200
+    docs = {d.oc_suin: d for d in await WoFacturada.find_all().to_list()}
+    assert docs["OC-1"].aplicacion == "CRM"
+    assert docs["OC-1"].aplicacion_original == "Dynamics CRM"
+    assert docs["OC-1"].aplicacion_id == "crm-c"
+    assert docs["OC-2"].aplicacion is None and docs["OC-2"].aplicacion_original is None
+    assert docs["OC-2"].aplicacion_id is None
+    assert docs["OC-3"].aplicacion == "CRM" and docs["OC-3"].aplicacion_id == "crm-c"

@@ -2,43 +2,48 @@
 # SPDX-License-Identifier: MIT
 
 """Facturación: cifras para la vista Valores de proyecto."""
-import unicodedata
 from datetime import UTC, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Path
 
+from app.documents.homologacion_aplicacion import HomologacionAplicacion
 from app.documents.soporte_solicitud_fabrica import SoporteSolicitudFabrica
 from app.documents.wo_facturada import WoFacturada
 from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion
 from app.security.deps import permiso
 from app.services.carga_equipo import parsear_horas
+from app.services.homologacion_aplicacion import normalizar_texto as _normalizar_texto
 from app.services.soporte_solicitudes_fabrica_service import parsear_fecha_wo
 
 router = APIRouter(prefix="/facturacion", tags=["facturacion"])
 
 
-def _normalizar_texto(valor: object) -> str:
-    """Minúsculas, sin tildes y con espacios colapsados y recortados."""
-    n = unicodedata.normalize("NFKD", str(valor or "").lower())
-    n = "".join(c for c in n if not unicodedata.combining(c))
-    return " ".join(n.split())
-
-
 async def _filtro_aplicacion_wo(ctx: ContextoAplicacion) -> dict:
-    """Filtro de ``WoFacturada.aplicacion`` (texto del Excel) según el selector de squad.
+    """Filtro de ``WoFacturada`` según el selector de squad.
 
     Consolidado: sin filtro (cuentan todas, incluso sin aplicación o con valor desconocido).
-    Aplicación concreta: los valores distintos de ``aplicacion`` cuyo texto normalizado
-    coincide con el nombre o el código de la aplicación activa.
+    Aplicación concreta: las filas con ``aplicacion_id`` igual al código, más las antiguas
+    sin vínculo (``aplicacion_id`` nulo) cuyo texto ``aplicacion`` normalizado coincide con
+    el nombre o el código de la aplicación o con un valor homologado a ella.
     """
     if ctx.modo_consolidado:
         return {}
     objetivos = {_normalizar_texto(ctx.nombre_app), _normalizar_texto(ctx.codigo)} - {""}
+    objetivos |= {
+        h.valor_normalizado
+        async for h in HomologacionAplicacion.find({"aplicacion_codigo": ctx.codigo})
+    }
     valores = await WoFacturada.get_pymongo_collection().distinct(
-        "aplicacion", {"aplicacion": {"$type": "string"}}
+        "aplicacion", {"aplicacion_id": None, "aplicacion": {"$type": "string"}}
     )
-    return {"aplicacion": {"$in": [v for v in valores if _normalizar_texto(v) in objetivos]}}
+    coinciden = [v for v in valores if _normalizar_texto(v) in objetivos]
+    return {
+        "$or": [
+            {"aplicacion_id": ctx.codigo},
+            {"aplicacion_id": None, "aplicacion": {"$in": coinciden}},
+        ]
+    }
 
 
 async def _facturadas_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dict]:
