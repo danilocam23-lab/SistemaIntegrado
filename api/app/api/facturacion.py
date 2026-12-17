@@ -91,12 +91,14 @@ async def _facturadas_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], 
     return salida
 
 
-async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dict]:
-    """Agrega las WO de soporte por año/mes de ``Fecha_Fin_Real``.
+async def _wos_unicas_soporte(ctx: ContextoAplicacion):
+    """Itera las WO de soporte con ``Fecha_Fin_Real`` válida, sin repetidas.
 
     La fecha es texto con formatos variados, por eso se parsea en Python con el helper de WO.
     Una WO repetida en la misma aplicación (la sábana puede traer filas duplicadas) cuenta
-    una sola vez: se conserva su primera fila por ``fila_origen``.
+    una sola vez: se conserva su primera fila por ``fila_origen``. Entrega
+    ``(doc, datos, fecha, wo, clave)``; ``wo`` es el ID recortado ("" si falta) y ``clave``
+    ``(aplicacion_id, wo)``.
     """
     cursor = (
         SoporteSolicitudFabrica.get_pymongo_collection()
@@ -108,31 +110,44 @@ async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dic
                 "datos.Fecha_Fin_Real": 1,
                 "datos.Horas_Reales": 1,
                 "datos.Minutos_Reales": 1,
+                "datos.Summary": 1,
+                "datos.Assigned To": 1,
+                "datos.Status WO": 1,
             },
         )
         .sort([("aplicacion_id", 1), ("fila_origen", 1)])
     )
     vistas: set[tuple[str, str]] = set()
-    salida: dict[tuple[int, int], dict] = {}
     async for doc in cursor:
         datos = doc.get("datos") or {}
         fecha = parsear_fecha_wo(datos.get("Fecha_Fin_Real"))
         if fecha is None:
             continue
         wo = str(datos.get("Work Order ID") or "").strip()
+        clave = (doc.get("aplicacion_id", ""), wo)
         if wo:
-            clave = (doc.get("aplicacion_id", ""), wo)
             if clave in vistas:
                 continue
             vistas.add(clave)
+        yield doc, datos, fecha, wo, clave
+
+
+def _minutos_reales(datos: dict) -> float:
+    horas = parsear_horas(datos.get("Horas_Reales")) or 0.0
+    minutos = parsear_horas(datos.get("Minutos_Reales")) or 0.0
+    return horas * 60 + minutos
+
+
+async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dict]:
+    """Agrega las WO de soporte por año/mes de ``Fecha_Fin_Real`` (ver ``_wos_unicas_soporte``)."""
+    salida: dict[tuple[int, int], dict] = {}
+    async for _doc, datos, fecha, wo, clave in _wos_unicas_soporte(ctx):
         fila = salida.setdefault(
             (fecha.year, fecha.month), {"wos": set(), "minutos": 0.0}
         )
         if wo:
             fila["wos"].add(clave)
-        horas = parsear_horas(datos.get("Horas_Reales")) or 0.0
-        minutos = parsear_horas(datos.get("Minutos_Reales")) or 0.0
-        fila["minutos"] += horas * 60 + minutos
+        fila["minutos"] += _minutos_reales(datos)
     return salida
 
 
@@ -146,6 +161,12 @@ async def _wo_ids_soporte(ctx: ContextoAplicacion) -> set[str]:
     valores = await SoporteSolicitudFabrica.get_pymongo_collection().distinct(
         "datos.Work Order ID", ctx.filtro()
     )
+    return {n for n in (_normalizar_oc(v) for v in valores) if n}
+
+
+async def _oc_facturadas_global() -> set[str]:
+    """``oc_suin`` normalizadas de TODA ``WoFacturada`` (sin importar mes ni aplicación)."""
+    valores = await WoFacturada.get_pymongo_collection().distinct("oc_suin")
     return {n for n in (_normalizar_oc(v) for v in valores) if n}
 
 
@@ -169,10 +190,16 @@ async def entregas_mes_wo(ctx: ContextoAplicacion = Depends(contexto_aplicacion)
     facturadas = await _facturadas_por_mes(ctx)
     soporte = await _soporte_por_mes(ctx)
     wo_ids = await _wo_ids_soporte(ctx)
+    oc_facturadas = await _oc_facturadas_global()
     filas = []
     for ano, mes in sorted(facturadas.keys() | soporte.keys(), reverse=True):
         f = facturadas.get((ano, mes))
         s = soporte.get((ano, mes))
+        wo_no_facturadas = (
+            sum(1 for _app, wo in s["wos"] if _normalizar_oc(wo) not in oc_facturadas)
+            if s
+            else 0
+        )
         no_encontradas = (
             {n for n in (_normalizar_oc(oc) for oc in f["ocs"]) if n} - wo_ids if f else set()
         )
@@ -184,6 +211,7 @@ async def entregas_mes_wo(ctx: ContextoAplicacion = Depends(contexto_aplicacion)
                 "horas_aprobadas": round(float(f["horas"]), 4) if f else 0.0,
                 "cantidad_no_encontradas": len(no_encontradas),
                 "cantidad_wo": len(s["wos"]) if s else 0,
+                "cantidad_wo_no_facturadas": wo_no_facturadas,
                 # Horas y minutos reales son una sola cifra: total de minutos / 60.
                 "horas_reales": round(s["minutos"] / 60, 2) if s else 0.0,
             }
@@ -252,3 +280,38 @@ async def entregas_mes_wo_no_encontradas(
             "filas": 1,
         }
     return list(salida.values())
+
+
+@router.get(
+    "/entregas-mes-wo/{ano}/{mes}/wo-no-facturadas", dependencies=[permiso("facturacion.ver")]
+)
+async def entregas_mes_wo_no_facturadas(
+    ano: int = Path(ge=1900, le=9999),
+    mes: int = Path(ge=1, le=12),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
+) -> list[dict]:
+    """WO de Solicitudes Fábrica cerradas en el mes (``Fecha_Fin_Real``) cuyo ``Work Order ID``
+    no figura como ``oc_suin`` en ninguna ``WoFacturada`` (conjunto global).
+
+    Deduplicadas igual que ``/entregas-mes-wo`` para que el conteo cuadre con
+    ``cantidad_wo_no_facturadas``. Ordenadas por ``Fecha_Fin_Real``."""
+    oc_facturadas = await _oc_facturadas_global()
+    salida: list[dict] = []
+    async for doc, datos, fecha, wo, _clave in _wos_unicas_soporte(ctx):
+        if not wo or (fecha.year, fecha.month) != (ano, mes):
+            continue
+        if _normalizar_oc(wo) in oc_facturadas:
+            continue
+        salida.append(
+            {
+                "work_order_id": wo,
+                "aplicacion_id": doc.get("aplicacion_id"),
+                "summary": datos.get("Summary"),
+                "assigned_to": datos.get("Assigned To"),
+                "status_wo": datos.get("Status WO"),
+                "fecha_fin_real": fecha.isoformat(),
+                "horas_reales": round(_minutos_reales(datos) / 60, 2),
+            }
+        )
+    salida.sort(key=lambda r: r["fecha_fin_real"])
+    return salida

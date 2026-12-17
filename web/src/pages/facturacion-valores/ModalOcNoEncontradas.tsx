@@ -5,7 +5,8 @@ import { useEffect } from 'react'
 import * as XLSX from 'xlsx'
 import { useLista } from '../../api/hooks'
 import Modal from '../../components/Modal'
-import { Aviso, Boton, TablaScroll } from '../../components/ui'
+import { Aviso, Boton, Chip, TablaScroll } from '../../components/ui'
+import { UMBRAL_EXPORTAR, formatoFecha, formatoHoras } from './formatosModal'
 
 export interface OcNoEncontrada {
   oc_suin: string
@@ -24,16 +25,6 @@ interface Props {
   nombreMes: string
   onCerrar: () => void
 }
-
-const UMBRAL_EXPORTAR = 15
-
-/** dd/mm/aaaa a partir de la parte de fecha del ISO. */
-function formatoFecha(valor: string | null): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? '')
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : '—'
-}
-
-const formatoHoras = (h: number) => h.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 /** OC SUIN de un mes que no aparecen como Work Order ID en Solicitudes Fábrica. */
 export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: Props) {
@@ -66,9 +57,14 @@ export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: 
   return (
     <Modal abierto titulo={`OC SUIN no encontradas — ${nombreMes} ${ano}`} onCerrar={onCerrar} ancho="xl">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
-          OC SUIN de WO facturadas que no aparecen como Work Order ID en Solicitudes Fábrica
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-slate-500">
+            OC SUIN de WO facturadas que no aparecen como Work Order ID en Solicitudes Fábrica
+          </p>
+          {!error && (
+            <Chip>Total: {cargando ? '…' : `${datos.length} OC SUIN sin WO`}</Chip>
+          )}
+        </div>
         {!cargando && !error && datos.length > UMBRAL_EXPORTAR && (
           <Boton tamano="sm" onClick={exportar}>Exportar a Excel</Boton>
         )}

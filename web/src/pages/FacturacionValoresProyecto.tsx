@@ -20,6 +20,7 @@ import {
 } from './facturacion-valores/entregasMesWo'
 import ModalEntregasMes from './facturacion-valores/ModalEntregasMes'
 import ModalOcNoEncontradas from './facturacion-valores/ModalOcNoEncontradas'
+import ModalWoNoFacturadas from './facturacion-valores/ModalWoNoFacturadas'
 
 interface RegistroSoporte {
   Work_Order_ID: string
@@ -49,6 +50,7 @@ export default function FacturacionValoresProyecto() {
   const { datos: requerimientos, error: errorRequerimientos, cargando: cargandoRequerimientos } = useLista<Requerimiento>('/requerimientos')
 
   const [filaNoEncontradas, setFilaNoEncontradas] = useState<{ ano: number; mes: number; nombreMes: string } | null>(null)
+  const [filaWoNoFacturadas, setFilaWoNoFacturadas] = useState<{ ano: number; mes: number; nombreMes: string } | null>(null)
   const { datos: entregasMesWo, error: errorEntregasWo, cargando: cargandoEntregasWo } =
     useLista<EntregaMesWo>('/facturacion/entregas-mes-wo')
 
@@ -535,18 +537,34 @@ export default function FacturacionValoresProyecto() {
                       {(() => {
                         const diferencia = fila.cantidad_oc_suin - fila.cantidad_wo
                         const colorTexto = diferencia === 0 ? 'text-slate-600' : 'font-semibold text-amber-600'
-                        if (fila.cantidad_no_encontradas === 0) return <span className={colorTexto}>{diferencia}</span>
-                        return (
-                          <button
-                            type="button"
-                            className={`enlace-accion tabular-nums ${diferencia === 0 ? 'enlace-accion-sutil' : 'enlace-accion-alerta'}`}
-                            title={`Ver OC SUIN no encontradas (${fila.cantidad_no_encontradas})`}
-                            aria-label={`Ver ${fila.cantidad_no_encontradas} OC SUIN no encontradas de ${fila.nombreMes} ${fila.ano}`}
-                            onClick={() => setFilaNoEncontradas({ ano: fila.ano, mes: fila.mes, nombreMes: fila.nombreMes })}
-                          >
-                            {diferencia}
-                          </button>
-                        )
+                        const base = { ano: fila.ano, mes: fila.mes, nombreMes: fila.nombreMes }
+                        if (diferencia > 0 && fila.cantidad_no_encontradas > 0) {
+                          return (
+                            <button
+                              type="button"
+                              className="enlace-accion enlace-accion-alerta tabular-nums"
+                              title={`Ver OC SUIN sin WO (${fila.cantidad_no_encontradas})`}
+                              aria-label={`Ver ${fila.cantidad_no_encontradas} OC SUIN sin WO de ${fila.nombreMes} ${fila.ano}`}
+                              onClick={() => setFilaNoEncontradas(base)}
+                            >
+                              {diferencia}
+                            </button>
+                          )
+                        }
+                        if (diferencia < 0 && fila.cantidad_wo_no_facturadas > 0) {
+                          return (
+                            <button
+                              type="button"
+                              className="enlace-accion enlace-accion-alerta tabular-nums"
+                              title={`Ver WO no facturadas (${fila.cantidad_wo_no_facturadas})`}
+                              aria-label={`Ver ${fila.cantidad_wo_no_facturadas} WO no facturadas de ${fila.nombreMes} ${fila.ano}`}
+                              onClick={() => setFilaWoNoFacturadas(base)}
+                            >
+                              {diferencia}
+                            </button>
+                          )
+                        }
+                        return <span className={colorTexto}>{diferencia}</span>
                       })()}
                     </td>
                     <td>{fila.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
@@ -580,6 +598,14 @@ export default function FacturacionValoresProyecto() {
           mes={filaNoEncontradas.mes}
           nombreMes={filaNoEncontradas.nombreMes}
           onCerrar={() => setFilaNoEncontradas(null)}
+        />
+      )}
+      {filaWoNoFacturadas && (
+        <ModalWoNoFacturadas
+          ano={filaWoNoFacturadas.ano}
+          mes={filaWoNoFacturadas.mes}
+          nombreMes={filaWoNoFacturadas.nombreMes}
+          onCerrar={() => setFilaWoNoFacturadas(null)}
         />
       )}
       <ModalEntregasMes fila={filaDetalle} onCerrar={() => setFilaDetalle(null)} formatoMoneda={formatoMoneda} />

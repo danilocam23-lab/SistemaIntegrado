@@ -259,3 +259,58 @@ async def test_facturadas_vinculo_por_aplicacion_id_y_antiguas_por_texto(
     mes = _del_anio(resp, 2093)[3]
     assert mes["cantidad_oc_suin"] == 2
     assert mes["horas_aprobadas"] == 3
+
+
+URL_NF = "/api/facturacion/entregas-mes-wo/{ano}/{mes}/wo-no-facturadas"
+
+
+async def test_wo_no_facturadas_detalle_y_cuenta(cliente, fabrica_usuario, fabrica_aplicacion):
+    a = await fabrica_aplicacion()
+    b = await fabrica_aplicacion()
+    ap = a.codigo
+    # Facturada en otro mes y con otra aplicación (o sin homologar): igual cuenta como facturada.
+    await _fact(2100, 9, "WO-FACT", "1", ap)
+    await _fact(2100, 3, "  wo-norm ", "1", b.nombre)
+    await _fact(2100, 3, "WO-OTRA", "1", None)
+    await _sop(ap, 1, "WO-FACT", "2100-05-02")
+    await _sop(ap, 2, "WO-NORM", "2100-05-03")  # normalización: facturada
+    await _sop(ap, 3, "wo-otra", "2100-05-04")
+    await _sop(ap, 4, "WO-SIN-OC", "2100-05-20", "1", "30")  # sale
+    await _sop(ap, 5, "WO-SIN-OC", "2100-05-21", "9", "9")  # duplicada: no se cuenta dos veces
+    await _sop(ap, 6, "WO-ANTES", "2100-05-10", "2", "")  # sale, ordenada antes
+    await _sop(ap, 7, "WO-ABRIL", "2100-04-10")  # otro mes
+    await _sop(b.codigo, 1, "WO-DE-B", "2100-05-11")  # otra aplicación
+    await _sop(ap, 8, "", "2100-05-12")  # sin ID: no cuenta
+    _, token = await fabrica_usuario([ap, b.codigo], permisos=["facturacion.ver"])
+    h = headers_con_token(token, ap)
+
+    resp = await cliente.get(URL_NF.format(ano=2100, mes=5), headers=h)
+    assert resp.status_code == 200
+    filas = resp.json()
+    assert [f["work_order_id"] for f in filas] == ["WO-ANTES", "WO-SIN-OC"]
+    assert filas[1]["horas_reales"] == 1.5
+    assert filas[0]["fecha_fin_real"] == "2100-05-10"
+    assert filas[0]["aplicacion_id"] == ap
+    assert set(filas[0]) == {
+        "work_order_id", "aplicacion_id", "summary", "assigned_to", "status_wo",
+        "fecha_fin_real", "horas_reales",
+    }
+
+    meses = _del_anio(await cliente.get(URL, headers=h), 2100)
+    assert meses[5]["cantidad_wo"] == 5
+    assert meses[5]["cantidad_wo_no_facturadas"] == 2
+    assert meses[4]["cantidad_wo_no_facturadas"] == 1
+
+    # Consolidado: se suma la WO de la otra aplicación.
+    hc = headers_con_token(token, CONSOLIDADO)
+    resp = await cliente.get(URL_NF.format(ano=2100, mes=5), headers=hc)
+    assert {f["work_order_id"] for f in resp.json()} == {"WO-ANTES", "WO-SIN-OC", "WO-DE-B"}
+
+
+async def test_wo_no_facturadas_sin_permiso_403(cliente, fabrica_usuario, fabrica_aplicacion):
+    app = await fabrica_aplicacion()
+    _, token = await fabrica_usuario([app.codigo], permisos=["soporte.solicitudes_fabrica.ver"])
+    resp = await cliente.get(
+        URL_NF.format(ano=2101, mes=1), headers=headers_con_token(token, app.codigo)
+    )
+    assert resp.status_code == 403

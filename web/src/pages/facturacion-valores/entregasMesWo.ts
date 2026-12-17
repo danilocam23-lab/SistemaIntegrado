@@ -13,6 +13,8 @@ export interface EntregaMesWo {
   horas_reales: number
   /** OC SUIN del mes que no existen como Work Order ID en Solicitudes Fábrica. */
   cantidad_no_encontradas: number
+  /** WO de Solicitudes Fábrica del mes que no aparecen como OC SUIN en WO facturadas. */
+  cantidad_wo_no_facturadas: number
 }
 
 export interface FilaEntregaMesWo extends EntregaMesWo {
