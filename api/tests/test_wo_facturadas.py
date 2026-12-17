@@ -182,3 +182,45 @@ def test_parseo_decimales_colombiano():
     for texto, esperado in casos.items():
         assert _decimal(texto) == Decimal(esperado), texto
     assert _decimal(1.5) == Decimal("1.5")
+
+
+def test_parseo_fechas_texto_dia_primero():
+    from datetime import datetime
+
+    from app.api.wo_facturadas import _fecha
+
+    ok = {
+        "04/02/2026 14:50:32": datetime(2026, 2, 4, 14, 50, 32),
+        " 4/2/2026 ": datetime(2026, 2, 4),
+        "04-02-2026": datetime(2026, 2, 4),
+        "04.02.2026 14:50": datetime(2026, 2, 4, 14, 50),
+        "04/02/2026 2:50:32 p. m.": datetime(2026, 2, 4, 14, 50, 32),
+        "04/02/2026 12:05 a. m.": datetime(2026, 2, 4, 0, 5),
+        "04/02/2026 12:05 PM": datetime(2026, 2, 4, 12, 5),
+        "2026-02-04": datetime(2026, 2, 4),
+        "2026-02-04T14:50:32": datetime(2026, 2, 4, 14, 50, 32),
+        "2026-02-04 14:50:32": datetime(2026, 2, 4, 14, 50, 32),
+    }
+    for texto, esperado in ok.items():
+        assert _fecha(texto).replace(tzinfo=None) == esperado, texto
+    assert _fecha(46057).date().isoformat() == "2026-02-04"
+    for malo in ("31/02/2026", "04/02/26", "04/13/2026", "04/02/2026 25:00"):
+        with pytest.raises(ValueError):
+            _fecha(malo)
+
+
+async def test_carga_fecha_texto_y_get_iso(cliente, superadmin_token):
+    h = headers_con_token(superadmin_token, "__todas__")
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h,
+        json=_cuerpo("completo", [_fila(fecha_operacion="04/02/2026 14:50:32")]),
+    )
+    assert resp.status_code == 200
+    lista = (await cliente.get("/api/wo-facturadas", headers=h)).json()
+    assert lista[0]["fecha_operacion"].startswith("2026-02-04")
+    bad = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h,
+        json=_cuerpo("completo", [_fila(fecha_operacion="04/02/26")]),
+    )
+    assert bad.status_code == 422
+    assert "Fecha de operación: valor '04/02/26'" in bad.json()["errores"][0]["mensaje"]

@@ -55,8 +55,32 @@ def _texto(v: Any) -> str | None:
     return str(v).strip()
 
 
+_RE_FECHA_DMA = re.compile(
+    r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})"
+    r"(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?\s*m\.?)?)?$",
+    re.IGNORECASE,
+)
+
+
+def _fecha_texto_dma(txt: str) -> datetime | None:
+    """Texto ``dd/mm/aaaa[ HH:MM[:SS] [a. m.|p. m.|AM|PM]]`` (día primero; ``/``, ``-`` o ``.``).
+
+    Devuelve ``None`` si no tiene esa forma y lanza ``ValueError`` si es una fecha imposible.
+    La hora se conserva como hora de pared, igual que el serial de Excel (UTC nominal)."""
+    m = _RE_FECHA_DMA.match(txt)
+    if not m:
+        return None
+    dia, mes, anio, hh, mm, ss, mer = m.groups()
+    h, mi, se = int(hh or 0), int(mm or 0), int(ss or 0)
+    if mer:
+        if not 1 <= h <= 12:
+            raise ValueError("hora inválida")
+        h = h % 12 + (12 if mer.lower() == "p" else 0)
+    return datetime(int(anio), int(mes), int(dia), h, mi, se, tzinfo=UTC)
+
+
 def _fecha(v: Any) -> datetime | None:
-    """Fecha ISO (YYYY-MM-DD[THH:MM[:SS]]) o serial numérico de Excel."""
+    """Fecha en ISO, serial de Excel o texto ``dd/mm/aaaa`` (día primero), con hora opcional."""
     if _vacio(v):
         return None
     if isinstance(v, bool):
@@ -67,7 +91,9 @@ def _fecha(v: Any) -> datetime | None:
         return (_EPOCA_EXCEL + timedelta(days=float(v))).replace(tzinfo=UTC)
     txt = str(v).strip()
     try:
-        f = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+        f = _fecha_texto_dma(txt)
+        if f is None:
+            f = datetime.fromisoformat(txt.replace("Z", "+00:00"))
     except ValueError:
         raise ValueError(f"fecha inválida '{txt}'") from None
     return f if f.tzinfo else f.replace(tzinfo=UTC)
