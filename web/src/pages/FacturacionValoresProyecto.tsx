@@ -17,6 +17,7 @@ import {
   prepararFilasEntregaMesWo,
   totalesEntregaMesWo,
   type EntregaMesWo,
+  type FilaEntregaMesWo,
 } from './facturacion-valores/entregasMesWo'
 import ModalEntregasMes from './facturacion-valores/ModalEntregasMes'
 import ModalOcNoEncontradas from './facturacion-valores/ModalOcNoEncontradas'
@@ -49,8 +50,8 @@ export default function FacturacionValoresProyecto() {
   const { datos: tarifas, error: errorTarifas, cargando: cargandoTarifas } = useLista<Tarifa>('/tarifas')
   const { datos: requerimientos, error: errorRequerimientos, cargando: cargandoRequerimientos } = useLista<Requerimiento>('/requerimientos')
 
-  const [filaNoEncontradas, setFilaNoEncontradas] = useState<{ ano: number; mes: number; nombreMes: string } | null>(null)
-  const [filaWoNoFacturadas, setFilaWoNoFacturadas] = useState<{ ano: number; mes: number; nombreMes: string } | null>(null)
+  const [filaNoEncontradas, setFilaNoEncontradas] = useState<FilaEntregaMesWo | null>(null)
+  const [filaWoNoFacturadas, setFilaWoNoFacturadas] = useState<FilaEntregaMesWo | null>(null)
   const { datos: entregasMesWo, error: errorEntregasWo, cargando: cargandoEntregasWo } =
     useLista<EntregaMesWo>('/facturacion/entregas-mes-wo')
 
@@ -537,7 +538,7 @@ export default function FacturacionValoresProyecto() {
                       {(() => {
                         const diferencia = fila.cantidad_oc_suin - fila.cantidad_wo
                         const colorTexto = diferencia === 0 ? 'text-slate-600' : 'font-semibold text-amber-600'
-                        const base = { ano: fila.ano, mes: fila.mes, nombreMes: fila.nombreMes }
+                        const base = fila
                         if (diferencia > 0 && fila.cantidad_no_encontradas > 0) {
                           return (
                             <button
@@ -594,17 +595,13 @@ export default function FacturacionValoresProyecto() {
       </div>
       {filaNoEncontradas && (
         <ModalOcNoEncontradas
-          ano={filaNoEncontradas.ano}
-          mes={filaNoEncontradas.mes}
-          nombreMes={filaNoEncontradas.nombreMes}
+          fila={filaNoEncontradas}
           onCerrar={() => setFilaNoEncontradas(null)}
         />
       )}
       {filaWoNoFacturadas && (
         <ModalWoNoFacturadas
-          ano={filaWoNoFacturadas.ano}
-          mes={filaWoNoFacturadas.mes}
-          nombreMes={filaWoNoFacturadas.nombreMes}
+          fila={filaWoNoFacturadas}
           onCerrar={() => setFilaWoNoFacturadas(null)}
         />
       )}

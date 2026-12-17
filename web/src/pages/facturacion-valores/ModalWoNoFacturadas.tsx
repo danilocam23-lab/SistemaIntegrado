@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx'
 import { useLista } from '../../api/hooks'
 import Modal from '../../components/Modal'
 import { Aviso, Boton, Chip, TablaScroll } from '../../components/ui'
+import CuadreDiferencia from './CuadreDiferencia'
+import type { FilaEntregaMesWo } from './entregasMesWo'
 import { UMBRAL_EXPORTAR, formatoFecha, formatoHoras } from './formatosModal'
 
 export interface WoNoFacturada {
@@ -19,14 +21,13 @@ export interface WoNoFacturada {
 }
 
 interface Props {
-  ano: number
-  mes: number
-  nombreMes: string
+  fila: FilaEntregaMesWo
   onCerrar: () => void
 }
 
 /** WO de Solicitudes Fábrica de un mes que no aparecen como OC SUIN en WO facturadas. */
-export default function ModalWoNoFacturadas({ ano, mes, nombreMes, onCerrar }: Props) {
+export default function ModalWoNoFacturadas({ fila, onCerrar }: Props) {
+  const { ano, mes, nombreMes } = fila
   const { datos, error, cargando } = useLista<WoNoFacturada>(
     `/facturacion/entregas-mes-wo/${ano}/${mes}/wo-no-facturadas`,
   )
@@ -38,7 +39,8 @@ export default function ModalWoNoFacturadas({ ano, mes, nombreMes, onCerrar }: P
   }, [onCerrar])
 
   const exportar = () => {
-    const filas = datos.map((d) => ({
+    const filas = datos.map((d, i) => ({
+      '#': i + 1,
       'Work Order ID': d.work_order_id,
       'Resumen': d.summary,
       'Asignado a': d.assigned_to,
@@ -66,11 +68,13 @@ export default function ModalWoNoFacturadas({ ano, mes, nombreMes, onCerrar }: P
           <Boton tamano="sm" onClick={exportar}>Exportar a Excel</Boton>
         )}
       </div>
+      {!error && <CuadreDiferencia fila={fila} />}
       {error && <Aviso tono="error">{error}</Aviso>}
       <TablaScroll plano>
         <table className="tabla">
           <thead>
             <tr>
+              <th className="w-10 text-right">#</th>
               <th>Work Order ID</th>
               <th>Resumen</th>
               <th>Asignado a</th>
@@ -81,12 +85,13 @@ export default function ModalWoNoFacturadas({ ano, mes, nombreMes, onCerrar }: P
           </thead>
           <tbody>
             {cargando ? (
-              <tr><td colSpan={6} className="p-3 text-center text-slate-400">Cargando…</td></tr>
+              <tr><td colSpan={7} className="p-3 text-center text-slate-400">Cargando…</td></tr>
             ) : !error && datos.length === 0 ? (
-              <tr><td colSpan={6} className="p-3 text-center text-slate-400">Sin registros</td></tr>
+              <tr><td colSpan={7} className="p-3 text-center text-slate-400">Sin registros</td></tr>
             ) : (
               datos.map((d, i) => (
                 <tr key={`${d.work_order_id}-${i}`} className="tabular-nums">
+                  <td className="text-right tabular-nums text-slate-500">{i + 1}</td>
                   <td className="font-semibold">{d.work_order_id}</td>
                   <td>{d.summary || '—'}</td>
                   <td>{d.assigned_to || '—'}</td>

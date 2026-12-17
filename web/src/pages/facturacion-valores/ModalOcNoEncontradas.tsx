@@ -6,6 +6,8 @@ import * as XLSX from 'xlsx'
 import { useLista } from '../../api/hooks'
 import Modal from '../../components/Modal'
 import { Aviso, Boton, Chip, TablaScroll } from '../../components/ui'
+import CuadreDiferencia from './CuadreDiferencia'
+import type { FilaEntregaMesWo } from './entregasMesWo'
 import { UMBRAL_EXPORTAR, formatoFecha, formatoHoras } from './formatosModal'
 
 export interface OcNoEncontrada {
@@ -20,14 +22,13 @@ export interface OcNoEncontrada {
 }
 
 interface Props {
-  ano: number
-  mes: number
-  nombreMes: string
+  fila: FilaEntregaMesWo
   onCerrar: () => void
 }
 
 /** OC SUIN de un mes que no aparecen como Work Order ID en Solicitudes Fábrica. */
-export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: Props) {
+export default function ModalOcNoEncontradas({ fila, onCerrar }: Props) {
+  const { ano, mes, nombreMes } = fila
   const { datos, error, cargando } = useLista<OcNoEncontrada>(
     `/facturacion/entregas-mes-wo/${ano}/${mes}/no-encontradas`,
   )
@@ -39,7 +40,8 @@ export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: 
   }, [onCerrar])
 
   const exportar = () => {
-    const filas = datos.map((d) => ({
+    const filas = datos.map((d, i) => ({
+      '#': i + 1,
       'OC SUIN': d.oc_suin,
       'Fecha de operación': formatoFecha(d.fecha_operacion),
       'Aplicación': d.aplicacion,
@@ -69,11 +71,13 @@ export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: 
           <Boton tamano="sm" onClick={exportar}>Exportar a Excel</Boton>
         )}
       </div>
+      {!error && <CuadreDiferencia fila={fila} />}
       {error && <Aviso tono="error">{error}</Aviso>}
       <TablaScroll plano>
         <table className="tabla">
           <thead>
             <tr>
+              <th className="w-10 text-right">#</th>
               <th>OC SUIN</th>
               <th className="text-center">Fecha de operación</th>
               <th>Aplicación</th>
@@ -86,12 +90,13 @@ export default function ModalOcNoEncontradas({ ano, mes, nombreMes, onCerrar }: 
           </thead>
           <tbody>
             {cargando ? (
-              <tr><td colSpan={8} className="p-3 text-center text-slate-400">Cargando…</td></tr>
+              <tr><td colSpan={9} className="p-3 text-center text-slate-400">Cargando…</td></tr>
             ) : !error && datos.length === 0 ? (
-              <tr><td colSpan={8} className="p-3 text-center text-slate-400">Sin registros</td></tr>
+              <tr><td colSpan={9} className="p-3 text-center text-slate-400">Sin registros</td></tr>
             ) : (
               datos.map((d, i) => (
                 <tr key={`${d.oc_suin}-${i}`} className="tabular-nums">
+                  <td className="text-right tabular-nums text-slate-500">{i + 1}</td>
                   <td className="font-semibold">{d.oc_suin}</td>
                   <td className="text-center">{formatoFecha(d.fecha_operacion)}</td>
                   <td>{d.aplicacion || '—'}</td>
