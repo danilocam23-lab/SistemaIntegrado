@@ -13,6 +13,11 @@ import {
   tarifasDuplicadasConflicto,
   type FilaMesAprobacion,
 } from './facturacion-valores/agruparPorMesAprobacion'
+import {
+  prepararFilasEntregaMesWo,
+  totalesEntregaMesWo,
+  type EntregaMesWo,
+} from './facturacion-valores/entregasMesWo'
 import ModalEntregasMes from './facturacion-valores/ModalEntregasMes'
 
 interface RegistroSoporte {
@@ -41,6 +46,9 @@ export default function FacturacionValoresProyecto() {
   const [error, setError] = useState('')
   const { datos: tarifas, error: errorTarifas, cargando: cargandoTarifas } = useLista<Tarifa>('/tarifas')
   const { datos: requerimientos, error: errorRequerimientos, cargando: cargandoRequerimientos } = useLista<Requerimiento>('/requerimientos')
+
+  const { datos: entregasMesWo, error: errorEntregasWo, cargando: cargandoEntregasWo } =
+    useLista<EntregaMesWo>('/facturacion/entregas-mes-wo')
 
   useEffect(() => {
     client
@@ -155,12 +163,18 @@ export default function FacturacionValoresProyecto() {
     ),
   }), [filasPorMesAprobacion])
 
+  const filasEntregasMesWo = useMemo(
+    () => prepararFilasEntregaMesWo(entregasMesWo, mapaTarifasPorRamificacion(tarifas, 'soporte')),
+    [entregasMesWo, tarifas],
+  )
+  const totalesEntregasMesWo = useMemo(() => totalesEntregaMesWo(filasEntregasMesWo), [filasEntregasMesWo])
+
   const duplicadosTarifas = useMemo(
     () => tarifasDuplicadasConflicto(tarifas, ['soporte', 'fábrica']),
     [tarifas],
   )
 
-  const errorVisible = error || errorTarifas || errorRequerimientos
+  const errorVisible = error || errorTarifas || errorRequerimientos || errorEntregasWo
   const cargandoVisible = cargando || cargandoTarifas || cargandoRequerimientos
   const totales = useMemo(() => ({
     wo: filasPorAno.reduce((total, [, valores]) => total + valores.wo.size, 0),
@@ -469,6 +483,75 @@ export default function FacturacionValoresProyecto() {
         <p className="mt-2 text-xs text-slate-500">
           Nota: el año se toma de <strong>F. aprobación</strong> (si falta, de F. comprometida). La fila <strong>Sin mes</strong> agrupa entregas APROBADA sin mes de aprobación.
         </p>
+      </div>
+      <div>
+        <h2 className="titulo-seccion mb-2">Entregas por mes de aprobación WO</h2>
+        <div className="tarjeta overflow-hidden">
+          <TablaScroll plano>
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th className="text-center">Año</th>
+                <th className="text-center">Mes de aprobación</th>
+                <th className="text-center">Cantidad OC SUIN</th>
+                <th className="text-center">Horas aprobadas</th>
+                <th className="text-center">Valor hora soporte</th>
+                <th className="text-center">Valor total</th>
+                <th className="text-center">Cantidad Work Order ID</th>
+                <th className="text-center">Horas reales</th>
+                <th className="text-center">Minutos reales</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cargandoVisible || cargandoEntregasWo ? (
+                <tr>
+                  <td colSpan={9} className="p-3 text-center text-slate-400">Cargando…</td>
+                </tr>
+              ) : filasEntregasMesWo.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="p-3 text-center text-slate-400">Sin datos</td>
+                </tr>
+              ) : (
+                filasEntregasMesWo.map((fila) => (
+                  <tr key={fila.clave} className="text-center tabular-nums">
+                    <td className="font-semibold">{fila.ano}</td>
+                    <td>{fila.nombreMes}</td>
+                    <td>{fila.cantidad_oc_suin}</td>
+                    <td>{fila.horas_aprobadas.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                    <td>
+                      {fila.valorHora === null ? (
+                        <span title={`Sin tarifa de soporte para ${fila.ano}`}>—</span>
+                      ) : formatoMoneda(fila.valorHora)}
+                    </td>
+                    <td>
+                      {fila.valorTotal === null ? (
+                        <span title={`Sin tarifa de soporte para ${fila.ano}`}>—</span>
+                      ) : formatoMoneda(fila.valorTotal)}
+                    </td>
+                    <td>{fila.cantidad_wo}</td>
+                    <td>{fila.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                    <td>{fila.minutos_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {!cargandoVisible && !cargandoEntregasWo && filasEntregasMesWo.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-marca-osc bg-slate-100 text-center font-bold tabular-nums">
+                  <td colSpan={2}>Totales</td>
+                  <td>{totalesEntregasMesWo.cantidad_oc_suin}</td>
+                  <td>{totalesEntregasMesWo.horas_aprobadas.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                  <td></td>
+                  <td>{formatoMoneda(totalesEntregasMesWo.valorTotal)}</td>
+                  <td>{totalesEntregasMesWo.cantidad_wo}</td>
+                  <td>{totalesEntregasMesWo.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                  <td>{totalesEntregasMesWo.minutos_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+          </TablaScroll>
+        </div>
       </div>
       <ModalEntregasMes fila={filaDetalle} onCerrar={() => setFilaDetalle(null)} formatoMoneda={formatoMoneda} />
     </div>

@@ -22,6 +22,7 @@ from app.api import (
     dashboard,
     endpoints_admin,
     estimaciones,
+    facturacion,
     festivos,
     garantias_wo,
     importacion,
@@ -70,6 +71,7 @@ _SUBROUTERS = (
     soporte.router,
     garantias_wo.router,
     wo_facturadas.router,
+    facturacion.router,
     control_horas.router,
     bitacora.router,
     reportes.router,
@@ -139,6 +141,7 @@ api_router.include_router(soporte.router)
 api_router.include_router(soporte.router_alias)
 api_router.include_router(garantias_wo.router)
 api_router.include_router(wo_facturadas.router)
+api_router.include_router(facturacion.router)
 api_router.include_router(control_horas.router)
 # Transversal
 api_router.include_router(bitacora.router)
