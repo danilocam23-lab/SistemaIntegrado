@@ -30,6 +30,8 @@ export interface TotalesEntregaMesWo {
   valorTotal: number
   cantidad_wo: number
   horas_reales: number
+  cantidad_no_encontradas: number
+  cantidad_wo_no_facturadas: number
 }
 
 /** Añade nombre del mes, valor hora de soporte del año y valor total (null si no hay tarifa). */
@@ -58,7 +60,9 @@ export function totalesEntregaMesWo(filas: FilaEntregaMesWo[]): TotalesEntregaMe
       valorTotal: total.valorTotal + (f.valorTotal ?? 0),
       cantidad_wo: total.cantidad_wo + f.cantidad_wo,
       horas_reales: total.horas_reales + f.horas_reales,
+      cantidad_no_encontradas: total.cantidad_no_encontradas + f.cantidad_no_encontradas,
+      cantidad_wo_no_facturadas: total.cantidad_wo_no_facturadas + f.cantidad_wo_no_facturadas,
     }),
-    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_reales: 0 },
+    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_reales: 0, cantidad_no_encontradas: 0, cantidad_wo_no_facturadas: 0 },
   )
 }

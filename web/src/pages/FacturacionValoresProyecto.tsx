@@ -20,7 +20,7 @@ import {
   type FilaEntregaMesWo,
 } from './facturacion-valores/entregasMesWo'
 import ModalEntregasMes from './facturacion-valores/ModalEntregasMes'
-import ModalDetalleDiferencia from './facturacion-valores/ModalDetalleDiferencia'
+import ModalDetalleEntregaMes, { type TipoDetalleEntregaMes } from './facturacion-valores/ModalDetalleEntregaMes'
 
 interface RegistroSoporte {
   Work_Order_ID: string
@@ -49,7 +49,7 @@ export default function FacturacionValoresProyecto() {
   const { datos: tarifas, error: errorTarifas, cargando: cargandoTarifas } = useLista<Tarifa>('/tarifas')
   const { datos: requerimientos, error: errorRequerimientos, cargando: cargandoRequerimientos } = useLista<Requerimiento>('/requerimientos')
 
-  const [filaDiferencia, setFilaDiferencia] = useState<FilaEntregaMesWo | null>(null)
+  const [detalleEntrega, setDetalleEntrega] = useState<{ fila: FilaEntregaMesWo; tipo: TipoDetalleEntregaMes } | null>(null)
   const { datos: entregasMesWo, error: errorEntregasWo, cargando: cargandoEntregasWo } =
     useLista<EntregaMesWo>('/facturacion/entregas-mes-wo')
 
@@ -501,18 +501,19 @@ export default function FacturacionValoresProyecto() {
                 <th className="text-center">Valor hora soporte</th>
                 <th className="text-center">Valor total</th>
                 <th className="text-center">Cantidad Work Order ID</th>
-                <th className="text-center">Diferencia</th>
+                <th className="text-center">OC sin WO</th>
+                <th className="text-center">WO no facturadas</th>
                 <th className="text-center">Horas reales</th>
               </tr>
             </thead>
             <tbody>
               {cargandoVisible || cargandoEntregasWo ? (
                 <tr>
-                  <td colSpan={9} className="p-3 text-center text-slate-400">Cargando…</td>
+                  <td colSpan={10} className="p-3 text-center text-slate-400">Cargando…</td>
                 </tr>
               ) : filasEntregasMesWo.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-3 text-center text-slate-400">Sin datos</td>
+                  <td colSpan={10} className="p-3 text-center text-slate-400">Sin datos</td>
                 </tr>
               ) : (
                 filasEntregasMesWo.map((fila) => (
@@ -532,26 +533,26 @@ export default function FacturacionValoresProyecto() {
                       ) : formatoMoneda(fila.valorTotal)}
                     </td>
                     <td>{fila.cantidad_wo}</td>
-                    <td>
-                      {(() => {
-                        const diferencia = fila.cantidad_oc_suin - fila.cantidad_wo
-                        const colorTexto = diferencia === 0 ? 'text-slate-600' : 'font-semibold text-amber-600'
-                        if (fila.cantidad_no_encontradas > 0 || fila.cantidad_wo_no_facturadas > 0) {
-                          return (
-                            <button
-                              type="button"
-                              className={`enlace-accion tabular-nums ${diferencia === 0 ? '!text-slate-600 hover:!text-slate-800' : 'enlace-accion-alerta'}`}
-                              title="Ver detalle de la diferencia"
-                              aria-label={`Ver detalle de la diferencia de ${fila.nombreMes} ${fila.ano}`}
-                              onClick={() => setFilaDiferencia(fila)}
-                            >
-                              {diferencia}
-                            </button>
-                          )
-                        }
-                        return <span className={colorTexto}>{diferencia}</span>
-                      })()}
-                    </td>
+                    {([
+                      ['oc-sin-wo', 'OC sin WO', fila.cantidad_no_encontradas],
+                      ['wo-no-facturadas', 'WO no facturadas', fila.cantidad_wo_no_facturadas],
+                    ] as const).map(([tipo, rotulo, cantidad]) => (
+                      <td key={tipo}>
+                        {cantidad > 0 ? (
+                          <button
+                            type="button"
+                            className="enlace-accion enlace-accion-alerta tabular-nums"
+                            title={`Ver detalle de ${rotulo}`}
+                            aria-label={`Ver detalle de ${rotulo} de ${fila.nombreMes} ${fila.ano}`}
+                            onClick={() => setDetalleEntrega({ fila, tipo })}
+                          >
+                            {cantidad}
+                          </button>
+                        ) : (
+                          <span className="text-slate-600">{cantidad}</span>
+                        )}
+                      </td>
+                    ))}
                     <td>{fila.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                   </tr>
                 ))
@@ -566,9 +567,8 @@ export default function FacturacionValoresProyecto() {
                   <td></td>
                   <td>{formatoMoneda(totalesEntregasMesWo.valorTotal)}</td>
                   <td>{totalesEntregasMesWo.cantidad_wo}</td>
-                  <td className={totalesEntregasMesWo.cantidad_oc_suin - totalesEntregasMesWo.cantidad_wo === 0 ? 'text-slate-600' : 'text-amber-600'}>
-                    {totalesEntregasMesWo.cantidad_oc_suin - totalesEntregasMesWo.cantidad_wo}
-                  </td>
+                  <td>{totalesEntregasMesWo.cantidad_no_encontradas}</td>
+                  <td>{totalesEntregasMesWo.cantidad_wo_no_facturadas}</td>
                   <td>{totalesEntregasMesWo.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                 </tr>
               </tfoot>
@@ -577,10 +577,11 @@ export default function FacturacionValoresProyecto() {
           </TablaScroll>
         </div>
       </div>
-      {filaDiferencia && (
-        <ModalDetalleDiferencia
-          fila={filaDiferencia}
-          onCerrar={() => setFilaDiferencia(null)}
+      {detalleEntrega && (
+        <ModalDetalleEntregaMes
+          fila={detalleEntrega.fila}
+          tipo={detalleEntrega.tipo}
+          onCerrar={() => setDetalleEntrega(null)}
         />
       )}
       <ModalEntregasMes fila={filaDetalle} onCerrar={() => setFilaDetalle(null)} formatoMoneda={formatoMoneda} />
