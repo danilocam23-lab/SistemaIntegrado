@@ -11,9 +11,10 @@ from .requerimiento import MongoDecimal
 
 
 class WoFacturada(DocumentoBase):
-    """Fila de la hoja de WO facturadas, aislada por aplicación."""
+    """Fila de la hoja de WO facturadas, global del proyecto."""
 
-    aplicacion_id: str
+    # Legado: ya no se llena (datos globales); se conserva por compatibilidad.
+    aplicacion_id: str | None = None
     area: str | None = None
     oc_suin: str | None = None
     fecha_operacion: datetime | None = None
@@ -36,12 +37,6 @@ class WoFacturada(DocumentoBase):
     class Settings:
         name = "wo_facturadas"
         indexes = [
-            IndexModel(
-                [("aplicacion_id", ASCENDING), ("fecha_operacion", DESCENDING)],
-                name="ix_wo_facturada_app_fecha",
-            ),
-            IndexModel(
-                [("aplicacion_id", ASCENDING), ("lote_id", ASCENDING)],
-                name="ix_wo_facturada_app_lote",
-            ),
+            IndexModel([("fecha_operacion", DESCENDING)], name="ix_wo_facturada_fecha"),
+            IndexModel([("lote_id", ASCENDING)], name="ix_wo_facturada_lote"),
         ]

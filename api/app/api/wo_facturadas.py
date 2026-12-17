@@ -1,7 +1,10 @@
 # Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 # SPDX-License-Identifier: MIT
 
-"""WO facturadas de Soporte: consulta y carga desde Excel."""
+"""WO facturadas de Soporte: consulta y carga desde Excel.
+
+Los datos son globales del proyecto (no por squad ni aplicación); solo se controlan por permiso.
+"""
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -17,7 +20,6 @@ from app.db import obtener_cliente
 from app.documents.base import ahora
 from app.documents.usuario import Usuario
 from app.documents.wo_facturada import WoFacturada
-from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion, contexto_escritura
 from app.security.deps import permiso, usuario_actual
 
 router = APIRouter(prefix="/wo-facturadas", tags=["wo-facturadas"])
@@ -153,15 +155,15 @@ def _salida(doc: WoFacturada) -> dict:
 
 
 @router.get("", dependencies=[_VER])
-async def listar(ctx: ContextoAplicacion = Depends(contexto_aplicacion)):
-    """WO facturadas de la aplicación activa (o consolidado), más recientes primero."""
-    docs = await WoFacturada.find(ctx.filtro()).sort("-fecha_operacion").to_list()
+async def listar():
+    """Todas las WO facturadas, más recientes primero."""
+    docs = await WoFacturada.find_all().sort("-fecha_operacion").to_list()
     return [_salida(d) for d in docs]
 
 
-async def _reemplazar(app_id: str, nuevos: list[WoFacturada], lote: str) -> int:
-    """Reemplaza todo lo de la aplicación; transacción si el entorno la admite."""
-    filtro = {"aplicacion_id": app_id}
+async def _reemplazar(nuevos: list[WoFacturada], lote: str) -> int:
+    """Reemplaza toda la colección; transacción si el entorno la admite."""
+    filtro: dict[str, Any] = {}
     try:
         async with obtener_cliente().start_session() as session:
             async with await session.start_transaction():
@@ -180,7 +182,6 @@ async def _reemplazar(app_id: str, nuevos: list[WoFacturada], lote: str) -> int:
 @router.post("/carga", dependencies=[_EDITAR])
 async def cargar(
     body: CargaIn,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
     usuario: Usuario = Depends(usuario_actual),
 ):
     """Carga masiva desde Excel. Valida todo antes de escribir (422 sin escribir nada)."""
@@ -199,7 +200,6 @@ async def cargar(
     marca = ahora()
     nuevos = [
         WoFacturada(
-            aplicacion_id=ctx.codigo,
             **{k: v for k, v in f.items() if k != "_fila"},
             cargado_por=usuario.email,
             cargado_en=marca,
@@ -210,7 +210,7 @@ async def cargar(
         for f in validas
     ]
     if body.modo == "completo":
-        eliminadas = await _reemplazar(ctx.codigo, nuevos, lote)
+        eliminadas = await _reemplazar(nuevos, lote)
     else:
         await WoFacturada.insert_many(nuevos)
         eliminadas = 0

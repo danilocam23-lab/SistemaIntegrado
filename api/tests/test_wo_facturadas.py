@@ -1,12 +1,20 @@
 # Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 # SPDX-License-Identifier: MIT
 
-"""Tests de `/api/wo-facturadas`: listado aislado y carga desde Excel."""
+"""Tests de `/api/wo-facturadas`: listado global y carga desde Excel."""
+import pytest
+
 from app.documents.wo_facturada import WoFacturada
 from tests.conftest import headers_con_token
 
 _VER = "soporte.wo_facturadas.ver"
 _EDITAR = "soporte.wo_facturadas.editar"
+
+
+@pytest.fixture(autouse=True)
+async def _limpiar_wo(cliente):
+    """Datos globales: la colección se comparte entre tests, se vacía antes de cada uno."""
+    await WoFacturada.find_all().delete()
 
 
 def _fila(**extra):
@@ -23,14 +31,18 @@ def _cuerpo(modo, filas):
     return {"archivo": "x.xlsx", "hoja": "H1", "modo": modo, "filas": filas}
 
 
-async def test_listar_aislado_por_aplicacion(cliente, fabrica_usuario, fabrica_aplicacion):
+async def test_listar_devuelve_todo_con_cualquier_cabecera(
+    cliente, fabrica_usuario, fabrica_aplicacion
+):
     a, b = await fabrica_aplicacion(), await fabrica_aplicacion()
     await WoFacturada(aplicacion_id=a.codigo, oc_suin="A").insert()
     await WoFacturada(aplicacion_id=b.codigo, oc_suin="B").insert()
+    await WoFacturada(oc_suin="N").insert()
     _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=[_VER])
-    resp = await cliente.get("/api/wo-facturadas", headers=headers_con_token(token, a.codigo))
-    assert resp.status_code == 200
-    assert [f["oc_suin"] for f in resp.json()] == ["A"]
+    for cab in (a.codigo, b.codigo, "__todas__", None):
+        resp = await cliente.get("/api/wo-facturadas", headers=headers_con_token(token, cab))
+        assert resp.status_code == 200, cab
+        assert sorted(f["oc_suin"] for f in resp.json()) == ["A", "B", "N"]
 
 
 async def test_carga_por_mes_anade(cliente, fabrica_usuario, fabrica_aplicacion):
@@ -44,7 +56,7 @@ async def test_carga_por_mes_anade(cliente, fabrica_usuario, fabrica_aplicacion)
     )
     assert resp.status_code == 200
     assert resp.json() == {"modo": "por_mes", "insertadas": 2, "eliminadas": 0}
-    docs = await WoFacturada.find({"aplicacion_id": app.codigo}).to_list()
+    docs = await WoFacturada.find_all().to_list()
     assert len(docs) == 3
     nuevo = next(d for d in docs if d.oc_suin == "OC-1" and d.fecha_operacion.year == 2026)
     assert float(nuevo.horas_aprobadas) == 1234.5
@@ -53,12 +65,11 @@ async def test_carga_por_mes_anade(cliente, fabrica_usuario, fabrica_aplicacion)
     assert isinstance(lista[0]["horas_aprobadas"], float) or lista[0]["horas_aprobadas"] is None
 
 
-async def test_carga_completo_reemplaza_solo_su_aplicacion(
-    cliente, fabrica_usuario, fabrica_aplicacion
-):
+async def test_carga_completo_borra_todo(cliente, fabrica_usuario, fabrica_aplicacion):
     a, b = await fabrica_aplicacion(), await fabrica_aplicacion()
     await WoFacturada(aplicacion_id=a.codigo, oc_suin="vieja").insert()
     await WoFacturada(aplicacion_id=b.codigo, oc_suin="otra").insert()
+    await WoFacturada(oc_suin="sin_app").insert()
     _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=[_EDITAR])
     resp = await cliente.post(
         "/api/wo-facturadas/carga",
@@ -66,13 +77,8 @@ async def test_carga_completo_reemplaza_solo_su_aplicacion(
         json=_cuerpo("completo", [_fila(oc_suin="nueva")]),
     )
     assert resp.status_code == 200
-    assert resp.json() == {"modo": "completo", "insertadas": 1, "eliminadas": 1}
-    assert [d.oc_suin for d in await WoFacturada.find({"aplicacion_id": a.codigo}).to_list()] == [
-        "nueva"
-    ]
-    assert [d.oc_suin for d in await WoFacturada.find({"aplicacion_id": b.codigo}).to_list()] == [
-        "otra"
-    ]
+    assert resp.json() == {"modo": "completo", "insertadas": 1, "eliminadas": 3}
+    assert [d.oc_suin for d in await WoFacturada.find_all().to_list()] == ["nueva"]
 
 
 async def test_error_de_tipo_no_escribe_nada(cliente, fabrica_usuario, fabrica_aplicacion):
@@ -86,17 +92,18 @@ async def test_error_de_tipo_no_escribe_nada(cliente, fabrica_usuario, fabrica_a
     )
     assert resp.status_code == 422
     assert resp.json()["errores"][0]["fila"] == 3
-    docs = await WoFacturada.find({"aplicacion_id": app.codigo}).to_list()
+    docs = await WoFacturada.find_all().to_list()
     assert [d.oc_suin for d in docs] == ["previa"]
 
 
-async def test_consolidado_rechaza_carga(cliente, superadmin_token):
+async def test_carga_ok_en_consolidado(cliente, superadmin_token):
     resp = await cliente.post(
         "/api/wo-facturadas/carga",
         headers=headers_con_token(superadmin_token, "__todas__"),
         json=_cuerpo("por_mes", [_fila()]),
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 200
+    assert resp.json()["insertadas"] == 1
 
 
 async def test_sin_permiso_editar_403(cliente, fabrica_usuario, fabrica_aplicacion):

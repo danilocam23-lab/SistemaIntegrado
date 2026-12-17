@@ -4,7 +4,6 @@
 import { useState } from 'react'
 import { useLista } from '../api/hooks'
 import { Aviso, BarraFiltros, Boton, EncabezadoPagina, Icono, TablaScroll } from '../components/ui'
-import { useAplicacion } from '../context/AplicacionContext'
 import { useAuth } from '../context/AuthContext'
 import CargaWOFacturadasModal from './soporte-wo-facturadas/CargaWOFacturadasModal'
 import { COLUMNAS_WO_FACTURADAS } from './soporte-wo-facturadas/leerExcel'
@@ -65,7 +64,6 @@ function celda(fila: WOFacturada, clave: (typeof COLUMNAS_WO_FACTURADAS)[number]
 
 export default function SoporteWOFacturadas() {
   const { tienePermiso } = useAuth()
-  const { modoConsolidado } = useAplicacion()
   const { datos, cargando, error, recargar } = useLista<WOFacturada>('/wo-facturadas')
   const [modo, setModo] = useState<ModoWOFacturadas>('completo')
   const [modalAbierto, setModalAbierto] = useState(false)
@@ -77,16 +75,7 @@ export default function SoporteWOFacturadas() {
         titulo="WO facturadas"
         acciones={
           tienePermiso('soporte.wo_facturadas.editar') && (
-            <Boton
-              variante="primario"
-              disabled={modoConsolidado}
-              title={
-                modoConsolidado
-                  ? 'No disponible en modo consolidado: selecciona una aplicación'
-                  : undefined
-              }
-              onClick={() => setModalAbierto(true)}
-            >
+            <Boton variante="primario" onClick={() => setModalAbierto(true)}>
               Cargar desde Excel
             </Boton>
           )
@@ -115,8 +104,7 @@ export default function SoporteWOFacturadas() {
           </label>
         </fieldset>
         <p className="text-xs text-slate-500">
-          Modo de carga: «Completo» borra toda la información de la aplicación activa y vuelve a
-          cargar; «Por mes» solo añade datos.
+          Modo de carga: «Completo» borra TODOS los registros de WO facturadas y vuelve a cargar; «Por mes» solo añade datos.
         </p>
       </BarraFiltros>
 

@@ -8,7 +8,7 @@ import SelectorAplicacion from './SelectorAplicacion'
 import { Boton } from './ui'
 
 // Rutas donde el selector de squad no aplica (datos globales)
-const RUTAS_SIN_SELECTOR = ['/configuracion']
+const RUTAS_SIN_SELECTOR = ['/configuracion', '/soporte/wo-facturadas']
 
 export default function Layout() {
   const { pathname } = useLocation()

@@ -131,7 +131,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
       <div className="space-y-4">
         <Aviso tono={modo === 'completo' ? 'alerta' : 'info'}>
           {modo === 'completo'
-            ? 'Modo Completo: se borra toda la información de la aplicación activa y se vuelve a cargar.'
+            ? 'Modo Completo: se borran todos los registros de WO facturadas y se vuelve a cargar.'
             : 'Modo Por mes: solo se añaden los datos del archivo.'}
         </Aviso>
 
@@ -179,7 +179,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
 
         {confirmando && (
           <Aviso tono="alerta">
-            Se borrarán todos los registros de la aplicación y se cargarán {filas.length} filas.
+            Se borrarán todos los registros de WO facturadas y se cargarán {filas.length} filas.
           </Aviso>
         )}
 
