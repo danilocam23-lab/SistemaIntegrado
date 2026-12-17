@@ -3,7 +3,7 @@
 
 import * as XLSX from 'xlsx'
 import { Aviso, Boton, Chip, TablaScroll } from '../../components/ui'
-import { UMBRAL_EXPORTAR, formatoFecha, formatoHoras } from './formatosModal'
+import { formatoFecha, formatoHoras } from './formatosModal'
 
 export interface WoNoFacturada {
   work_order_id: string
@@ -52,8 +52,8 @@ export default function SeccionWoNoFacturadas({ datos, cargando, error, ano, mes
           </h3>
           <Chip>Solicitudes Fábrica</Chip>
         </div>
-        {!cargando && !error && datos.length > UMBRAL_EXPORTAR && (
-          <Boton tamano="sm" onClick={exportar}>Exportar a Excel</Boton>
+        {!cargando && !error && (
+          <Boton tamano="sm" onClick={exportar} disabled={datos.length === 0}>Exportar a Excel</Boton>
         )}
       </div>
       <p className="mb-2 text-xs text-slate-500">

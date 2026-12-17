@@ -5,7 +5,15 @@ import { useEffect, useMemo, useState } from 'react'
 import client from '../api/client'
 import { mensajeError, useLista } from '../api/hooks'
 import type { Requerimiento, Tarifa } from '../types'
-import { Aviso, EncabezadoPagina, Icono, Kpi, TablaScroll } from '../components/ui'
+import { Aviso, BarraFiltros, EncabezadoPagina, Icono, Kpi, Selector, TablaScroll } from '../components/ui'
+import { MESES_ES } from '../constantes'
+import {
+  filtrarMesAprobacion,
+  filtrarMesWo,
+  hayFiltroPeriodo,
+  notaMesWo,
+  type FiltroPeriodo,
+} from './facturacion-valores/filtroPeriodo'
 import {
   agruparPorMesAprobacion,
   horasFacturables,
@@ -153,9 +161,14 @@ export default function FacturacionValoresProyecto() {
   }, [requerimientos, tarifas])
 
   const [filaDetalle, setFilaDetalle] = useState<FilaMesAprobacion | null>(null)
-  const filasPorMesAprobacion = useMemo(
+  const [filtroPeriodo, setFiltroPeriodo] = useState<FiltroPeriodo>({ ano: '', mes: '' })
+  const filasMesAprobacionTodas = useMemo(
     () => agruparPorMesAprobacion(requerimientos, tarifas),
     [requerimientos, tarifas],
+  )
+  const filasPorMesAprobacion = useMemo(
+    () => filtrarMesAprobacion(filasMesAprobacionTodas, filtroPeriodo),
+    [filasMesAprobacionTodas, filtroPeriodo],
   )
   const totalesMesAprobacion = useMemo(() => ({
     entregas: filasPorMesAprobacion.reduce((total, f) => total + f.entregas.length, 0),
@@ -166,10 +179,22 @@ export default function FacturacionValoresProyecto() {
     ),
   }), [filasPorMesAprobacion])
 
-  const filasEntregasMesWo = useMemo(
+  const filasEntregasMesWoTodas = useMemo(
     () => prepararFilasEntregaMesWo(entregasMesWo, mapaTarifasPorRamificacion(tarifas, 'soporte')),
     [entregasMesWo, tarifas],
   )
+  const filasEntregasMesWo = useMemo(
+    () => filtrarMesWo(filasEntregasMesWoTodas, filtroPeriodo),
+    [filasEntregasMesWoTodas, filtroPeriodo],
+  )
+  const notaMesWoTexto = notaMesWo(filtroPeriodo)
+  const filtroActivo = hayFiltroPeriodo(filtroPeriodo)
+  const anosDisponibles = useMemo(() => {
+    const anos = new Set<string>()
+    filasMesAprobacionTodas.forEach((f) => { if (f.ano !== 'Sin fecha') anos.add(f.ano) })
+    filasEntregasMesWoTodas.forEach((f) => anos.add(String(f.ano)))
+    return Array.from(anos).sort((a, b) => b.localeCompare(a))
+  }, [filasMesAprobacionTodas, filasEntregasMesWoTodas])
   const totalesEntregasMesWo = useMemo(() => totalesEntregaMesWo(filasEntregasMesWo), [filasEntregasMesWo])
 
   const duplicadosTarifas = useMemo(
@@ -209,8 +234,8 @@ export default function FacturacionValoresProyecto() {
       .reduce((total, valores) => total + (valores.valorHora === null ? 0 : valores.horas * valores.valorHora), 0),
     [filasEntregasPorEstado],
   )
-  const totalDinero = totales.valorTotal + totalesEntregasEstado.valorTotal
-  const totalDineroIngresado = totales.valorTotal + totalAprobadas
+  const dineroSoporte = totalesEntregasMesWo.valorTotal
+  const totalDinero = dineroSoporte + totalAprobadas
 
   const formatoMoneda = (valor: number) => valor.toLocaleString('es-CO', {
     style: 'currency',
@@ -235,20 +260,9 @@ export default function FacturacionValoresProyecto() {
         </Aviso>
       )}
       <div className="grid gap-4 md:grid-cols-3">
-        <Kpi rotulo="Dinero de soporte" valor={formatoMoneda(totales.valorTotal)} acento="#059669" />
-        <Kpi
-          rotulo="Dinero de entregas por estado"
-          valor={formatoMoneda(totalesEntregasEstado.valorTotal)}
-          acento="#2563eb"
-        />
+        <Kpi rotulo="Dinero de soporte" valor={formatoMoneda(dineroSoporte)} acento="#059669" />
         <Kpi rotulo="Dinero entregas aprobadas" valor={formatoMoneda(totalAprobadas)} acento="#7c3aed" />
         <Kpi rotulo="Total dinero" valor={formatoMoneda(totalDinero)} acento="#d97706" />
-        <Kpi
-          rotulo="Total dinero ingresado"
-          valor={formatoMoneda(totalDineroIngresado)}
-          nota="Nota: falta validar horas de soporte."
-          acento="#4f46e5"
-        />
       </div>
       <div className="tarjeta overflow-hidden">
         <TablaScroll plano>
@@ -421,6 +435,26 @@ export default function FacturacionValoresProyecto() {
           </TablaScroll>
         </div>
       </div>
+      <BarraFiltros titulo="Filtro por período (aplica a las dos tablas de entregas por mes)">
+        <Selector
+          etiqueta="Año"
+          compacto
+          value={filtroPeriodo.ano}
+          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, ano: e.target.value }))}
+        >
+          <option value="">Todos</option>
+          {anosDisponibles.map((ano) => <option key={ano} value={ano}>{ano}</option>)}
+        </Selector>
+        <Selector
+          etiqueta="Mes"
+          compacto
+          value={filtroPeriodo.mes}
+          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, mes: e.target.value }))}
+        >
+          <option value="">Todos</option>
+          {MESES_ES.map((nombre, i) => <option key={nombre} value={String(i + 1)}>{nombre}</option>)}
+        </Selector>
+      </BarraFiltros>
       <div>
         <h2 className="titulo-seccion mb-2">Entregas por mes de aprobación</h2>
         <div className="tarjeta overflow-hidden">
@@ -443,7 +477,9 @@ export default function FacturacionValoresProyecto() {
                 </tr>
               ) : filasPorMesAprobacion.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-3 text-center text-slate-400">Sin registros</td>
+                  <td colSpan={6} className="p-3 text-center text-slate-400">
+                    {filtroActivo ? 'Sin registros para el filtro seleccionado' : 'Sin registros'}
+                  </td>
                 </tr>
               ) : (
                 filasPorMesAprobacion.map((fila) => (
@@ -489,6 +525,7 @@ export default function FacturacionValoresProyecto() {
       </div>
       <div>
         <h2 className="titulo-seccion mb-2">Entregas por mes de aprobación WO</h2>
+        {notaMesWoTexto && <p className="mb-2 text-xs text-slate-500">{notaMesWoTexto}</p>}
         <div className="tarjeta overflow-hidden">
           <TablaScroll plano>
           <table className="tabla">
@@ -513,7 +550,9 @@ export default function FacturacionValoresProyecto() {
                 </tr>
               ) : filasEntregasMesWo.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-3 text-center text-slate-400">Sin datos</td>
+                  <td colSpan={10} className="p-3 text-center text-slate-400">
+                    {filtroActivo ? 'Sin registros para el filtro seleccionado' : 'Sin datos'}
+                  </td>
                 </tr>
               ) : (
                 filasEntregasMesWo.map((fila) => (
