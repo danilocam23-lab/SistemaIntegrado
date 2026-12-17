@@ -58,7 +58,8 @@ async def test_carga_por_mes_anade(cliente, fabrica_usuario, fabrica_aplicacion)
     )
     assert resp.status_code == 200
     assert resp.json() == {
-        "modo": "por_mes", "insertadas": 2, "eliminadas": 0, "omitidas_sin_oc": 1
+        "modo": "por_mes", "insertadas": 2, "eliminadas": 0,
+        "omitidas_sin_oc": 1, "sin_homologar": [],
     }
     docs = await WoFacturada.find_all().to_list()
     assert len(docs) == 3
@@ -82,7 +83,8 @@ async def test_carga_completo_borra_todo(cliente, fabrica_usuario, fabrica_aplic
     )
     assert resp.status_code == 200
     assert resp.json() == {
-        "modo": "completo", "insertadas": 1, "eliminadas": 3, "omitidas_sin_oc": 0
+        "modo": "completo", "insertadas": 1, "eliminadas": 3,
+        "omitidas_sin_oc": 0, "sin_homologar": [],
     }
     assert [d.oc_suin for d in await WoFacturada.find_all().to_list()] == ["nueva"]
 
@@ -348,20 +350,22 @@ async def test_put_sin_editar_403(cliente, fabrica_usuario, fabrica_aplicacion):
     assert (await cliente.get("/api/wo-facturadas/homologaciones", headers=h)).status_code == 200
 
 
-async def test_carga_sin_homologar_422_no_escribe(cliente, superadmin_token):
+async def test_carga_sin_homologar_se_guarda_con_texto_original(cliente, superadmin_token):
     h = headers_con_token(superadmin_token, "__todas__")
     await WoFacturada(oc_suin="previa").insert()
-    filas = [_fila(aplicacion="Dynamics Zeta"), _fila(aplicacion="Dynamics Zeta"), _fila()]
+    filas = [_fila(aplicacion=" Dynamics Zeta "), _fila(oc_suin="OC-2", aplicacion="Dynamics Zeta")]
     resp = await cliente.post(
         "/api/wo-facturadas/carga", headers=h, json=_cuerpo("completo", filas)
     )
-    assert resp.status_code == 422
+    assert resp.status_code == 200
     cuerpo = resp.json()
     assert cuerpo["sin_homologar"] == ["Dynamics Zeta"]
-    assert cuerpo["errores"][0]["fila"] == 0
-    assert cuerpo["errores"][0]["mensaje"].startswith("Hay aplicaciones sin homologar")
-    assert cuerpo["total_recibidas"] == 3 and cuerpo["omitidas_sin_oc"] == 0
-    assert [d.oc_suin for d in await WoFacturada.find_all().to_list()] == ["previa"]
+    assert cuerpo["insertadas"] == 2
+    docs = {d.oc_suin: d for d in await WoFacturada.find_all().to_list()}
+    assert set(docs) == {"OC-1", "OC-2"}
+    assert docs["OC-1"].aplicacion == "Dynamics Zeta"
+    assert docs["OC-1"].aplicacion_original == "Dynamics Zeta"
+    assert docs["OC-1"].aplicacion_id is None
 
 
 async def test_carga_con_homologacion_guarda_nombre_original_y_codigo(cliente, superadmin_token):

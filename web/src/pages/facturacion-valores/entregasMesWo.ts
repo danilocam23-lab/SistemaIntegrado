@@ -35,7 +35,8 @@ export function prepararFilasEntregaMesWo(
   datos: EntregaMesWo[],
   tarifasSoporte: Map<string, number>,
 ): FilaEntregaMesWo[] {
-  return datos.map((dato) => {
+  const ordenados = [...datos].sort((a, b) => a.ano - b.ano || a.mes - b.mes)
+  return ordenados.map((dato) => {
     const valorHora = tarifasSoporte.get(String(dato.ano)) ?? null
     return {
       ...dato,

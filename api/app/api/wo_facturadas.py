@@ -378,7 +378,9 @@ async def cargar(
 ):
     """Carga masiva desde Excel sin límite de filas. Omite las filas sin OC SUIN.
 
-    Valida todo antes de escribir (422 sin escribir nada).
+    Valida todo antes de escribir (422 sin escribir nada). La homologación de aplicaciones no
+    es obligatoria: un texto sin resolver se carga igual (``aplicacion_id`` None, texto del
+    Excel conservado) y se informa en ``sin_homologar``.
     """
     validas, errores, omitidas = _validar(body.filas)
     if not validas:
@@ -396,26 +398,14 @@ async def cargar(
     textos = {f["aplicacion"] for f in validas if f["aplicacion"]}
     resueltos = await resolver_aplicaciones(textos)
     sin_homologar = sorted({t for t in textos if resueltos[normalizar_texto(t)][0] is None})
-    if sin_homologar:
-        return JSONResponse(
-            status_code=422,
-            content={
-                "errores": [{
-                    "fila": 0,
-                    "mensaje": "Hay aplicaciones sin homologar: " + ", ".join(sin_homologar),
-                }],
-                "sin_homologar": sin_homologar,
-                "total_recibidas": len(body.filas),
-                "omitidas_sin_oc": omitidas,
-            },
-        )
     nombres = await _nombres_aplicacion()
     for f in validas:
         f["aplicacion_original"] = f["aplicacion"]
         if f["aplicacion"]:
             codigo = resueltos[normalizar_texto(f["aplicacion"])][0]
             f["aplicacion_id"] = codigo
-            f["aplicacion"] = nombres.get(codigo or "", f["aplicacion"])
+            if codigo:
+                f["aplicacion"] = nombres.get(codigo, f["aplicacion"])
 
     lote = uuid.uuid4().hex
     marca = ahora()
@@ -440,4 +430,5 @@ async def cargar(
         "insertadas": len(nuevos),
         "eliminadas": eliminadas,
         "omitidas_sin_oc": omitidas,
+        "sin_homologar": sin_homologar,
     }

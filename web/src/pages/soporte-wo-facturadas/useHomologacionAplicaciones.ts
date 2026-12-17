@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import client from '../../api/client'
 import { mensajeError } from '../../api/hooks'
 import type { FilaCarga } from './leerExcel'
-import { normalizarEncabezado } from './leerExcel'
 
 type Origen = 'guardada' | 'nombre' | null
 
@@ -33,15 +32,6 @@ function contarValores(filas: FilaCarga[]): Map<string, number> {
     if (v) mapa.set(v, (mapa.get(v) ?? 0) + 1)
   }
   return mapa
-}
-
-/** Extrae `sin_homologar` de un error 422 de /carga (en la raíz o dentro de `detail`). */
-export function extraerSinHomologar(err: unknown): string[] | null {
-  const data = (err as { response?: { data?: { sin_homologar?: unknown; detail?: unknown } } })
-    ?.response?.data
-  const det = data?.detail as { sin_homologar?: unknown } | undefined
-  const lista = data?.sin_homologar ?? (det && !Array.isArray(det) ? det.sin_homologar : undefined)
-  return Array.isArray(lista) ? lista.map(String) : null
 }
 
 /**
@@ -102,9 +92,8 @@ export function useHomologacionAplicaciones(filas: FilaCarga[]) {
   )
 
   const nuevos = filasTabla.filter((f) => f.origen === null).length
-  const sinSquad = filasTabla.some((f) => !f.codigo)
-  /** Bloquea la carga mientras se resuelve, si falló o si algún valor no tiene squad. */
-  const bloqueada = conteo.size > 0 && (cargando || !!error || sinSquad || filasTabla.length === 0)
+  /** Bloquea la carga solo mientras se resuelve. Si /resolver falla se carga sin homologar. */
+  const bloqueada = conteo.size > 0 && cargando
 
   const elegir = useCallback((valor: string, codigo: string) => {
     setSeleccion((s) => ({ ...s, [valor]: codigo }))
@@ -113,32 +102,17 @@ export function useHomologacionAplicaciones(filas: FilaCarga[]) {
   /** Guarda las homologaciones nuevas o cambiadas respecto a lo resuelto. */
   async function guardar(): Promise<void> {
     const cambios = filasTabla
-      .filter((f) => f.codigo && (f.origen !== 'guardada' || f.codigo !== original[f.valor].codigo))
+      .filter(
+        (f) =>
+          f.codigo &&
+          (f.origen !== 'guardada' || f.codigo !== original[f.valor].codigo),
+      )
       .map((f) => ({ valor: f.valor, aplicacion_codigo: f.codigo }))
     if (cambios.length === 0) return
     await client.put('/wo-facturadas/homologaciones', { homologaciones: cambios })
     setOriginal((o) => {
       const sig = { ...o }
       for (const c of cambios) sig[c.valor] = { codigo: c.aplicacion_codigo, origen: 'guardada' }
-      return sig
-    })
-  }
-
-  /** Vuelve a marcar como Nuevos los valores que el backend rechazó por no estar homologados. */
-  function marcarNuevos(valores: string[]) {
-    const objetivo = new Set(valores.map(normalizarEncabezado))
-    const afectados = [...conteo.keys()].filter(
-      (v) => valores.includes(v) || objetivo.has(normalizarEncabezado(v)),
-    )
-    if (afectados.length === 0) return
-    setOriginal((o) => {
-      const sig = { ...o }
-      for (const v of afectados) sig[v] = { codigo: '', origen: null }
-      return sig
-    })
-    setSeleccion((s) => {
-      const sig = { ...s }
-      for (const v of afectados) sig[v] = ''
       return sig
     })
   }
@@ -152,6 +126,5 @@ export function useHomologacionAplicaciones(filas: FilaCarga[]) {
     bloqueada,
     elegir,
     guardar,
-    marcarNuevos,
   }
 }

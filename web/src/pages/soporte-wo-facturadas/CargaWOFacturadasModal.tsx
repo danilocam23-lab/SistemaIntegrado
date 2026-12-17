@@ -10,7 +10,7 @@ import { Aviso, Boton } from '../../components/ui'
 import { analizarHoja, leerLibro } from './leerExcel'
 import type { ResultadoHoja } from './leerExcel'
 import HomologacionAplicaciones from './HomologacionAplicaciones'
-import { extraerSinHomologar, useHomologacionAplicaciones } from './useHomologacionAplicaciones'
+import { useHomologacionAplicaciones } from './useHomologacionAplicaciones'
 
 export type ModoCarga = 'completo' | 'por_mes'
 
@@ -23,6 +23,7 @@ interface Resultado {
   insertadas: number
   eliminadas: number
   omitidas_sin_oc?: number
+  sin_homologar?: string[]
 }
 
 const MAX_ERRORES_VISIBLES = 200
@@ -109,12 +110,6 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
       onCargado()
     } catch (err) {
       setConfirmando(false)
-      const sinHomologar = extraerSinHomologar(err)
-      if (sinHomologar && sinHomologar.length > 0) {
-        homologacion.marcarNuevos(sinHomologar)
-        setError('Hay aplicaciones sin homologar. Asigna un squad a cada una para continuar.')
-        return
-      }
       const data = (err as {
         response?: { data?: { errores?: ErrorFila[]; detail?: { errores?: ErrorFila[] } | unknown } }
       })?.response?.data
@@ -237,6 +232,9 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
           <Aviso tono="exito">
             Insertadas: {resultado.insertadas} · Eliminadas: {resultado.eliminadas} · Omitidas sin
             OC SUIN: {resultado.omitidas_sin_oc ?? analisis?.sinOc ?? 0}
+            {!!resultado.sin_homologar?.length && (
+              <> · Cargadas sin homologar: {resultado.sin_homologar.join(', ')}</>
+            )}
           </Aviso>
         )}
 

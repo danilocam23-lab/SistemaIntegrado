@@ -33,8 +33,8 @@ export default function HomologacionAplicaciones({
       {homologacion.error && <Aviso tono="error">{homologacion.error}</Aviso>}
       {nuevos > 0 && (
         <Aviso tono="alerta">
-          Se encontraron {nuevos} {nuevos === 1 ? 'aplicación nueva' : 'aplicaciones nuevas'} sin
-          homologar. Asigna un squad a cada una para continuar.
+          Se encontraron {nuevos} {nuevos === 1 ? 'aplicación' : 'aplicaciones'} sin homologar. Se
+          cargarán con el mismo valor del Excel; puedes asignarles un squad si quieres.
         </Aviso>
       )}
       {homologacion.filas.length > 0 && (
@@ -62,7 +62,7 @@ export default function HomologacionAplicaciones({
                         disabled={deshabilitado}
                         onChange={(e) => homologacion.elegir(f.valor, e.target.value)}
                       >
-                        <option value="">Selecciona un squad…</option>
+                        {f.origen !== 'guardada' && <option value="">Mantener «{f.valor}»</option>}
                         {squads.map((a) => (
                           <option key={a.codigo} value={a.codigo}>
                             {a.nombre}

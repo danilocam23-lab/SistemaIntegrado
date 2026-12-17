@@ -142,7 +142,7 @@ export function agruparPorMesAprobacion(
     if (a.ano !== b.ano) {
       if (a.ano === 'Sin fecha') return 1
       if (b.ano === 'Sin fecha') return -1
-      return b.ano.localeCompare(a.ano)
+      return a.ano.localeCompare(b.ano)
     }
     if (a.orden !== b.orden) return a.orden - b.orden
     return a.mes.localeCompare(b.mes)
