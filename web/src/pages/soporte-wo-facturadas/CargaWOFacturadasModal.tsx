@@ -20,7 +20,10 @@ interface ErrorFila {
 interface Resultado {
   insertadas: number
   eliminadas: number
+  omitidas_sin_oc?: number
 }
+
+const MAX_ERRORES_VISIBLES = 200
 
 interface Props {
   abierto: boolean
@@ -85,7 +88,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
   const valido = !!analisis && analisis.faltantes.length === 0 && filas.length > 0
 
   async function enviar() {
-    if (!valido) return
+    if (!valido || enviando) return
     setEnviando(true)
     setError('')
     setErroresFila([])
@@ -96,7 +99,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
         modo,
         filas,
       })
-      setResultado({ insertadas: r.data.insertadas, eliminadas: r.data.eliminadas })
+      setResultado(r.data)
       setConfirmando(false)
       onCargado()
     } catch (err) {
@@ -111,8 +114,15 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
           ? det.errores
           : null
       if (errores) {
+        // El backend numera por índice + 2 sobre lo enviado: se traduce al número real del Excel.
+        const numeros = analisis?.numerosFila ?? []
         setError('El archivo tiene errores y no se cargó ningún registro.')
-        setErroresFila(errores)
+        setErroresFila(
+          errores.map((e) => {
+            const n = Number(e.fila)
+            return n >= 2 && numeros[n - 2] !== undefined ? { ...e, fila: numeros[n - 2] } : e
+          }),
+        )
       } else {
         setError(mensajeError(err))
       }
@@ -170,11 +180,13 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
           </Aviso>
         )}
         {analisis && analisis.faltantes.length === 0 && (
-          <Aviso tono={filas.length > 0 ? 'exito' : 'alerta'}>
-            {filas.length > 0
-              ? `Se cargarán ${filas.length} filas de la hoja "${hoja}".`
-              : 'La hoja no tiene filas con datos.'}
-          </Aviso>
+          <>
+            <Aviso tono="info">
+              Filas leídas: {analisis.leidas} · Sin OC SUIN (se omiten): {analisis.sinOc} · Se
+              cargarán: {filas.length}
+            </Aviso>
+            {filas.length === 0 && <Aviso tono="alerta">Ninguna fila tiene OC SUIN.</Aviso>}
+          </>
         )}
 
         {confirmando && (
@@ -187,21 +199,29 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
           <Aviso tono="error">
             <p>{error}</p>
             {erroresFila.length > 0 && (
-              <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-5">
-                {erroresFila.map((e, i) => (
-                  <li key={i}>
-                    {Number(e.fila) === 0 ? e.mensaje : `Fila ${e.fila}: ${e.mensaje}`}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="mt-2 font-medium">Total de errores: {erroresFila.length}</p>
+                <ul className="mt-1 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-5">
+                  {erroresFila.slice(0, MAX_ERRORES_VISIBLES).map((e, i) => (
+                    <li key={i}>
+                      {Number(e.fila) === 0 ? e.mensaje : `Fila ${e.fila}: ${e.mensaje}`}
+                    </li>
+                  ))}
+                  {erroresFila.length > MAX_ERRORES_VISIBLES && (
+                    <li className="list-none">
+                      … y {erroresFila.length - MAX_ERRORES_VISIBLES} más
+                    </li>
+                  )}
+                </ul>
+              </>
             )}
           </Aviso>
         )}
 
         {resultado && (
           <Aviso tono="exito">
-            Carga completada: {resultado.insertadas} registros insertados y {resultado.eliminadas}{' '}
-            eliminados.
+            Insertadas: {resultado.insertadas} · Eliminadas: {resultado.eliminadas} · Omitidas sin
+            OC SUIN: {resultado.omitidas_sin_oc ?? analisis?.sinOc ?? 0}
           </Aviso>
         )}
 
@@ -220,7 +240,7 @@ export default function CargaWOFacturadasModal({ abierto, modo, onCerrar, onCarg
               onClick={alCargar}
               disabled={!valido || enviando}
             >
-              {enviando ? 'Cargando…' : confirmando ? 'Confirmar y cargar' : 'Cargar'}
+              {enviando ? `Cargando ${filas.length} filas…` : confirmando ? 'Confirmar y cargar' : 'Cargar'}
             </Boton>
           )}
         </div>

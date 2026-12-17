@@ -55,7 +55,9 @@ async def test_carga_por_mes_anade(cliente, fabrica_usuario, fabrica_aplicacion)
             fecha_operacion=45000)])
     )
     assert resp.status_code == 200
-    assert resp.json() == {"modo": "por_mes", "insertadas": 2, "eliminadas": 0}
+    assert resp.json() == {
+        "modo": "por_mes", "insertadas": 2, "eliminadas": 0, "omitidas_sin_oc": 1
+    }
     docs = await WoFacturada.find_all().to_list()
     assert len(docs) == 3
     nuevo = next(d for d in docs if d.oc_suin == "OC-1" and d.fecha_operacion.year == 2026)
@@ -77,7 +79,9 @@ async def test_carga_completo_borra_todo(cliente, fabrica_usuario, fabrica_aplic
         json=_cuerpo("completo", [_fila(oc_suin="nueva")]),
     )
     assert resp.status_code == 200
-    assert resp.json() == {"modo": "completo", "insertadas": 1, "eliminadas": 3}
+    assert resp.json() == {
+        "modo": "completo", "insertadas": 1, "eliminadas": 3, "omitidas_sin_oc": 0
+    }
     assert [d.oc_suin for d in await WoFacturada.find_all().to_list()] == ["nueva"]
 
 
@@ -115,6 +119,55 @@ async def test_sin_permiso_editar_403(cliente, fabrica_usuario, fabrica_aplicaci
         json=_cuerpo("por_mes", [_fila()]),
     )
     assert resp.status_code == 403
+
+
+async def test_fila_sin_oc_se_omite_y_se_cuenta(cliente, superadmin_token):
+    h = headers_con_token(superadmin_token, "__todas__")
+    filas = [
+        _fila(oc_suin=None, costo_oc="abc"), _fila(oc_suin="  "), _fila(oc_suin=""), _fila(),
+    ]
+    resp = await cliente.post("/api/wo-facturadas/carga", headers=h, json=_cuerpo("por_mes", filas))
+    assert resp.status_code == 200
+    assert resp.json()["insertadas"] == 1
+    assert resp.json()["omitidas_sin_oc"] == 3
+
+
+async def test_ninguna_fila_con_oc_422(cliente, superadmin_token):
+    h = headers_con_token(superadmin_token, "__todas__")
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h, json=_cuerpo("completo", [_fila(oc_suin=None), {}])
+    )
+    assert resp.status_code == 422
+    cuerpo = resp.json()
+    assert cuerpo["errores"][0]["mensaje"] == "Ninguna fila tiene OC SUIN"
+    assert cuerpo["total_recibidas"] == 2
+    assert cuerpo["omitidas_sin_oc"] == 2
+
+
+async def test_sin_limite_de_filas_inserta_en_lotes(cliente, superadmin_token, monkeypatch):
+    monkeypatch.setattr("app.api.wo_facturadas.LOTE_INSERT", 2)
+    h = headers_con_token(superadmin_token, "__todas__")
+    filas = [_fila(oc_suin=f"OC-{n}") for n in range(5)] + [_fila(oc_suin=None)]
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h, json=_cuerpo("completo", filas)
+    )
+    assert resp.status_code == 200
+    assert resp.json()["insertadas"] == 5
+    assert resp.json()["omitidas_sin_oc"] == 1
+    assert await WoFacturada.find_all().count() == 5
+
+
+async def test_mensaje_con_etiqueta_y_valor(cliente, superadmin_token):
+    h = headers_con_token(superadmin_token, "__todas__")
+    resp = await cliente.post(
+        "/api/wo-facturadas/carga", headers=h,
+        json=_cuerpo("por_mes", [_fila(oc_suin=None), _fila(costo_oc="abc")]),
+    )
+    assert resp.status_code == 422
+    assert resp.json()["errores"] == [
+        {"fila": 3, "mensaje": "Costo OC: valor 'abc' no es un número válido"}
+    ]
+    assert resp.json()["omitidas_sin_oc"] == 1
 
 
 def test_parseo_decimales_colombiano():

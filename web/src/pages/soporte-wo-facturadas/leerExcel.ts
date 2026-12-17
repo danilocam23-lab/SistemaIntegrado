@@ -22,8 +22,14 @@ export type FilaCarga = Record<string, unknown>
 export interface ResultadoHoja {
   /** Etiquetas de las columnas esperadas que no están en la hoja. */
   faltantes: string[]
-  /** Filas ya mapeadas a snake_case, sin las completamente vacías. */
+  /** Filas a cargar (con OC SUIN), mapeadas a snake_case. */
   filas: FilaCarga[]
+  /** Número de fila real en el Excel de cada elemento de `filas` (mismo orden). */
+  numerosFila: number[]
+  /** Filas leídas (no vacías del todo). */
+  leidas: number
+  /** Filas omitidas por no tener OC SUIN. */
+  sinOc: number
 }
 
 /** Minúsculas, sin tildes, espacios colapsados y recortados. */
@@ -58,11 +64,19 @@ function aValor(v: unknown): unknown {
 export function analizarHoja(libro: XLSX.WorkBook, nombreHoja: string): ResultadoHoja {
   const hoja = libro.Sheets[nombreHoja]
   const matriz = hoja
-    ? XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: null, blankrows: false })
+    ? XLSX.utils.sheet_to_json<unknown[]>(hoja, { header: 1, raw: true, defval: null, blankrows: true })
     : []
+  // Fila (0-based) de la hoja en que empieza la matriz, para traducir a número real de Excel.
+  const filaInicial = hoja?.['!ref'] ? XLSX.utils.decode_range(hoja['!ref']).s.r : 0
   const idxEncabezado = matriz.findIndex((fila) => fila.some((c) => aValor(c) !== null))
   if (idxEncabezado < 0) {
-    return { faltantes: COLUMNAS_WO_FACTURADAS.map((c) => c.etiqueta), filas: [] }
+    return {
+      faltantes: COLUMNAS_WO_FACTURADAS.map((c) => c.etiqueta),
+      filas: [],
+      numerosFila: [],
+      leidas: 0,
+      sinOc: 0,
+    }
   }
   const posiciones = new Map<string, number>()
   matriz[idxEncabezado].forEach((c, i) => {
@@ -72,15 +86,26 @@ export function analizarHoja(libro: XLSX.WorkBook, nombreHoja: string): Resultad
   const faltantes = COLUMNAS_WO_FACTURADAS.filter(
     (c) => !posiciones.has(normalizarEncabezado(c.etiqueta)),
   ).map((c) => c.etiqueta)
-  if (faltantes.length > 0) return { faltantes, filas: [] }
+  if (faltantes.length > 0) return { faltantes, filas: [], numerosFila: [], leidas: 0, sinOc: 0 }
 
   const filas: FilaCarga[] = []
-  for (const fila of matriz.slice(idxEncabezado + 1)) {
+  const numerosFila: number[] = []
+  let leidas = 0
+  let sinOc = 0
+  matriz.forEach((fila, idx) => {
+    if (idx <= idxEncabezado) return
     const obj: FilaCarga = {}
     for (const col of COLUMNAS_WO_FACTURADAS) {
       obj[col.clave] = aValor(fila[posiciones.get(normalizarEncabezado(col.etiqueta))!])
     }
-    if (Object.values(obj).some((v) => v !== null)) filas.push(obj)
-  }
-  return { faltantes: [], filas }
+    if (!Object.values(obj).some((v) => v !== null)) return
+    leidas++
+    if (obj.oc_suin === null || String(obj.oc_suin).trim() === '') {
+      sinOc++
+      return
+    }
+    filas.push(obj)
+    numerosFila.push(filaInicial + idx + 1)
+  })
+  return { faltantes: [], filas, numerosFila, leidas, sinOc }
 }

@@ -26,7 +26,7 @@ router = APIRouter(prefix="/wo-facturadas", tags=["wo-facturadas"])
 _VER = permiso("soporte.wo_facturadas.ver")
 _EDITAR = permiso("soporte.wo_facturadas.editar")
 
-MAX_FILAS = 5000
+LOTE_INSERT = 1000
 _EPOCA_EXCEL = datetime(1899, 12, 30)
 _CAMPOS_TEXTO = (
     "area", "oc_suin", "pantalla", "tipo_requerimiento", "aplicacion", "acta_aceptacion",
@@ -123,28 +123,48 @@ def _entero(v: Any) -> int | None:
     return int(d)
 
 
-def _validar(filas: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict]]:
-    """Valida todas las filas. Devuelve (filas limpias, errores); fila = fila del Excel."""
+_ETIQUETAS = {
+    "area": "AREA", "oc_suin": "OC SUIN", "fecha_operacion": "Fecha de operación",
+    "pantalla": "Pantalla", "tipo_requerimiento": "Tipo requerimiento",
+    "numero_devoluciones": "Número de devoluciones", "aplicacion": "Aplicación",
+    "horas_aprobadas": "Horas aprobadas", "acta_aceptacion": "Acta de aceptación",
+    "costo_oc": "Costo OC",
+}
+
+
+def _validar(
+    filas: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict], int]:
+    """Valida las filas con OC SUIN. Devuelve (filas limpias, errores, omitidas sin OC).
+
+    Las filas sin ``oc_suin`` se omiten antes de cualquier otra validación. ``fila`` es la
+    posición original enviada (índice + 2, fila del Excel).
+    """
     validas: list[dict[str, Any]] = []
     errores: list[dict] = []
+    omitidas = 0
     for i, fila in enumerate(filas):
-        if all(_vacio(fila.get(c)) for c in _CAMPOS):
+        if _vacio(fila.get("oc_suin")):
+            omitidas += 1
             continue
         num = i + 2
         dato: dict[str, Any] = {c: _texto(fila.get(c)) for c in _CAMPOS_TEXTO}
         conversores = (
-            ("fecha_operacion", _fecha),
-            ("numero_devoluciones", _entero),
-            ("horas_aprobadas", _decimal),
-            ("costo_oc", _decimal),
+            ("fecha_operacion", _fecha, "una fecha válida"),
+            ("numero_devoluciones", _entero, "un número entero válido"),
+            ("horas_aprobadas", _decimal, "un número válido"),
+            ("costo_oc", _decimal, "un número válido"),
         )
-        for campo, fn in conversores:
+        for campo, fn, esperado in conversores:
             try:
                 dato[campo] = fn(fila.get(campo))
-            except ValueError as exc:
-                errores.append({"fila": num, "mensaje": f"{campo}: {exc}"})
+            except ValueError:
+                errores.append({
+                    "fila": num,
+                    "mensaje": f"{_ETIQUETAS[campo]}: valor {fila.get(campo)!r} no es {esperado}",
+                })
         validas.append({"_fila": num, **dato})
-    return validas, errores
+    return validas, errores, omitidas
 
 
 def _salida(doc: WoFacturada) -> dict:
@@ -161,6 +181,12 @@ async def listar():
     return [_salida(d) for d in docs]
 
 
+async def _insertar(nuevos: list[WoFacturada], session: Any = None) -> None:
+    """Inserta en lotes de ``LOTE_INSERT`` documentos."""
+    for i in range(0, len(nuevos), LOTE_INSERT):
+        await WoFacturada.insert_many(nuevos[i:i + LOTE_INSERT], session=session)
+
+
 async def _reemplazar(nuevos: list[WoFacturada], lote: str) -> int:
     """Reemplaza toda la colección; transacción si el entorno la admite."""
     filtro: dict[str, Any] = {}
@@ -168,13 +194,13 @@ async def _reemplazar(nuevos: list[WoFacturada], lote: str) -> int:
         async with obtener_cliente().start_session() as session:
             async with await session.start_transaction():
                 res = await WoFacturada.find(filtro).delete(session=session)
-                await WoFacturada.insert_many(nuevos, session=session)
+                await _insertar(nuevos, session)
                 return res.deleted_count if res else 0
     except OperationFailure as exc:
         if exc.code != 20:  # 20 = no es replica set/mongos: sin transacciones
             raise
     # Sin transacciones: insertar primero y borrar después lo de otros lotes.
-    await WoFacturada.insert_many(nuevos)
+    await _insertar(nuevos)
     res = await WoFacturada.find({**filtro, "lote_id": {"$ne": lote}}).delete()
     return res.deleted_count if res else 0
 
@@ -184,17 +210,22 @@ async def cargar(
     body: CargaIn,
     usuario: Usuario = Depends(usuario_actual),
 ):
-    """Carga masiva desde Excel. Valida todo antes de escribir (422 sin escribir nada)."""
-    if len(body.filas) > MAX_FILAS:
+    """Carga masiva desde Excel sin límite de filas. Omite las filas sin OC SUIN.
+
+    Valida todo antes de escribir (422 sin escribir nada).
+    """
+    validas, errores, omitidas = _validar(body.filas)
+    if not validas:
+        errores = [{"fila": 0, "mensaje": "Ninguna fila tiene OC SUIN"}]
+    if errores:
         return JSONResponse(
             status_code=422,
-            content={"errores": [{"fila": 0, "mensaje": f"Máximo {MAX_FILAS} filas por carga"}]},
+            content={
+                "errores": errores,
+                "total_recibidas": len(body.filas),
+                "omitidas_sin_oc": omitidas,
+            },
         )
-    validas, errores = _validar(body.filas)
-    if not errores and not validas:
-        errores.append({"fila": 0, "mensaje": "El archivo no tiene filas con datos"})
-    if errores:
-        return JSONResponse(status_code=422, content={"errores": errores})
 
     lote = uuid.uuid4().hex
     marca = ahora()
@@ -212,6 +243,11 @@ async def cargar(
     if body.modo == "completo":
         eliminadas = await _reemplazar(nuevos, lote)
     else:
-        await WoFacturada.insert_many(nuevos)
+        await _insertar(nuevos)
         eliminadas = 0
-    return {"modo": body.modo, "insertadas": len(nuevos), "eliminadas": eliminadas}
+    return {
+        "modo": body.modo,
+        "insertadas": len(nuevos),
+        "eliminadas": eliminadas,
+        "omitidas_sin_oc": omitidas,
+    }
