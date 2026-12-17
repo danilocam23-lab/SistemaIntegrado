@@ -8,6 +8,7 @@ import type { Requerimiento, Tarifa } from '../types'
 import { Aviso, BarraFiltros, EncabezadoPagina, Icono, Kpi, Selector, TablaScroll } from '../components/ui'
 import { MESES_ES } from '../constantes'
 import {
+  dineroAprobadasPeriodo,
   filtrarMesAprobacion,
   filtrarMesWo,
   hayFiltroPeriodo,
@@ -235,7 +236,11 @@ export default function FacturacionValoresProyecto() {
     [filasEntregasPorEstado],
   )
   const dineroSoporte = totalesEntregasMesWo.valorTotal
-  const totalDinero = dineroSoporte + totalAprobadas
+  const dineroAprobadas = useMemo(
+    () => (filtroActivo ? dineroAprobadasPeriodo(requerimientos, tarifas, filtroPeriodo) : totalAprobadas),
+    [filtroActivo, requerimientos, tarifas, filtroPeriodo, totalAprobadas],
+  )
+  const totalDinero = dineroSoporte + dineroAprobadas
 
   const formatoMoneda = (valor: number) => valor.toLocaleString('es-CO', {
     style: 'currency',
@@ -259,10 +264,45 @@ export default function FacturacionValoresProyecto() {
             .join('; ')}.
         </Aviso>
       )}
+      <BarraFiltros titulo="Filtro por período (aplica a las tarjetas y a las tablas de entregas por mes)">
+        <Selector
+          etiqueta="Año"
+          compacto
+          value={filtroPeriodo.ano}
+          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, ano: e.target.value }))}
+        >
+          <option value="">Todos</option>
+          {anosDisponibles.map((ano) => <option key={ano} value={ano}>{ano}</option>)}
+        </Selector>
+        <Selector
+          etiqueta="Mes"
+          compacto
+          value={filtroPeriodo.mes}
+          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, mes: e.target.value }))}
+        >
+          <option value="">Todos</option>
+          {MESES_ES.map((nombre, i) => <option key={nombre} value={String(i + 1)}>{nombre}</option>)}
+        </Selector>
+      </BarraFiltros>
       <div className="grid gap-4 md:grid-cols-3">
-        <Kpi rotulo="Dinero de soporte" valor={formatoMoneda(dineroSoporte)} acento="#059669" />
-        <Kpi rotulo="Dinero entregas aprobadas" valor={formatoMoneda(totalAprobadas)} acento="#7c3aed" />
-        <Kpi rotulo="Total dinero" valor={formatoMoneda(totalDinero)} acento="#d97706" />
+        <Kpi
+          rotulo="Dinero de soporte"
+          valor={formatoMoneda(dineroSoporte)}
+          nota={notaMesWoTexto ?? (filtroActivo ? 'Filtrado por período' : undefined)}
+          acento="#059669"
+        />
+        <Kpi
+          rotulo="Dinero entregas aprobadas"
+          valor={formatoMoneda(dineroAprobadas)}
+          nota={filtroActivo ? 'Filtrado por período' : undefined}
+          acento="#7c3aed"
+        />
+        <Kpi
+          rotulo="Total dinero"
+          valor={formatoMoneda(totalDinero)}
+          nota={filtroActivo ? 'Filtrado por período' : undefined}
+          acento="#d97706"
+        />
       </div>
       <div className="tarjeta overflow-hidden">
         <TablaScroll plano>
@@ -435,26 +475,6 @@ export default function FacturacionValoresProyecto() {
           </TablaScroll>
         </div>
       </div>
-      <BarraFiltros titulo="Filtro por período (aplica a las dos tablas de entregas por mes)">
-        <Selector
-          etiqueta="Año"
-          compacto
-          value={filtroPeriodo.ano}
-          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, ano: e.target.value }))}
-        >
-          <option value="">Todos</option>
-          {anosDisponibles.map((ano) => <option key={ano} value={ano}>{ano}</option>)}
-        </Selector>
-        <Selector
-          etiqueta="Mes"
-          compacto
-          value={filtroPeriodo.mes}
-          onChange={(e) => setFiltroPeriodo((f) => ({ ...f, mes: e.target.value }))}
-        >
-          <option value="">Todos</option>
-          {MESES_ES.map((nombre, i) => <option key={nombre} value={String(i + 1)}>{nombre}</option>)}
-        </Selector>
-      </BarraFiltros>
       <div>
         <h2 className="titulo-seccion mb-2">Entregas por mes de aprobación</h2>
         <div className="tarjeta overflow-hidden">
