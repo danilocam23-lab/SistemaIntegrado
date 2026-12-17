@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import * as XLSX from 'xlsx'
+import { useAuth } from '../../context/AuthContext'
 import { Aviso, Boton, Chip, TablaScroll } from '../../components/ui'
 import { formatoFecha, formatoHoras } from './formatosModal'
 
@@ -40,6 +41,8 @@ interface Props {
 
 /** OC SUIN de un mes que no aparecen como Work Order ID en Solicitudes Fábrica. */
 export default function SeccionOcSinWo({ datos, cargando, error, ano, mes }: Props) {
+  const { tienePermiso } = useAuth()
+  const puedeExportar = tienePermiso('facturacion.exportar')
   const exportar = () => {
     const libro = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filasExcelOcSinWo(datos)), 'OC SUIN sin WO')
@@ -55,7 +58,7 @@ export default function SeccionOcSinWo({ datos, cargando, error, ano, mes }: Pro
           </h3>
           <Chip>WO facturadas</Chip>
         </div>
-        {!cargando && !error && (
+        {puedeExportar && !cargando && !error && (
           <Boton tamano="sm" onClick={exportar} disabled={datos.length === 0}>Exportar a Excel</Boton>
         )}
       </div>

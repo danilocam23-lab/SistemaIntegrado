@@ -47,8 +47,12 @@ PERMISOS_CATALOGO: list[str] = [
     "azure_devops.ver",
     "azure_devops.editar",
     "estimaciones.ver",
-    "facturacion.ver",
+    "facturacion.general.ver",
+    "facturacion.general.editar",
+    "facturacion.valores_proyecto.ver",
     "facturacion.ans_descontados.ver",
+    "facturacion.ans_descontados.editar",
+    "facturacion.exportar",
     "planes_accion.ver",
     "planes_accion.editar",
     "aplicaciones.ver",
@@ -91,7 +95,9 @@ ROLES_BASE: list[dict] = [
     {
         "clave": "admin_app",
         "nombre": "Administrador de squad",
-        "descripcion": "Administra usuarios, datos y configuración operativa de sus squads asignados.",
+        "descripcion": (
+            "Administra usuarios, datos y configuración operativa de sus squads asignados."
+        ),
         "es_sistema": True,
         "permisos": [
             "dashboard.ver",
@@ -125,7 +131,7 @@ ROLES_BASE: list[dict] = [
             "azure_devops.ver",
             "azure_devops.editar",
             "estimaciones.ver",
-            "facturacion.ver",
+            "facturacion.valores_proyecto.ver",
             "facturacion.ans_descontados.ver",
             "planes_accion.ver",
             "planes_accion.editar",
@@ -154,7 +160,9 @@ ROLES_BASE: list[dict] = [
     {
         "clave": "viewer",
         "nombre": "Gerentes",
-        "descripcion": "Consulta dashboards, requerimientos, soporte y facturación sin permisos de edición.",
+        "descripcion": (
+            "Consulta dashboards, requerimientos, soporte y facturación sin permisos de edición."
+        ),
         "es_sistema": True,
         "permisos": [
             "dashboard.ver",
@@ -174,8 +182,10 @@ ROLES_BASE: list[dict] = [
             "control_horas_facturable.ver",
             "roadmap.ver",
             "estimaciones.ver",
-            "facturacion.ver",
+            "facturacion.general.ver",
+            "facturacion.valores_proyecto.ver",
             "facturacion.ans_descontados.ver",
+            "facturacion.exportar",
             "planes_accion.ver",
             "soporte.solicitudes_fabrica.ver",
             "soporte.wo_facturadas.ver",

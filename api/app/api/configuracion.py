@@ -9,8 +9,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from app.documents.configuracion import Configuracion
+from app.documents.usuario import Usuario
 from app.security.deps import (
     permiso,
+    tiene_permiso,
     usuario_actual,
 )
 from app.services.auditoria import RutaAuditada
@@ -28,6 +30,16 @@ CLAVE_TEMA_ESTACIONAL = "tema_estacional"
 TEMAS_ESTACIONALES_VALIDOS = ("auto", "ninguno", "navidad", "halloween", "amor_amistad")
 
 
+# Claves de configuración editables con un permiso de Facturación (sin admin.configuracion.editar):
+# clave -> permiso que basta para guardarla. Ninguna otra clave se abre.
+CLAVE_ANS_DESCONTADOS_MANUAL = "facturacion.ans_descontados.manual_rows"
+CLAVE_GENERAL_MANUAL = "facturacion.general.manual_rows"
+PERMISOS_POR_CLAVE: dict[str, str] = {
+    CLAVE_ANS_DESCONTADOS_MANUAL: "facturacion.ans_descontados.editar",
+    CLAVE_GENERAL_MANUAL: "facturacion.general.editar",
+}
+
+
 class ConfigIn(BaseModel):
     valor: str
     grupo: str = "general"
@@ -42,9 +54,20 @@ async def listar():
 async def guardar(
     clave: str,
     datos: ConfigIn,
-    _: object = permiso("admin.configuracion.editar"),
+    usuario: Usuario = Depends(usuario_actual),
 ):
-    """Crea o actualiza un parámetro de configuración global."""
+    """Crea o actualiza un parámetro de configuración global.
+
+    Exige ``admin.configuracion.editar``; para las claves de filas manuales de Facturación
+    (``PERMISOS_POR_CLAVE``) basta su permiso de edición.
+    """
+    if not await tiene_permiso(usuario, "admin.configuracion.editar") and not (
+        clave in PERMISOS_POR_CLAVE
+        and await tiene_permiso(usuario, PERMISOS_POR_CLAVE[clave])
+    ):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Falta el permiso: admin.configuracion.editar"
+        )
     if clave == CLAVE_TEMA_ESTACIONAL:
         normalizado = datos.valor.strip().lower()
         if normalizado not in TEMAS_ESTACIONALES_VALIDOS:

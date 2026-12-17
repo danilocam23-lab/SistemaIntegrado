@@ -217,3 +217,104 @@ async def test_separacion_permisos_wo_facturadas_una_sola_vez():
     finally:
         for rol in (a, b, c, d):
             await rol.delete()
+
+
+def test_catalogo_y_roles_base_facturacion():
+    nuevos = {
+        "facturacion.general.ver",
+        "facturacion.general.editar",
+        "facturacion.valores_proyecto.ver",
+        "facturacion.ans_descontados.ver",
+        "facturacion.ans_descontados.editar",
+        "facturacion.exportar",
+    }
+    assert nuevos <= set(PERMISOS_CATALOGO)
+    assert "facturacion.ver" not in PERMISOS_CATALOGO
+    roles = {rol["clave"]: rol["permisos"] for rol in ROLES_BASE}
+    fact_admin = {p for p in roles["admin_app"] if p.startswith("facturacion.")}
+    assert fact_admin == {"facturacion.valores_proyecto.ver", "facturacion.ans_descontados.ver"}
+    fact_viewer = {p for p in roles["viewer"] if p.startswith("facturacion.")}
+    assert [p for p in PERMISOS_CATALOGO if p.startswith("facturacion.")] == [
+        "facturacion.general.ver",
+        "facturacion.general.editar",
+        "facturacion.valores_proyecto.ver",
+        "facturacion.ans_descontados.ver",
+        "facturacion.ans_descontados.editar",
+        "facturacion.exportar",
+    ]
+    assert fact_viewer == {
+        "facturacion.general.ver",
+        "facturacion.valores_proyecto.ver",
+        "facturacion.ans_descontados.ver",
+        "facturacion.exportar",
+    }
+    assert roles["superadmin"] == ["*"]
+
+
+async def test_separacion_permisos_facturacion_una_sola_vez():
+    from app.bootstrap import (
+        COLECCION_MIGRACIONES,
+        MARCADOR_SEPARACION_FACTURACION,
+        migrar_separacion_permisos_facturacion,
+    )
+
+    coleccion = Rol.get_pymongo_collection()
+    marcadores = coleccion.database[COLECCION_MIGRACIONES]
+    await marcadores.delete_one({"_id": MARCADOR_SEPARACION_FACTURACION})
+    sufijo = uuid.uuid4().hex[:6]
+    base = ["facturacion.ver", "facturacion.ans_descontados.ver", "admin.configuracion.editar"]
+    a = await Rol(clave=f"t-a-{sufijo}", nombre="A", permisos=list(base)).insert()
+    # Clave admin_app real del sistema: no se toca el rol de sistema, se simula con otro nombre
+    # excluido por clave exacta en la migración.
+    admin = await Rol.find_one(Rol.clave == "admin_app")
+    admin_previo = list(admin.permisos) if admin else None
+    if admin is None:
+        admin = await Rol(clave="admin_app", nombre="Admin", permisos=list(base)).insert()
+        admin_creado = True
+    else:
+        admin_creado = False
+    admin.permisos = list(base)
+    await admin.save()
+    b = await Rol(clave=f"t-b-{sufijo}", nombre="B", permisos=["facturacion.ver"]).insert()
+    c = await Rol(clave=f"t-c-{sufijo}", nombre="C", permisos=["*"]).insert()
+    d = await Rol(clave=f"t-d-{sufijo}", nombre="D", permisos=["requerimientos.ver"]).insert()
+    try:
+        await migrar_separacion_permisos_facturacion()
+        a = await Rol.get(a.id)
+        assert {
+            "facturacion.general.ver",
+            "facturacion.exportar",
+            "facturacion.valores_proyecto.ver",
+            "facturacion.ans_descontados.editar",
+            "facturacion.general.editar",
+        } <= set(a.permisos)
+        assert "facturacion.ver" not in a.permisos
+        admin = await Rol.get(admin.id)
+        assert "facturacion.valores_proyecto.ver" in admin.permisos
+        assert "facturacion.ans_descontados.ver" in admin.permisos
+        for ausente in ("facturacion.general.ver", "facturacion.exportar",
+                        "facturacion.ans_descontados.editar", "facturacion.general.editar",
+                        "facturacion.ver"):
+            assert ausente not in admin.permisos
+        b = await Rol.get(b.id)
+        assert "facturacion.general.editar" not in b.permisos
+        assert set(b.permisos) == {
+            "facturacion.general.ver", "facturacion.exportar", "facturacion.valores_proyecto.ver"
+        }
+        assert (await Rol.get(c.id)).permisos == ["*"]
+        assert (await Rol.get(d.id)).permisos == ["requerimientos.ver"]
+
+        # El admin desmarca un permiso: una segunda pasada no lo restituye.
+        a.permisos = [p for p in a.permisos if p != "facturacion.exportar"]
+        await a.save()
+        assert await migrar_separacion_permisos_facturacion() == 0
+        assert "facturacion.exportar" not in (await Rol.get(a.id)).permisos
+    finally:
+        for rol in (a, b, c, d):
+            await rol.delete()
+        if admin_creado:
+            await admin.delete()
+        else:
+            admin = await Rol.get(admin.id)
+            admin.permisos = admin_previo
+            await admin.save()

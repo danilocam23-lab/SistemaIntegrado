@@ -77,7 +77,7 @@ function formatoCOP(valor: number): string {
 
 export default function FacturacionAnsDescontados() {
   const { tienePermiso } = useAuth()
-  const puedeEditarFacturacion = tienePermiso('admin.configuracion.editar')
+  const puedeEditarFacturacion = tienePermiso('facturacion.ans_descontados.editar')
   const { datos: configuraciones, cargando, error, recargar } = useLista<Configuracion>('/configuracion')
   const [filas, setFilas] = useState<FilaGeneral[]>([])
   const [inicializado, setInicializado] = useState(false)

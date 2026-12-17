@@ -105,9 +105,9 @@ export default function App() {
                 path="admin/importacion"
                 element={<RoleRoute permiso="admin.importacion.ver"><Importacion /></RoleRoute>}
               />
-              <Route path="facturacion/general" element={<RoleRoute permiso="facturacion.ver"><FacturacionGeneral /></RoleRoute>} />
+              <Route path="facturacion/general" element={<RoleRoute permiso="facturacion.general.ver"><FacturacionGeneral /></RoleRoute>} />
               <Route path="facturacion/ans-descontados" element={<RoleRoute permiso="facturacion.ans_descontados.ver"><FacturacionAnsDescontados /></RoleRoute>} />
-              <Route path="facturacion/valores-proyecto" element={<RoleRoute permiso="facturacion.ver"><FacturacionValoresProyecto /></RoleRoute>} />
+              <Route path="facturacion/valores-proyecto" element={<RoleRoute permiso="facturacion.valores_proyecto.ver"><FacturacionValoresProyecto /></RoleRoute>} />
               <Route path="soporte/solicitudes-fabrica" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteSolicitudesFabrica /></RoleRoute>} />
               <Route path="soporte/detalle-ans" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteDetalleANS /></RoleRoute>} />
               <Route path="soporte/garantias-wo" element={<RoleRoute permiso="soporte.solicitudes_fabrica.ver"><SoporteGarantiasWO /></RoleRoute>} />

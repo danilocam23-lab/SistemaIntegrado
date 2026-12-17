@@ -53,7 +53,7 @@ async def test_facturadas_agrupa_por_mes(cliente, fabrica_usuario, fabrica_aplic
     await _fact(2091, 3, "", "1", ap)
     await _fact(2091, 4, "OC-9", "4", ap)
     await WoFacturada(oc_suin="OC-X", horas_aprobadas=Decimal("99")).insert()  # sin fecha
-    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.valores_proyecto.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
     assert resp.status_code == 200
     meses = _del_anio(resp, 2091)
@@ -78,7 +78,9 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     await _sop(a.codigo, 3, "WO-2", "16/06/2092 10:00:00", "1", "")
     await _sop(a.codigo, 4, "WO-3", "sin fecha", "50")  # fecha inválida
     await _sop(b.codigo, 1, "WO-B", "2092-06-01", "7", "7")  # otra aplicación
-    _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario(
+        [a.codigo, b.codigo], permisos=["facturacion.valores_proyecto.ver"]
+    )
 
     resp = await cliente.get(URL, headers=headers_con_token(token, a.codigo))
     meses = _del_anio(resp, 2092)
@@ -98,7 +100,7 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     assert m6["horas_reales"] == 11.12  # 240 + 427 min = 667 / 60
 
 
-async def test_sin_permiso_facturacion_ver_403(cliente, fabrica_usuario, fabrica_aplicacion):
+async def test_sin_permiso_valores_proyecto_ver_403(cliente, fabrica_usuario, fabrica_aplicacion):
     app = await fabrica_aplicacion()
     _, token = await fabrica_usuario([app.codigo], permisos=["soporte.solicitudes_fabrica.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
@@ -111,7 +113,7 @@ async def test_horas_y_minutos_reales_son_una_sola_cifra(
     app = await fabrica_aplicacion()
     await _sop(app.codigo, 1, "WO-A", "2093-02-10", "2", "30")  # 150 min
     await _sop(app.codigo, 2, "WO-B", "2093-02-11", "1", "45")  # 105 min
-    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.valores_proyecto.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
     fila = _del_anio(resp, 2093)[2]
     assert fila["horas_reales"] == 4.25
@@ -129,7 +131,9 @@ async def test_facturadas_siguen_selector_por_texto_aplicacion(
     await _fact(2094, 1, "OC-4", "8", "BI")
     await _fact(2094, 1, "OC-5", "16", None)
     await _fact(2094, 1, "OC-6", "32", "Desconocida")
-    _, token = await fabrica_usuario([crm.codigo, bi.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario(
+        [crm.codigo, bi.codigo], permisos=["facturacion.valores_proyecto.ver"]
+    )
 
     resp = await cliente.get(URL, headers=headers_con_token(token, crm.codigo))
     fila = _del_anio(resp, 2094)[1]
@@ -146,7 +150,7 @@ async def test_facturadas_coincidencia_con_tildes(cliente, fabrica_usuario, fabr
     await _fact(2095, 2, "OC-1", "5", "Integracion")
     await _fact(2095, 2, "OC-2", "6", "  INTEGRACIÓN  ")
     await _fact(2095, 2, "OC-3", "9", "Otra")
-    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.valores_proyecto.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
     fila = _del_anio(resp, 2095)[2]
     assert fila["cantidad_oc_suin"] == 2 and fila["horas_aprobadas"] == 11
@@ -165,7 +169,7 @@ async def test_no_encontradas_detalle_y_cuenta(cliente, fabrica_usuario, fabrica
     await _fact(2096, 4, "WO0000000009", "9", ap)  # otro mes
     await _sop(app.codigo, 1, "WO0000000001", "2096-08-01")
     await _sop(app.codigo, 2, "WO0000000002", "2096-03-01")
-    _, token = await fabrica_usuario([ap], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([ap], permisos=["facturacion.valores_proyecto.ver"])
     h = headers_con_token(token, ap)
 
     resp = await cliente.get(URL_NE.format(ano=2096, mes=3), headers=h)
@@ -191,7 +195,9 @@ async def test_no_encontradas_respeta_filtro_aplicacion(
     bi = await fabrica_aplicacion("BI")
     await _fact(2097, 5, "WO-CRM", "1", "crm")
     await _fact(2097, 5, "WO-BI", "2", "BI")
-    _, token = await fabrica_usuario([crm.codigo, bi.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario(
+        [crm.codigo, bi.codigo], permisos=["facturacion.valores_proyecto.ver"]
+    )
 
     resp = await cliente.get(
         URL_NE.format(ano=2097, mes=5), headers=headers_con_token(token, crm.codigo)
@@ -211,7 +217,9 @@ async def test_wo_de_otra_aplicacion_no_cuenta_como_encontrada(
     b = await fabrica_aplicacion("BI")
     await _fact(2098, 6, "WO-X", "1", "crm")
     await _sop(b.codigo, 1, "WO-X", "2098-06-01")  # solo existe en otra aplicación
-    _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario(
+        [a.codigo, b.codigo], permisos=["facturacion.valores_proyecto.ver"]
+    )
 
     h = headers_con_token(token, a.codigo)
     resp = await cliente.get(URL_NE.format(ano=2098, mes=6), headers=h)
@@ -254,7 +262,7 @@ async def test_facturadas_vinculo_por_aplicacion_id_y_antiguas_por_texto(
     ).insert()
     # Antigua sin vínculo con texto ajeno: no cuenta.
     await WoFacturada(aplicacion="Otra cosa", oc_suin="V2", fecha_operacion=fecha).insert()
-    _, token = await fabrica_usuario([a.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([a.codigo], permisos=["facturacion.valores_proyecto.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, a.codigo))
     mes = _del_anio(resp, 2093)[3]
     assert mes["cantidad_oc_suin"] == 2
@@ -281,7 +289,7 @@ async def test_wo_no_facturadas_detalle_y_cuenta(cliente, fabrica_usuario, fabri
     await _sop(ap, 7, "WO-ABRIL", "2100-04-10")  # otro mes
     await _sop(b.codigo, 1, "WO-DE-B", "2100-05-11")  # otra aplicación
     await _sop(ap, 8, "", "2100-05-12")  # sin ID: no cuenta
-    _, token = await fabrica_usuario([ap, b.codigo], permisos=["facturacion.ver"])
+    _, token = await fabrica_usuario([ap, b.codigo], permisos=["facturacion.valores_proyecto.ver"])
     h = headers_con_token(token, ap)
 
     resp = await cliente.get(URL_NF.format(ano=2100, mes=5), headers=h)

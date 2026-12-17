@@ -65,9 +65,9 @@ const GRUPOS: Grupo[] = [
     titulo: 'Facturación',
     icono: 'facturacion',
     items: [
-      { to: '/facturacion/general', label: 'General fábrica', icono: 'facturacion', permiso: 'facturacion.ver' },
+      { to: '/facturacion/general', label: 'General fábrica', icono: 'facturacion', permiso: 'facturacion.general.ver' },
       { to: '/facturacion/ans-descontados', label: 'Ans descontados', icono: 'objetivo', permiso: 'facturacion.ans_descontados.ver' },
-      { to: '/facturacion/valores-proyecto', label: 'Valores de proyecto', icono: 'grafico-linea', permiso: 'facturacion.ver' },
+      { to: '/facturacion/valores-proyecto', label: 'Valores de proyecto', icono: 'grafico-linea', permiso: 'facturacion.valores_proyecto.ver' },
     ],
   },
   {

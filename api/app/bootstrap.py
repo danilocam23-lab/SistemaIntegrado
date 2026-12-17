@@ -55,6 +55,54 @@ SEPARACION_PERMISOS_WO_FACTURADAS: tuple[tuple[str, str, tuple[str, ...]], ...] 
     ("soporte.solicitudes_fabrica.actualizar", "soporte.wo_facturadas.editar", ()),
 )
 
+# Tercera separación: ``facturacion.ver`` se divide por vista (General fábrica, Valores de
+# proyecto, exportar a Excel y edición de ANS descontados). Cada paso es (filtro de roles,
+# permiso a añadir);
+# el último paso retira el permiso obsoleto. Misma mecánica de un solo uso con marcador propio.
+MARCADOR_SEPARACION_FACTURACION = "separacion_permisos_facturacion_v1"
+PERMISO_FACTURACION_OBSOLETO = "facturacion.ver"
+PASOS_SEPARACION_FACTURACION: tuple[tuple[dict, str], ...] = (
+    (
+        {"permisos": {"$all": ["facturacion.ver"], "$nin": ["*", "facturacion.general.ver"]},
+         "clave": {"$ne": "admin_app"}},
+        "facturacion.general.ver",
+    ),
+    (
+        {"permisos": {"$all": ["facturacion.ver"], "$nin": ["*", "facturacion.exportar"]},
+         "clave": {"$ne": "admin_app"}},
+        "facturacion.exportar",
+    ),
+    (
+        {
+            "permisos": {
+                "$all": ["facturacion.ver"],
+                "$nin": ["*", "facturacion.valores_proyecto.ver"],
+            }
+        },
+        "facturacion.valores_proyecto.ver",
+    ),
+    (
+        {
+            "permisos": {
+                "$all": ["admin.configuracion.editar", "facturacion.ver"],
+                "$nin": ["*", "facturacion.general.editar"],
+            },
+            "clave": {"$ne": "admin_app"},
+        },
+        "facturacion.general.editar",
+    ),
+    (
+        {
+            "permisos": {
+                "$all": ["admin.configuracion.editar", "facturacion.ans_descontados.ver"],
+                "$nin": ["*", "facturacion.ans_descontados.editar"],
+            },
+            "clave": {"$ne": "admin_app"},
+        },
+        "facturacion.ans_descontados.editar",
+    ),
+)
+
 
 async def _asegurar_roles_base() -> dict[str, Rol]:
     roles: dict[str, Rol] = {}
@@ -158,6 +206,42 @@ async def migrar_separacion_permisos_wo_facturadas() -> int:
     )
 
 
+async def migrar_separacion_permisos_facturacion() -> int:
+    """Separa, una sola vez, ``facturacion.ver`` en los permisos por vista de Facturación.
+
+    Concede los permisos nuevos según ``PASOS_SEPARACION_FACTURACION`` (roles existentes,
+    también personalizados; se omiten los ``"*"`` y, donde aplica, ``admin_app``) y al final
+    retira ``facturacion.ver`` de todos los roles con ``$pull``. El marcador solo se escribe si
+    todo terminó bien, así que es reintentable (cada paso es idempotente; el ``$pull`` va al
+    final para que un reintento siga viendo quién tenía el permiso). Nunca interrumpe el
+    arranque. Devuelve cuántas modificaciones hizo.
+    """
+    modificados = 0
+    try:
+        coleccion = Rol.get_pymongo_collection()
+        marcadores = coleccion.database[COLECCION_MIGRACIONES]
+        if await marcadores.find_one({"_id": MARCADOR_SEPARACION_FACTURACION}) is not None:
+            return 0
+        for filtro, nuevo in PASOS_SEPARACION_FACTURACION:
+            resultado = await coleccion.update_many(filtro, {"$addToSet": {"permisos": nuevo}})
+            modificados += resultado.modified_count
+            _log.info("Separación de facturación: +%s en %d rol(es)", nuevo,
+                      resultado.modified_count)
+        retirado = await coleccion.update_many(
+            {"permisos": PERMISO_FACTURACION_OBSOLETO},
+            {"$pull": {"permisos": PERMISO_FACTURACION_OBSOLETO}},
+        )
+        modificados += retirado.modified_count
+        await marcadores.update_one(
+            {"_id": MARCADOR_SEPARACION_FACTURACION},
+            {"$set": {"aplicada_en": datetime.now(UTC)}},
+            upsert=True,
+        )
+    except Exception:
+        _log.exception("Falló la separación de permisos de facturación (se reintentará)")
+    return modificados
+
+
 _CAMPOS_LEGACY_SIGUIENTE_ANIO = (
     "horas_siguiente_anio",
     "fecha_entrega_comprometida_siguiente_anio",
@@ -243,7 +327,9 @@ async def _eliminar_roles_obsoletos(roles: dict[str, Rol]) -> None:
         if rol is None:
             continue
         if rol_viewer is not None:
-            usuarios = await Usuario.find({"$or": [{"rol_id": str(rol.id)}, {"rol": clave}]}).to_list()
+            usuarios = await Usuario.find(
+                {"$or": [{"rol_id": str(rol.id)}, {"rol": clave}]}
+            ).to_list()
             for usuario in usuarios:
                 usuario.rol = rol_viewer.clave
                 usuario.rol_id = str(rol_viewer.id)
@@ -285,7 +371,9 @@ async def bootstrap() -> None:
     roles = await _asegurar_roles_base()
     migrados_base = await migrar_permisos_roles_base()
     migrados_separacion = (
-        await migrar_separacion_permisos() + await migrar_separacion_permisos_wo_facturadas()
+        await migrar_separacion_permisos()
+        + await migrar_separacion_permisos_wo_facturadas()
+        + await migrar_separacion_permisos_facturacion()
     )
     if migrados_base or migrados_separacion:
         # Refresca los roles en memoria con los permisos migrados.

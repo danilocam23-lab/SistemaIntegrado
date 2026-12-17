@@ -95,7 +95,7 @@ function formatoNumero(valor: number): string {
 
 export default function FacturacionGeneral() {
   const { tienePermiso } = useAuth()
-  const puedeEditarFacturacion = tienePermiso('admin.configuracion.editar')
+  const puedeEditarFacturacion = tienePermiso('facturacion.general.editar')
   const { datos: configuraciones, cargando, error, recargar } = useLista<Configuracion>('/configuracion')
   const { datos: tarifas } = useLista<Tarifa>('/tarifas')
   const [filas, setFilas] = useState<FilaGeneral[]>([])

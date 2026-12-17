@@ -179,7 +179,7 @@ def _a_float(valor: object) -> float:
     return float(Decimal(str(valor)))
 
 
-@router.get("/entregas-mes-wo", dependencies=[permiso("facturacion.ver")])
+@router.get("/entregas-mes-wo", dependencies=[permiso("facturacion.valores_proyecto.ver")])
 async def entregas_mes_wo(ctx: ContextoAplicacion = Depends(contexto_aplicacion)) -> list[dict]:
     """Entregas por mes de aprobación WO: unión de WO facturadas y WO de soporte, de la más
     reciente a la más antigua. No calcula valores en pesos.
@@ -220,7 +220,8 @@ async def entregas_mes_wo(ctx: ContextoAplicacion = Depends(contexto_aplicacion)
 
 
 @router.get(
-    "/entregas-mes-wo/{ano}/{mes}/no-encontradas", dependencies=[permiso("facturacion.ver")]
+    "/entregas-mes-wo/{ano}/{mes}/no-encontradas",
+    dependencies=[permiso("facturacion.valores_proyecto.ver")],
 )
 async def entregas_mes_wo_no_encontradas(
     ano: int = Path(ge=1900, le=9999),
@@ -283,7 +284,8 @@ async def entregas_mes_wo_no_encontradas(
 
 
 @router.get(
-    "/entregas-mes-wo/{ano}/{mes}/wo-no-facturadas", dependencies=[permiso("facturacion.ver")]
+    "/entregas-mes-wo/{ano}/{mes}/wo-no-facturadas",
+    dependencies=[permiso("facturacion.valores_proyecto.ver")],
 )
 async def entregas_mes_wo_no_facturadas(
     ano: int = Path(ge=1900, le=9999),
