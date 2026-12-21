@@ -2,8 +2,14 @@
 // SPDX-License-Identifier: MIT
 
 import Modal from '../../components/Modal'
-import { Aviso, Boton, Icono, TablaScroll } from '../../components/ui'
+import { Aviso, Boton, Chip, Icono, TablaScroll } from '../../components/ui'
 import type { GrupoDuplicados } from './tipos'
+
+const ETIQUETA_MOTIVO: Record<NonNullable<GrupoDuplicados['motivo']>, string> = {
+  nombre: 'Mismo nombre',
+  correo: 'Mismo correo',
+  'nombre y correo': 'Mismo nombre y correo',
+}
 
 /** Banner de aviso: hay grupos de personas duplicadas. */
 export function BannerDuplicados({
@@ -48,7 +54,7 @@ export function ModalDuplicados({ abierto, duplicados, puedeFusionar, fusionando
     >
       <div className="space-y-4 text-sm">
         <p className="text-slate-500">
-          Se conservará la persona con mayor información (email, squads, usuario vinculado). Las demás se eliminarán y sus
+          Se agrupan personas con el mismo nombre y rol, o con el mismo correo. Se conservará la persona con mayor información (email, squads, usuario vinculado). Las demás se eliminarán y sus
           referencias serán redirigidas automáticamente.
         </p>
         {error && (
@@ -58,10 +64,13 @@ export function ModalDuplicados({ abierto, duplicados, puedeFusionar, fusionando
         )}
         <div className="max-h-96 space-y-3 overflow-auto">
           {duplicados.map((g) => (
-            <div key={`${g.nombre}-${g.rol}`} className="rounded border bg-slate-50 p-3">
-              <div className="mb-2 font-semibold text-slate-700">
-                {g.nombre} <span className="ml-2 text-xs font-normal text-slate-500">[{g.rol}]</span>
-                <span className="ml-2 text-xs text-amber-700">{g.total} registros</span>
+            <div key={g.ganador.id} className="rounded border bg-slate-50 p-3">
+              <div className="mb-2 flex flex-wrap items-center gap-2 font-semibold text-slate-700">
+                <span>{g.nombre}</span>
+                <span className="text-xs font-normal text-slate-500">[{g.rol}]</span>
+                <Chip tono="marca">{ETIQUETA_MOTIVO[g.motivo ?? 'nombre']}</Chip>
+                <span className="text-xs font-normal text-amber-700">{g.total} registros</span>
+                {g.email && <span className="break-all text-xs font-normal text-slate-500">{g.email}</span>}
               </div>
               <TablaScroll>
                 <table className="tabla">

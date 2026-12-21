@@ -279,6 +279,44 @@ async def test_duplicados_y_deduplicar_aislados(cliente, fabrica_aplicacion, fab
     assert await Persona.get(b.id) is None
 
 
+async def test_duplicados_por_correo_nombre_y_mixto(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    app, h = await _escenario(fabrica_aplicacion, fabrica_usuario, [*BASE, "admin.acceso"])
+    c = app.codigo
+    # Mismo correo, nombre y rol distintos -> motivo "correo"
+    await Persona(
+        aplicacion_id=c, nombre="Jhordy Barrerra", rol_operativo="DEV", email="J@x.com "
+    ).insert()
+    await Persona(
+        aplicacion_id=c, nombre="Jhordy Said Barrera", rol_operativo="SCRUM", email="j@x.com"
+    ).insert()
+    # Mismo nombre y rol, sin correo -> motivo "nombre"
+    await Persona(aplicacion_id=c, nombre="Pepe", rol_operativo="DEV").insert()
+    await Persona(aplicacion_id=c, nombre="pepe", rol_operativo="dev").insert()
+    # Mixto: A~B por nombre, B~C por correo -> un solo grupo de 3
+    await Persona(aplicacion_id=c, nombre="Ana Ruiz", rol_operativo="DEV").insert()
+    await Persona(
+        aplicacion_id=c, nombre="ana ruiz", rol_operativo="DEV", email="ana@x.com"
+    ).insert()
+    await Persona(
+        aplicacion_id=c, nombre="Ana R.", rol_operativo="QA", email="ANA@x.com"
+    ).insert()
+    # Correos vacios o en blanco no agrupan
+    await Persona(aplicacion_id=c, nombre="Sin1", rol_operativo="DEV", email="").insert()
+    await Persona(aplicacion_id=c, nombre="Sin2", rol_operativo="QA", email="  ").insert()
+    await Persona(aplicacion_id=c, nombre="Sin3", rol_operativo="QA").insert()
+
+    grupos = (await cliente.get("/api/personas/duplicados", headers=h)).json()
+    por_motivo = {g["motivo"]: g for g in grupos}
+    assert len(grupos) == 3
+    assert por_motivo["correo"]["total"] == 2 and por_motivo["correo"]["email"] == "j@x.com"
+    assert por_motivo["nombre"]["total"] == 2 and por_motivo["nombre"]["email"] is None
+    mixto = por_motivo["nombre y correo"]
+    assert mixto["total"] == 3 and mixto["email"] == "ana@x.com"
+    assert mixto["rol"] in {"DEV", "QA"}
+
+
 async def test_deduplicar_admite_consolidado_acotado(
     cliente, fabrica_aplicacion, fabrica_usuario
 ):

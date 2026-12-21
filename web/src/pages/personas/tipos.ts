@@ -20,6 +20,10 @@ export interface GrupoDuplicados {
   total: number
   ganador: PersonaResumen
   duplicados: PersonaResumen[]
+  /** Criterio de agrupación (opcional por compatibilidad con el backend anterior). */
+  motivo?: 'nombre' | 'correo' | 'nombre y correo'
+  /** Correo compartido por el grupo, si aplica. */
+  email?: string | null
 }
 
 export type EstadoFiltro = 'todas' | 'activas' | 'inactivas'

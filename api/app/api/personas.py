@@ -109,13 +109,65 @@ def _persona_resumen(p: Persona) -> dict:
     }
 
 
-def _agrupar_duplicados(todas: list[Persona]) -> dict[tuple, list[Persona]]:
-    grupos: dict[tuple, list[Persona]] = defaultdict(list)
-    for p in todas:
+def _norm_correo(email: str | None) -> str:
+    """Correo normalizado (strip + minúsculas); vacío si no hay."""
+    return (email or "").strip().lower()
+
+
+def _agrupar_duplicados(todas: list[Persona]) -> list[dict]:
+    """Agrupa personas duplicadas con union-find: se unen las que comparten (nombre
+    normalizado, rol en MAYÚSCULAS) o el mismo correo normalizado (los vacíos no cuentan).
+
+    Devuelve una lista de ``{"personas", "motivo", "email"}`` solo con grupos de 2 o más.
+    ``motivo`` es ``"nombre"``, ``"correo"`` o ``"nombre y correo"``.
+    """
+    padre = list(range(len(todas)))
+
+    def raiz(i: int) -> int:
+        while padre[i] != i:
+            padre[i] = padre[padre[i]]
+            i = padre[i]
+        return i
+
+    por_nombre: dict[tuple, list[int]] = defaultdict(list)
+    por_correo: dict[str, list[int]] = defaultdict(list)
+    for i, p in enumerate(todas):
         # Normaliza nombre (sin acentos, sin mayúsculas, sin espacios extra)
         # y rol (siempre MAYÚSCULAS) para agrupar correctamente
-        clave = (_norm_nombre(p.nombre), (p.rol_operativo or "").strip().upper())
-        grupos[clave].append(p)
+        por_nombre[(_norm_nombre(p.nombre), (p.rol_operativo or "").strip().upper())].append(i)
+        correo = _norm_correo(p.email)
+        if correo:
+            por_correo[correo].append(i)
+
+    por_nombre_rep = [ix for ix in por_nombre.values() if len(ix) > 1]
+    por_correo_rep = {c: ix for c, ix in por_correo.items() if len(ix) > 1}
+    for ix in [*por_nombre_rep, *por_correo_rep.values()]:
+        r0 = raiz(ix[0])
+        for j in ix[1:]:
+            padre[raiz(j)] = r0
+
+    miembros: dict[int, list[Persona]] = defaultdict(list)
+    for i, p in enumerate(todas):
+        miembros[raiz(i)].append(p)
+    motivos: dict[int, set[str]] = defaultdict(set)
+    correos: dict[int, str] = {}
+    for ix in por_nombre_rep:
+        motivos[raiz(ix[0])].add("nombre")
+    for c, ix in por_correo_rep.items():
+        r = raiz(ix[0])
+        motivos[r].add("correo")
+        correos.setdefault(r, c)
+
+    grupos = []
+    for r, lista in miembros.items():
+        if len(lista) < 2:
+            continue
+        m = motivos[r]
+        grupos.append({
+            "personas": lista,
+            "motivo": "nombre y correo" if len(m) == 2 else next(iter(m)),
+            "email": correos.get(r),
+        })
     return grupos
 
 
@@ -242,24 +294,23 @@ async def listar_duplicados(
     limite: int = Query(100, ge=1, le=500),
     omitir: int = Query(0, ge=0),
 ) -> list[dict]:
-    """Devuelve grupos de personas duplicadas (mismo nombre + rol_operativo).
+    """Devuelve grupos de personas duplicadas (mismo nombre + rol_operativo, o mismo correo).
 
     Solo considera las aplicaciones del contexto (``ctx.codigos``: la activa, o todas
     las accesibles en modo consolidado). Los grupos se paginan con ``limite``/``omitir``.
     """
     todas = await Persona.find(ctx.filtro()).to_list()
-    grupos = _agrupar_duplicados(todas)
-
     resultado = []
-    for (_, rol), lista in grupos.items():
-        if len(lista) < 2:
-            continue
+    for grupo in _agrupar_duplicados(todas):
+        lista = grupo["personas"]
         ordenada = sorted(lista, key=_score_persona, reverse=True)
         ganador = ordenada[0]
         resultado.append({
             "nombre": ganador.nombre,
-            "rol": rol,
+            "rol": (ganador.rol_operativo or "").strip().upper(),
             "total": len(lista),
+            "motivo": grupo["motivo"],
+            "email": grupo["email"],
             "ganador": _persona_resumen(ganador),
             "duplicados": [_persona_resumen(p) for p in ordenada[1:]],
         })
