@@ -10,6 +10,11 @@ de la persona (un usuario sin acceso a un squad no ve ni toca sus membresías).
 Decisión consciente: un usuario con acceso a la aplicación de un squad puede editar la
 membresía de ese squad aunque la persona pertenezca a OTRA aplicación (basta que la persona
 sea visible en su contexto); nunca toca las membresías de aplicaciones sin acceso.
+
+Excepción deliberada a la regla de solo lectura del consolidado: las rutas de escritura
+usan ``contexto_aplicacion`` (admiten ``__todas__``) porque validan el acceso por su cuenta
+(``_codigos_autorizados``, ``_persona_accesible``) y los servicios operan sobre la aplicación
+de la membresía/squad, nunca sobre ``ctx.codigo``. Mismo patrón que ``POST /personas/deduplicar``.
 """
 from datetime import date, timedelta
 
@@ -26,7 +31,6 @@ from app.middleware.aplicacion import (
     ContextoAplicacion,
     _codigos_autorizados,
     contexto_aplicacion,
-    contexto_escritura,
 )
 from app.security.deps import permiso, tiene_permiso, usuario_actual
 from app.services import membresias as svc
@@ -155,7 +159,7 @@ async def _membresia_accesible(membresia_id: str, usuario: Usuario) -> Membresia
 async def crear(
     persona_id: str,
     datos: MembresiaIn,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.editar"),
 ) -> dict:
@@ -186,7 +190,7 @@ async def crear(
 async def editar(
     membresia_id: str,
     datos: MembresiaPatch,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.editar"),
 ) -> dict:
@@ -212,7 +216,7 @@ async def editar(
 @router.delete("/{membresia_id}")
 async def eliminar(
     membresia_id: str,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.editar"),
 ) -> dict:
@@ -235,7 +239,7 @@ async def eliminar(
 async def cerrar(
     membresia_id: str,
     datos: CierreIn,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.editar"),
 ) -> dict:

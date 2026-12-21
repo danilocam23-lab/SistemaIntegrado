@@ -88,10 +88,42 @@ async def test_eliminar_inexistente_o_mal_formado(cliente, fabrica_aplicacion, f
     assert (await cliente.delete("/api/membresias/no-es-id", headers=h)).status_code == 404
 
 
-async def test_eliminar_rechaza_modo_consolidado(cliente, fabrica_aplicacion, fabrica_usuario):
+async def test_eliminar_modo_consolidado_permitido(cliente, fabrica_aplicacion, fabrica_usuario):
     a, _, token, _, ma, _ = await _escenario(fabrica_aplicacion, fabrica_usuario)
     resp = await cliente.delete(
         f"/api/membresias/{ma.id}", headers=headers_con_token(token, "__todas__")
     )
-    assert resp.status_code >= 400
-    assert await Membresia.get(ma.id) is not None
+    assert resp.status_code == 200, resp.text
+    assert await Membresia.get(ma.id) is None
+
+
+async def test_abrir_squad_en_modo_consolidado(cliente, fabrica_aplicacion, fabrica_usuario):
+    sufijo = uuid.uuid4().hex[:6]
+    a = await fabrica_aplicacion(f"CA-{sufijo}")
+    b = await fabrica_aplicacion(f"CB-{sufijo}")
+    _, token = await fabrica_usuario([a.codigo, b.codigo], permisos=PERMISOS)
+    persona = await Persona(aplicacion_id=a.codigo, nombre="Consol", squads=[a.nombre]).insert()
+    resp = await cliente.post(
+        f"/api/membresias/persona/{persona.id}",
+        json={"squad_id": b.codigo, "desde": "2026-01-01"},
+        headers=headers_con_token(token, "__todas__"),
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["aplicacion_id"] == b.codigo
+
+
+async def test_abrir_squad_no_autorizado_en_consolidado_403(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    sufijo = uuid.uuid4().hex[:6]
+    a = await fabrica_aplicacion(f"CC-{sufijo}")
+    ajena = await fabrica_aplicacion(f"CD-{sufijo}")
+    _, token = await fabrica_usuario([a.codigo], permisos=PERMISOS)
+    persona = await Persona(aplicacion_id=a.codigo, nombre="Consol2").insert()
+    resp = await cliente.post(
+        f"/api/membresias/persona/{persona.id}",
+        json={"squad_id": ajena.codigo},
+        headers=headers_con_token(token, "__todas__"),
+    )
+    assert resp.status_code == 403
+    assert await Membresia.find_one({"aplicacion_id": ajena.codigo}) is None
