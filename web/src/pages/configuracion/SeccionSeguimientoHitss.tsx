@@ -13,7 +13,6 @@ export function SeccionSeguimientoHitss({
   cargando,
   error,
   recargar,
-  modoConsolidado,
   aviso,
   modalAbierto,
   editando,
@@ -30,19 +29,14 @@ export function SeccionSeguimientoHitss({
   eliminar,
 }: Props) {
   const { tienePermiso } = useAuth()
-  const puedeEditar = tienePermiso('admin.configuracion.editar') && !modoConsolidado
+  const puedeEditar = tienePermiso('admin.configuracion.editar')
 
   return (
     <div>
       <p className="mb-4 text-sm text-slate-500">
-        Categorías de seguimiento Hitss con un ejemplo real de cada una.
+        Categorías de seguimiento Hitss con un ejemplo real de cada una. El catálogo es común a todos los squads.
       </p>
 
-      {modoConsolidado && (
-        <Aviso tono="info" className="mb-3">
-          Estás en modo consolidado: selecciona una aplicación para crear, editar o eliminar categorías.
-        </Aviso>
-      )}
       {error && (
         <Aviso tono="error" className="mb-3">
           {error}

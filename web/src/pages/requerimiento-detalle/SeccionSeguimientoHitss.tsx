@@ -74,7 +74,7 @@ export default function SeccionSeguimientoHitss({
 }: Props) {
   const [editando, setEditando] = useState(false)
   const [mostrarErrores, setMostrarErrores] = useState(false)
-  const { datos: catalogo } = useLista<SeguimientoHitssCategoria>('/seguimiento-hitss-categorias')
+  const { datos: catalogo, error: errorCatalogo } = useLista<SeguimientoHitssCategoria>('/seguimiento-hitss-categorias')
   const lineas = ordenarPorFechaDesc(parsearSeguimiento(seguimiento))
 
   // Catálogo + valores guardados que ya no estén en él (siguen visibles) + "Otra" fija al final.
@@ -176,6 +176,9 @@ export default function SeccionSeguimientoHitss({
             </div>
           ) : (
             !puedeEditarTipificacion && <p className="text-sm text-slate-400">Sin categorías.</p>
+          )}
+          {errorCatalogo && (
+            <Aviso tono="alerta" className="mt-1.5">No se pudo cargar el catálogo de categorías.</Aviso>
           )}
           {errores.categorias && (
             <p role="alert" className="mt-1 text-xs text-red-600">{errores.categorias}</p>

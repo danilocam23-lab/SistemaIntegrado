@@ -36,11 +36,11 @@ FORMULARIOS = frozenset({
     "usuario", "rol", "requerimiento_nuevo", "entrega", "entrega_editar",
     "requerimiento_general", "persona", "asignacion", "capacidad", "plan_accion", "tarifa",
     "aplicacion_crear", "aplicacion_editar", "backlog_futuro", "categoria", "festivo",
-    "parametro",
+    "parametro", "seguimiento_hitss_categoria",
 })
 EXPORTACIONES = frozenset({
     "entregas_excel", "requerimientos_excel", "backlog_excel", "personas_excel",
-    "plantilla_importacion_excel",
+    "plantilla_importacion_excel", "carga_desarrolladores_excel",
 })
 PREFIJOS_INTERACCION = (
     "requerimiento.", "entrega.", "entregas.", "menu.", "modal.", "filtro.", "usuarios.",

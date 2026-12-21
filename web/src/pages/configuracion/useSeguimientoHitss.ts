@@ -1,18 +1,16 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { analitica } from '../../analitica'
 import client from '../../api/client'
 import { mensajeError, useLista } from '../../api/hooks'
-import { useAplicacion } from '../../context/AplicacionContext'
 import type { SeguimientoHitssCategoria } from './tipos'
 
 export function useSeguimientoHitss() {
   const { datos: filas, cargando, error, recargar } =
     useLista<SeguimientoHitssCategoria>('/seguimiento-hitss-categorias')
-  const { activa, modoConsolidado } = useAplicacion()
   const [modalAbierto, setModalAbierto] = useState(false)
   const [editando, setEditando] = useState<SeguimientoHitssCategoria | null>(null)
   const [categoria, setCategoria] = useState('')
@@ -20,13 +18,6 @@ export function useSeguimientoHitss() {
   const [guardando, setGuardando] = useState(false)
   const [avisoModal, setAvisoModal] = useState('')
   const [aviso, setAviso] = useState('')
-
-  // El endpoint depende de la aplicación activa (X-Aplicacion): se recarga al cambiarla.
-  const primeraCarga = useRef(true)
-  useEffect(() => {
-    if (primeraCarga.current) { primeraCarga.current = false; return }
-    recargar()
-  }, [activa, recargar])
 
   function abrirCrear() {
     setEditando(null); setCategoria(''); setEjemploReal(''); setAvisoModal(''); setModalAbierto(true)
@@ -49,7 +40,7 @@ export function useSeguimientoHitss() {
 
   async function guardar(e?: FormEvent): Promise<void> {
     e?.preventDefault()
-    if (modoConsolidado || guardando) return
+    if (guardando) return
     if (!categoria.trim()) { setAvisoModal('La categoría no puede estar vacía.'); return }
     setGuardando(true); setAvisoModal('')
     const cuerpo = { categoria: categoria.trim(), ejemplo_real: ejemploReal }
@@ -64,7 +55,6 @@ export function useSeguimientoHitss() {
   }
 
   async function eliminar(fila: SeguimientoHitssCategoria): Promise<void> {
-    if (modoConsolidado) return
     if (!window.confirm(`¿Eliminar la categoría "${fila.categoria}"? Esta acción no se puede deshacer.`)) return
     setAviso('')
     try {
@@ -78,7 +68,6 @@ export function useSeguimientoHitss() {
     cargando,
     error,
     recargar,
-    modoConsolidado,
     aviso,
     modalAbierto,
     editando,
