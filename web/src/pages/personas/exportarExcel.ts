@@ -28,29 +28,43 @@ function unir(nombres: Array<string | null | undefined>): string {
  */
 export function exportarPersonasExcel(filtradas: Persona[], todas: Persona[], squads: Squad[]): void {
   const lideres = todas.filter((x) => x.activo && REGEX_LIDER_PRACTICA.test(normalizarRol(x.rol_operativo)))
-  const nombrePorId = new Map(todas.map((x) => [x.id, x.nombre]))
+  const personaPorId = new Map(todas.map((x) => [x.id, x]))
   const squadPorNombre = new Map(squads.map((s) => [s.nombre, s]))
+
+  /** Personas únicas (por id), conservando el orden. */
+  const unicas = (lista: Array<Persona | undefined>): Persona[] =>
+    Array.from(new Map(lista.filter((x): x is Persona => !!x).map((x) => [x.id, x])).values())
+  /** Códigos en el mismo orden que los nombres; '—' si a alguna persona le falta el código. */
+  const codigos = (lista: Persona[]): string => lista.map((x) => x.codigo_empleado || '—').join(', ')
+  const nombres = (lista: Persona[]): string => unir(lista.map((x) => x.nombre))
 
   const filas = filtradas.map((p) => {
     const susSquads = p.squads ?? []
-    const lider = lideres
-      .filter((l) => l.id !== p.id && (l.squads ?? []).some((s) => susSquads.includes(s)))
-      .map((l) => l.nombre)
-    const lt = susSquads.map((s) => {
-      const id = squadPorNombre.get(s)?.lt_hitss_id
-      return id ? nombrePorId.get(id) : undefined
-    })
+    const lider = unicas(
+      lideres.filter((l) => l.id !== p.id && (l.squads ?? []).some((s) => susSquads.includes(s))),
+    )
+    const lt = unicas(
+      susSquads.map((s) => {
+        const id = squadPorNombre.get(s)?.lt_hitss_id
+        return id ? personaPorId.get(id) : undefined
+      }),
+    )
     return {
-      'Código de empleado': p.codigo_empleado ?? '',
-      'Líder de práctica': unir(lider),
-      LT_HITSS: unir(lt),
+      'Código de empleado (Líder de práctica)': codigos(lider),
+      'Líder de práctica': nombres(lider),
+      'Código de empleado (LT_HITSS)': codigos(lt),
+      LT_HITSS: nombres(lt),
+      'Código de empleado (Persona)': p.codigo_empleado ?? '',
       Persona: p.nombre,
       Rol: p.rol_operativo ?? '',
+      Squad: susSquads.join(', '),
       Activa: p.activo ? 'Sí' : 'No',
     }
   })
   const hoja = XLSX.utils.json_to_sheet(filas)
-  hoja['!cols'] = [{ wch: 20 }, { wch: 32 }, { wch: 32 }, { wch: 32 }, { wch: 16 }, { wch: 8 }]
+  hoja['!cols'] = [
+    { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 16 }, { wch: 28 }, { wch: 8 },
+  ]
   const libro = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(libro, hoja, 'Personas')
   const fecha = new Date().toISOString().slice(0, 10)
