@@ -222,13 +222,32 @@ async def test_duplicados_y_deduplicar_aislados(cliente, fabrica_aplicacion, fab
     assert await Persona.get(b.id) is None
 
 
-async def test_deduplicar_rechaza_consolidado(cliente, fabrica_aplicacion, fabrica_usuario):
+async def test_deduplicar_admite_consolidado_acotado(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
     app1 = await fabrica_aplicacion()
     app2 = await fabrica_aplicacion()
+    ajena = await fabrica_aplicacion()
     _, token = await fabrica_usuario([app1.codigo, app2.codigo], permisos=["admin.acceso"])
     h = headers_con_token(token, CONSOLIDADO)
-    resp = await cliente.post("/api/personas/deduplicar", json={"fusiones": []}, headers=h)
-    assert resp.status_code == 409
+    a = await Persona(aplicacion_id=app1.codigo, nombre="Rut").insert()
+    b = await Persona(aplicacion_id=app2.codigo, nombre="rut").insert()
+    x = await Persona(aplicacion_id=ajena.codigo, nombre="Rut").insert()
+    vacio = await cliente.post("/api/personas/deduplicar", json={"fusiones": []}, headers=h)
+    assert vacio.status_code == 200
+    mal = await cliente.post(
+        "/api/personas/deduplicar",
+        json={"fusiones": [{"ganador_id": str(a.id), "perdedor_ids": [str(x.id)]}]},
+        headers=h,
+    )
+    assert mal.status_code == 404
+    ok = await cliente.post(
+        "/api/personas/deduplicar",
+        json={"fusiones": [{"ganador_id": str(a.id), "perdedor_ids": [str(b.id)]}]},
+        headers=h,
+    )
+    assert ok.status_code == 200 and ok.json()["fusionados"] == 1
+    assert await Persona.get(b.id) is None
 
 
 async def test_impacto_eliminacion_y_delete(cliente, fabrica_aplicacion, fabrica_usuario):

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import client from '../../api/client'
 import { useLista } from '../../api/hooks'
 import { useAplicacion } from '../../context/AplicacionContext'
-import type { Aplicacion, Persona } from '../../types'
+import type { Aplicacion, Persona, Squad } from '../../types'
 import { establecerRolesConfigurados } from './roles'
 import type { GrupoDuplicados } from './tipos'
 
@@ -14,6 +14,7 @@ export function useDatosPersonas(puedeDeduplicar: boolean) {
   const { activa } = useAplicacion()
   const lista = useLista<Persona>('/personas')
   const { datos: aplicaciones } = useLista<Aplicacion>('/aplicaciones')
+  const { datos: squads } = useLista<Squad>('/squads')
   const [roles, setRoles] = useState<string[]>([])
   const [tiposContratacion, setTiposContratacion] = useState<string[]>([])
   const [duplicados, setDuplicados] = useState<GrupoDuplicados[]>([])
@@ -68,6 +69,7 @@ export function useDatosPersonas(puedeDeduplicar: boolean) {
     recargar,
     recargarTodo,
     aplicaciones,
+    squads,
     roles,
     tiposContratacion,
     duplicados,

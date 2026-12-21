@@ -27,7 +27,6 @@ from app.middleware.aplicacion import (
     ContextoAplicacion,
     _codigos_autorizados,
     contexto_aplicacion,
-    contexto_escritura,
 )
 from app.security.deps import (
     es_superadmin,
@@ -347,7 +346,7 @@ async def _fusionar_personas(
 @router.post("/deduplicar")
 async def deduplicar_personas(
     body: DeduplicarIn,
-    ctx: ContextoAplicacion = Depends(contexto_escritura),
+    ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = permiso(PERM_ADMIN_ACCESO),
 ) -> dict:
     """Fusiona personas duplicadas según una lista explícita de fusiones.
@@ -359,17 +358,21 @@ async def deduplicar_personas(
     error de agrupación era irreversible.
 
     Ahora exige la lista explícita de fusiones a aplicar (el plan que ya
-    entrega ``GET /personas/duplicados``), el permiso ``admin.acceso``, y
-    ``contexto_escritura`` (rechaza el modo consolidado). Cada fusión queda
-    registrada en ``Bitacora``. Si el despliegue es un replica set (o
+    entrega ``GET /personas/duplicados``) y el permiso ``admin.acceso``.
+    Usa ``contexto_aplicacion`` (admite el modo consolidado): es una excepción
+    deliberada a la regla de solo lectura del consolidado, necesaria para que el
+    superadmin fusione duplicados entre aplicaciones; queda acotada porque
+    ``_fusionar_personas`` solo acepta personas de ``codigos_permitidos``. Cada
+    fusión queda registrada en ``Bitacora``. Si el despliegue es un replica set (o
     mongos), toda la operación corre dentro de una transacción Mongo; si es
     un mongod standalone (no soporta transacciones multi-documento), se
     ejecuta igual pero sin esa garantía transaccional -mismo comportamiento
     que tenía antes este endpoint, ahora explícito en vez de silencioso-.
     """
-    # ``contexto_escritura`` bloquea el modo consolidado. Las fusiones traen ids
-    # explícitos: todas las personas deben pertenecer a aplicaciones accesibles del
-    # usuario (la activa más las demás autorizadas, para fusionar duplicados cross-app).
+    # Excepción deliberada a la regla de solo lectura del consolidado (acotada por
+    # ``codigos_permitidos``). Las fusiones traen ids explícitos: todas las
+    # personas deben pertenecer a aplicaciones accesibles del usuario (la activa más
+    # las demás autorizadas, para fusionar duplicados cross-app).
     if not body.fusiones:
         return {"fusionados": 0, "referencias_actualizadas": 0}
     permitidos = sorted(set(await _codigos_autorizados(usuario)) | set(ctx.codigos))

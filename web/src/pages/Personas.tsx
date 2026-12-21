@@ -169,7 +169,7 @@ function ContenidoPersonas() {
           <>
             <Boton
               variante="exito"
-              onClick={() => exportarPersonasExcel(filtros.filtradas, esGerente, puedeVerContratacion)}
+              onClick={() => exportarPersonasExcel(filtros.filtradas, personas, datos.squads)}
               disabled={filtros.filtradas.length === 0}
               title="Exporta a Excel el listado de personas actualmente filtrado"
             >
@@ -188,7 +188,6 @@ function ContenidoPersonas() {
         <BannerDuplicados
           total={datos.duplicados.length}
           puedeFusionar={puedeDeduplicar}
-          modoConsolidado={modoConsolidado}
           onVer={() => {
             setErrorFusion('')
             setModalDuplicados(true)

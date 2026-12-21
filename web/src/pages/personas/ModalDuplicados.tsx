@@ -9,25 +9,19 @@ import type { GrupoDuplicados } from './tipos'
 export function BannerDuplicados({
   total,
   puedeFusionar,
-  modoConsolidado = false,
   onVer,
 }: {
   total: number
   puedeFusionar: boolean
-  /** En consolidado el backend rechaza la fusión (409): el botón se deshabilita. */
-  modoConsolidado?: boolean
   onVer: () => void
 }) {
-  const bloqueado = puedeFusionar && modoConsolidado
-  const motivo = 'Elige una aplicación para fusionar duplicados'
   return (
     <Aviso tono="alerta" className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <span role="status">
         <Icono nombre="alerta" className="mr-1 inline align-text-bottom" /> Se encontraron <strong>{total}</strong>{' '}
         grupo{total === 1 ? '' : 's'} con personas duplicadas.
-        {bloqueado && <span className="block text-xs">{motivo}.</span>}
       </span>
-      <Boton variante="alerta" tamano="sm" onClick={onVer} disabled={bloqueado} title={bloqueado ? motivo : undefined}>
+      <Boton variante="alerta" tamano="sm" onClick={onVer}>
         {puedeFusionar ? 'Ver detalle y fusionar' : 'Ver detalle'}
       </Boton>
     </Aviso>
