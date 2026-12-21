@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Jose Danilo Camacho A. / Tecno-Insights S.A.S.
 // SPDX-License-Identifier: MIT
 
+import type { Persona } from '../../types'
+
 export interface PersonaResumen {
   id: string
   nombre: string
@@ -37,6 +39,21 @@ export const FILTROS_INICIALES: FiltrosPersonas = {
   estado: 'todas',
   squad: '',
   contratacion: '',
+}
+
+/** Respuesta de `POST /personas`: 201 con `existente: false`, o 200 si el correo ya existía. */
+export interface RespuestaAltaPersona extends Persona {
+  existente?: boolean
+  squads_agregados?: string[]
+  squads_ya_tenia?: string[]
+}
+
+/** Datos del popup "La persona ya existe". */
+export interface PersonaExistente {
+  nombre: string
+  email: string
+  squadsAgregados: string[]
+  squadsYaTenia: string[]
 }
 
 /** Respuesta de `GET /personas/{id}/impacto`. */

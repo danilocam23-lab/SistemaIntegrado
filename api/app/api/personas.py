@@ -8,7 +8,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, field_validator
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.errors import OperationFailure
@@ -136,25 +136,79 @@ def _salida(
     return datos
 
 
-async def _validar_correo_unico(
-    aplicacion_id: str, email: str | None, excluir_id: str | None = None
-) -> None:
-    """409 si ya existe otra persona de la aplicación con el mismo correo (sin
-    distinguir mayúsculas). Un correo vacío no se valida."""
+def _filtro_correo(email: str) -> dict:
+    """Filtro por correo normalizado (sin espacios laterales, sin distinguir mayúsculas)."""
+    return {"email": {"$regex": f"^\\s*{re.escape(email.strip())}\\s*$", "$options": "i"}}
+
+
+# NOTA: el correo es llave única GLOBAL de Persona (todas las aplicaciones). Hoy se aplica solo
+# en código porque la BD tiene correos repetidos históricos entre squads; tras limpiarlos,
+# añadir un índice único (parcial, sobre el correo normalizado) en ``Persona.Settings``.
+async def _validar_correo_unico(email: str | None, excluir_id: str | None = None) -> None:
+    """409 si el correo ya pertenece a OTRA persona de cualquier aplicación (sin distinguir
+    mayúsculas ni espacios laterales). Un correo vacío no se valida."""
     correo = (email or "").strip()
     if not correo:
         return
-    filtro: dict = {
-        "aplicacion_id": aplicacion_id,
-        "email": {"$regex": f"^{re.escape(correo)}$", "$options": "i"},
-    }
+    filtro = _filtro_correo(correo)
     if excluir_id:
         filtro["_id"] = {"$ne": PydanticObjectId(excluir_id)}
-    if await Persona.get_pymongo_collection().count_documents(filtro, limit=1):
+    otra = await Persona.get_pymongo_collection().find_one(filtro, projection={"nombre": 1})
+    if otra is not None:
         raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "Ya existe una persona con ese correo en la aplicación.",
+            status.HTTP_409_CONFLICT, f"Ya existe otra persona con ese correo: {otra['nombre']}"
         )
+
+
+async def _persona_por_correo(email: str) -> Persona | None:
+    """Persona con ese correo en cualquier aplicación. Con duplicados históricos prefiere
+    la activa y, entre iguales, la más antigua."""
+    candidatas = await Persona.find(_filtro_correo(email)).to_list()
+    if not candidatas:
+        return None
+    return min(candidatas, key=lambda p: (not p.activo, p.creado_en, str(p.id)))
+
+
+async def _agregar_squads_a_existente(
+    persona: Persona, app_id: str, apps_squads: list[Aplicacion], autor: str
+) -> tuple[list[str], list[str]]:
+    """Añade a una persona existente las membresías vigentes desde hoy del squad destino y de
+    los squads del cuerpo; omite aquellos donde ya tiene una vigente. Devuelve los nombres
+    ``(agregados, ya_tenia)``. No modifica ningún otro campo."""
+    destino = await Aplicacion.find_one({"codigo": app_id})
+    apps = {a.codigo: a for a in apps_squads}
+    if destino is not None:
+        apps.setdefault(destino.codigo, destino)
+    hoy = hoy_bogota()
+    agregados: list[str] = []
+    ya_tenia: list[str] = []
+    for app in apps.values():
+        vigente_ya = await Membresia.find_one({
+            "persona_id": str(persona.id),
+            "squad_id": app.codigo,
+            "$or": [{"hasta": None}, {"hasta": {"$gte": a_datetime(hoy)}}],
+        })
+        if vigente_ya is not None:
+            ya_tenia.append(app.nombre)
+            continue
+        await svc_membresias.abrir(persona, app.codigo, app.codigo, hoy, autor)
+        agregados.append(app.nombre)
+    if agregados:
+        await recalcular_squads_persona(persona)
+        persona.marcar_actualizado()
+        await persona.save()
+        await Bitacora(
+            aplicacion_id=app_id,
+            entidad_tipo="persona",
+            entidad_id=str(persona.id),
+            accion="agregar_squad",
+            descripcion=(
+                f"Alta con correo existente: '{persona.nombre}' se reutiliza y se le "
+                f"agregan los squads {', '.join(agregados)}"
+            ),
+            autor=autor,
+        ).insert()
+    return agregados, ya_tenia
 
 
 @router.get("/roles")
@@ -557,13 +611,19 @@ async def _traducir_squads(
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def crear(
     datos: PersonaIn,
+    respuesta: Response,
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
     usuario: Usuario = Depends(usuario_actual),
     _: Usuario = permiso("personas.crear"),
 ) -> dict:
     """Crea una persona. En modo consolidado exige ``aplicacion_id`` en el cuerpo.
     Sin ``personas.ver_valores`` los valores del cuerpo se ignoran (quedan en 0) y la
-    respuesta no los incluye. 409 si el correo ya existe en la aplicación."""
+    respuesta no los incluye.
+
+    El correo es llave única global: si ya existe una persona con él (en cualquier
+    aplicación) NO se crea otra; se le añaden los squads (membresía vigente desde hoy) y se
+    responde 200 con ``existente: true``, ``squads_agregados`` y ``squads_ya_tenia``. Si esa
+    persona está inactiva: 409. El alta nueva responde 201 con ``existente: false``."""
     app_id = await _resolver_app_id(datos, ctx, usuario)
     ver_valores = await tiene_permiso(usuario, PERM_PERSONAS_VER_VALORES)
     data = datos.model_dump(
@@ -576,7 +636,27 @@ async def crear(
     for campo_valor in CAMPOS_VALOR:
         if not ver_valores or data.get(campo_valor) is None:
             data.pop(campo_valor, None)
-    await _validar_correo_unico(app_id, data.get("email"))
+    correo = (data.get("email") or "").strip()
+    if correo:
+        previa = await _persona_por_correo(correo)
+        if previa is not None:
+            if not previa.activo:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    f"Ya existe una persona con ese correo ({previa.nombre}) pero está "
+                    "inactiva; reactívela para agregarle el squad.",
+                )
+            agregados, ya_tenia = await _agregar_squads_a_existente(
+                previa, app_id, apps_squads, usuario.email
+            )
+            respuesta.status_code = status.HTTP_200_OK
+            salida = await _salida_una(previa, ver_valores, usuario)
+            return {
+                **salida,
+                "existente": True,
+                "squads_agregados": agregados,
+                "squads_ya_tenia": ya_tenia,
+            }
     persona = Persona(aplicacion_id=app_id, **data)
     if not persona.activo:
         persona.fecha_desactivacion = ahora()
@@ -594,7 +674,7 @@ async def crear(
         await recalcular_squads_persona(persona)
         persona.squads += [s for s in solicitados if s not in persona.squads]
         await persona.save()
-    return await _salida_una(persona, ver_valores, usuario)
+    return {**await _salida_una(persona, ver_valores, usuario), "existente": False}
 
 
 @router.put("/{persona_id}")
@@ -623,7 +703,7 @@ async def actualizar(
       que quien edita no ve: es INTENCIONAL (la desactivación general alcanza todos sus
       squads). Las validaciones (403 de squads, 409 de correo) corren antes de escribir
       membresías; la persona se guarda primero y luego se aplican las membresías.
-    * 409 si el correo ya pertenece a otra persona de la aplicación.
+    * 409 si el correo ya pertenece a otra persona de cualquier aplicación.
     """
     persona, autorizadas = await _cargar_para_escritura(persona_id, ctx, usuario)
     ver_valores = await tiene_permiso(usuario, PERM_PERSONAS_VER_VALORES)
@@ -684,7 +764,7 @@ async def actualizar(
             _squads_cambiados(persona, squads_previos), autorizadas
         )
     if (persona.email or "").strip().lower() != email_previo:
-        await _validar_correo_unico(persona.aplicacion_id, persona.email, str(persona.id))
+        await _validar_correo_unico(persona.email, str(persona.id))
 
     persona.marcar_actualizado()
     await persona.save()

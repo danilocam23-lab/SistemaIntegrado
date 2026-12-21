@@ -5,6 +5,7 @@
 duplicados/deduplicación aislados, correo único e impacto de eliminación."""
 from app.documents.asignacion import Asignacion
 from app.documents.capacidad import Capacidad
+from app.documents.membresia import Membresia
 from app.documents.persona import Persona
 from tests.conftest import CONSOLIDADO, headers_con_token
 
@@ -139,27 +140,83 @@ async def test_deduplicar_e_impacto_persona_ajena_404(
     assert (await cliente.get(f"/api/personas/{ajena.id}/impacto", headers=h)).status_code == 404
 
 
-async def test_correo_unico_por_aplicacion(cliente, fabrica_aplicacion, fabrica_usuario):
+async def test_correo_unico_global_put(cliente, fabrica_aplicacion, fabrica_usuario):
     app, h = await _escenario(fabrica_aplicacion, fabrica_usuario, BASE)
     otra = await fabrica_aplicacion()
     await Persona(aplicacion_id=otra.codigo, nombre="Otro", email="h@x.com").insert()
-    p1 = (await cliente.post(
-        "/api/personas", json={"nombre": "Hana", "email": "h@x.com"}, headers=h
-    )).json()
-    dup = await cliente.post(
-        "/api/personas", json={"nombre": "Hana2", "email": "H@X.com"}, headers=h
-    )
-    assert dup.status_code == 409
-    p2 = await Persona(aplicacion_id=app.codigo, nombre="Ivo", email="i@x.com").insert()
-    put = await cliente.put(
-        f"/api/personas/{p2.id}", json={"nombre": "Ivo", "email": "h@x.com"}, headers=h
-    )
-    assert put.status_code == 409
+    p1 = await Persona(aplicacion_id=app.codigo, nombre="Ivo", email="i@x.com").insert()
+    for correo in ("h@x.com", "  H@X.COM "):
+        put = await cliente.put(
+            f"/api/personas/{p1.id}", json={"nombre": "Ivo", "email": correo}, headers=h
+        )
+        assert put.status_code == 409
+        assert "Otro" in put.json()["detail"]
     # Reenviar su propio correo no choca consigo misma
     mismo = await cliente.put(
-        f"/api/personas/{p1['_id']}", json={"nombre": "Hana", "email": "h@x.com"}, headers=h
+        f"/api/personas/{p1.id}", json={"nombre": "Ivo", "email": "I@x.com"}, headers=h
     )
     assert mismo.status_code == 200
+
+
+async def test_alta_con_correo_existente_agrega_squad(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    app, h = await _escenario(fabrica_aplicacion, fabrica_usuario, BASE)
+    otra = await fabrica_aplicacion()
+    previa = await Persona(
+        aplicacion_id=otra.codigo, nombre="Hana", email="hana@x.com", valor_persona=7
+    ).insert()
+    await Membresia(
+        aplicacion_id=otra.codigo, persona_id=str(previa.id), squad_id=otra.codigo
+    ).insert()
+    total = await Persona.find({}).count()
+
+    resp = await cliente.post(
+        "/api/personas", json={"nombre": "Otra Hana", "email": "  HANA@x.com "}, headers=h
+    )
+    assert resp.status_code == 200
+    cuerpo = resp.json()
+    assert cuerpo["existente"] is True and cuerpo["_id"] == str(previa.id)
+    assert cuerpo["squads_agregados"] == [app.nombre] and cuerpo["squads_ya_tenia"] == []
+    assert await Persona.find({}).count() == total
+    recargada = await Persona.get(previa.id)
+    assert recargada.nombre == "Hana" and recargada.valor_persona == 7
+    assert await Membresia.find(
+        {"persona_id": str(previa.id), "squad_id": app.codigo}
+    ).count() == 1
+
+    # Repetir: ya la tiene, sin error de solape ni membresía nueva
+    otra_vez = await cliente.post(
+        "/api/personas", json={"nombre": "Hana", "email": "hana@x.com"}, headers=h
+    )
+    assert otra_vez.status_code == 200
+    assert otra_vez.json()["squads_agregados"] == []
+    assert otra_vez.json()["squads_ya_tenia"] == [app.nombre]
+    assert await Membresia.find(
+        {"persona_id": str(previa.id), "squad_id": app.codigo}
+    ).count() == 1
+
+
+async def test_alta_correo_de_persona_inactiva_409(cliente, fabrica_aplicacion, fabrica_usuario):
+    app, h = await _escenario(fabrica_aplicacion, fabrica_usuario, BASE)
+    await Persona(
+        aplicacion_id=app.codigo, nombre="Inactiva", email="in@x.com", activo=False
+    ).insert()
+    resp = await cliente.post(
+        "/api/personas", json={"nombre": "Nueva", "email": "IN@x.com"}, headers=h
+    )
+    assert resp.status_code == 409
+    assert "Inactiva" in resp.json()["detail"] and "inactiva" in resp.json()["detail"]
+
+
+async def test_alta_nueva_responde_201_existente_false(
+    cliente, fabrica_aplicacion, fabrica_usuario
+):
+    _, h = await _escenario(fabrica_aplicacion, fabrica_usuario, BASE)
+    resp = await cliente.post(
+        "/api/personas", json={"nombre": "Nuevo", "email": "n@x.com"}, headers=h
+    )
+    assert resp.status_code == 201 and resp.json()["existente"] is False
 
 
 async def test_consolidado_alta_exige_app_y_valida_acceso(

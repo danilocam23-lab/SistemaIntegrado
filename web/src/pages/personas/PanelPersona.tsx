@@ -3,6 +3,7 @@
 
 import { useId } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import Modal from '../../components/Modal'
 import { Aviso, Boton, Campo, Interruptor, Selector } from '../../components/ui'
 import type { Aplicacion, Persona } from '../../types'
 import { PanelLateral } from '../asignaciones/PanelLateral'
@@ -131,7 +132,7 @@ export function PanelPersona(props: Props) {
             onChange={(e) => f.setEmail(e.target.value)}
             disabled={!puedeGuardar}
             className="w-full"
-            ayuda="Correo + squad no puede repetirse: se valida al guardar."
+            ayuda="El correo es único: si ya existe, se añade el squad a esa persona."
           />
           {f.errorCorreo && (
             <Aviso tono="error">
@@ -301,6 +302,29 @@ export function PanelPersona(props: Props) {
           </Seccion>
         )}
       </form>
+      {f.personaExistente && (
+        <Modal titulo="La persona ya existe" abierto onCerrar={props.onGuardado}>
+          <div className="space-y-3 text-sm text-slate-700">
+            <p>
+              Ya existe una persona con el correo {f.personaExistente.email}: {f.personaExistente.nombre}. No se creó de
+              nuevo.
+            </p>
+            {f.personaExistente.squadsAgregados.length > 0 && (
+              <Aviso tono="exito">
+                Se adicionó el squad {f.personaExistente.squadsAgregados.join(', ')} a la persona.
+              </Aviso>
+            )}
+            {f.personaExistente.squadsYaTenia.length > 0 && (
+              <p>Ya pertenecía a: {f.personaExistente.squadsYaTenia.join(', ')}.</p>
+            )}
+            <div className="flex justify-end">
+              <Boton data-analytics-id="personas.existente_aceptar" variante="primario" onClick={props.onGuardado}>
+                Aceptar
+              </Boton>
+            </div>
+          </div>
+        </Modal>
+      )}
     </PanelLateral>
   )
 }

@@ -179,6 +179,7 @@ export const CONTROLES = {
   'asignaciones.editar_existente': ['editar_existente', 'boton'],
   'personas.eliminar': ['eliminar', 'boton'],
   'personas.cerrar': ['cerrar', 'modal'],
+  'personas.existente_aceptar': ['aceptar', 'modal'],
   'personas.guardar': ['guardar', 'boton'],
   'planes.cancelar': ['cancelar', 'modal'],
   'planes.fecha_hoy_7': ['fecha_hoy_mas_7', 'boton'],

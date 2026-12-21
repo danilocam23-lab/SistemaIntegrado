@@ -8,6 +8,7 @@ import client from '../../api/client'
 import { mensajeError } from '../../api/hooks'
 import type { Aplicacion, Persona } from '../../types'
 import { hoyISO } from './formatoFecha'
+import type { PersonaExistente, RespuestaAltaPersona } from './tipos'
 
 interface Args {
   /** `null` = alta nueva. */
@@ -60,6 +61,7 @@ export function useFormularioPersona({
   const [errorCorreo, setErrorCorreo] = useState('')
   const [errorGeneral, setErrorGeneral] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [personaExistente, setPersonaExistente] = useState<PersonaExistente | null>(null)
 
   const codigoPorSquad = useMemo(() => {
     const m = new Map<string, string>()
@@ -96,17 +98,14 @@ export function useFormularioPersona({
       return
     }
 
-    // Unicidad correo + squad (solo en el alta: en edición los squads se gestionan por membresías).
+    // Correo único: en edición avisa si pertenece a otra persona. En el alta no bloquea
+    // (el backend añade el squad a la persona existente y lo notifica).
     const correo = email.trim().toLowerCase()
-    if (correo && !persona) {
-      for (const squad of squads) {
-        const repetida = todas.find(
-          (p) => (p.email ?? '').trim().toLowerCase() === correo && (p.squads ?? []).includes(squad),
-        )
-        if (repetida) {
-          setErrorCorreo(`El correo "${email}" ya está registrado en el squad "${squad}" (persona: ${repetida.nombre}).`)
-          return
-        }
+    if (correo && persona) {
+      const otra = todas.find((p) => p.id !== persona.id && (p.email ?? '').trim().toLowerCase() === correo)
+      if (otra) {
+        setErrorCorreo(`El correo "${email}" ya pertenece a otra persona (${otra.nombre}).`)
+        return
       }
     }
 
@@ -145,9 +144,22 @@ export function useFormularioPersona({
           setErrorGeneral('Selecciona al menos un squad o una aplicación.')
           return
         }
-        await client.post('/personas', { ...payload, aplicacion_id: aplicacionEfectiva })
+        const { data } = await client.post<RespuestaAltaPersona>('/personas', {
+          ...payload,
+          aplicacion_id: aplicacionEfectiva,
+        })
         confirmarFormulario()
-        onGuardado()
+        if (data?.existente === true) {
+          // No se creó: se muestra el popup y el panel se cierra al aceptar.
+          setPersonaExistente({
+            nombre: data.nombre,
+            email: data.email ?? email.trim(),
+            squadsAgregados: data.squads_agregados ?? [],
+            squadsYaTenia: data.squads_ya_tenia ?? [],
+          })
+        } else {
+          onGuardado()
+        }
       }
     } catch (err) {
       const detalle = mensajeError(err)
@@ -184,6 +196,7 @@ export function useFormularioPersona({
     errorCorreo,
     errorGeneral,
     guardando,
+    personaExistente,
     guardar,
   }
 }
