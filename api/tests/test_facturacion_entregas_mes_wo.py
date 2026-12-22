@@ -34,8 +34,8 @@ def _sop(app, fila, wo, fecha, horas="", minutos=""):
         datos={
             "Work Order ID": wo,
             "Fecha_Fin_Real": fecha,
-            "Horas_Reales": horas,
-            "Minutos_Reales": minutos,
+            "Horas_Aprobadas": horas,
+            "Minutos_Aprobados": minutos,
         },
     ).insert()
 
@@ -61,7 +61,7 @@ async def test_facturadas_agrupa_por_mes(cliente, fabrica_usuario, fabrica_aplic
     assert meses[3]["cantidad_oc_suin"] == 2
     assert meses[3]["horas_aprobadas"] == 13.5
     assert meses[4]["cantidad_oc_suin"] == 1
-    assert meses[3]["cantidad_wo"] == 0 and meses[3]["horas_reales"] == 0
+    assert meses[3]["cantidad_wo"] == 0 and meses[3]["horas_aprobadas_wo"] == 0
     # Orden de más reciente a más antigua.
     claves = [(f["ano"], f["mes"]) for f in resp.json()]
     assert claves == sorted(claves, reverse=True)
@@ -87,7 +87,7 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     assert set(meses) == {5, 6}
     assert meses[6]["cantidad_wo"] == 2
     # WO-1: 2,5 h + 30 min = 180 min; WO-2: 1 h = 60 min; total 240 min = 4 h.
-    assert meses[6]["horas_reales"] == 4.0
+    assert meses[6]["horas_aprobadas_wo"] == 4.0
     assert "minutos_reales" not in meses[6]
     assert meses[6]["cantidad_oc_suin"] == 0 and meses[6]["horas_aprobadas"] == 0
     assert meses[5]["cantidad_oc_suin"] == 1 and meses[5]["cantidad_wo"] == 0
@@ -97,7 +97,7 @@ async def test_soporte_filtra_por_aplicacion_y_une_meses(
     assert resp.status_code == 200
     m6 = _del_anio(resp, 2092)[6]
     assert m6["cantidad_wo"] == 3
-    assert m6["horas_reales"] == 11.12  # 240 + 427 min = 667 / 60
+    assert m6["horas_aprobadas_wo"] == 11.12  # 240 + 427 min = 667 / 60
 
 
 async def test_sin_permiso_valores_proyecto_ver_403(cliente, fabrica_usuario, fabrica_aplicacion):
@@ -116,7 +116,7 @@ async def test_horas_y_minutos_reales_son_una_sola_cifra(
     _, token = await fabrica_usuario([app.codigo], permisos=["facturacion.valores_proyecto.ver"])
     resp = await cliente.get(URL, headers=headers_con_token(token, app.codigo))
     fila = _del_anio(resp, 2093)[2]
-    assert fila["horas_reales"] == 4.25
+    assert fila["horas_aprobadas_wo"] == 4.25
     assert "minutos_reales" not in fila
 
 
@@ -296,12 +296,12 @@ async def test_wo_no_facturadas_detalle_y_cuenta(cliente, fabrica_usuario, fabri
     assert resp.status_code == 200
     filas = resp.json()
     assert [f["work_order_id"] for f in filas] == ["WO-ANTES", "WO-SIN-OC"]
-    assert filas[1]["horas_reales"] == 1.5
+    assert filas[1]["horas_aprobadas"] == 1.5
     assert filas[0]["fecha_fin_real"] == "2100-05-10"
     assert filas[0]["aplicacion_id"] == ap
     assert set(filas[0]) == {
         "work_order_id", "aplicacion_id", "summary", "assigned_to", "status_wo",
-        "fecha_fin_real", "horas_reales",
+        "fecha_fin_real", "horas_aprobadas",
     }
 
     meses = _del_anio(await cliente.get(URL, headers=h), 2100)

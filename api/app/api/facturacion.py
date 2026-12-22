@@ -108,8 +108,8 @@ async def _wos_unicas_soporte(ctx: ContextoAplicacion):
                 "aplicacion_id": 1,
                 "datos.Work Order ID": 1,
                 "datos.Fecha_Fin_Real": 1,
-                "datos.Horas_Reales": 1,
-                "datos.Minutos_Reales": 1,
+                "datos.Horas_Aprobadas": 1,
+                "datos.Minutos_Aprobados": 1,
                 "datos.Summary": 1,
                 "datos.Assigned To": 1,
                 "datos.Status WO": 1,
@@ -132,9 +132,10 @@ async def _wos_unicas_soporte(ctx: ContextoAplicacion):
         yield doc, datos, fecha, wo, clave
 
 
-def _minutos_reales(datos: dict) -> float:
-    horas = parsear_horas(datos.get("Horas_Reales")) or 0.0
-    minutos = parsear_horas(datos.get("Minutos_Reales")) or 0.0
+def _minutos_aprobados(datos: dict) -> float:
+    """Minutos aprobados de la WO: ``Horas_Aprobadas`` * 60 + ``Minutos_Aprobados`` (el resto)."""
+    horas = parsear_horas(datos.get("Horas_Aprobadas")) or 0.0
+    minutos = parsear_horas(datos.get("Minutos_Aprobados")) or 0.0
     return horas * 60 + minutos
 
 
@@ -147,7 +148,7 @@ async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dic
         )
         if wo:
             fila["wos"].add(clave)
-        fila["minutos"] += _minutos_reales(datos)
+        fila["minutos"] += _minutos_aprobados(datos)
     return salida
 
 
@@ -212,8 +213,8 @@ async def entregas_mes_wo(ctx: ContextoAplicacion = Depends(contexto_aplicacion)
                 "cantidad_no_encontradas": len(no_encontradas),
                 "cantidad_wo": len(s["wos"]) if s else 0,
                 "cantidad_wo_no_facturadas": wo_no_facturadas,
-                # Horas y minutos reales son una sola cifra: total de minutos / 60.
-                "horas_reales": round(s["minutos"] / 60, 2) if s else 0.0,
+                # Horas y minutos aprobados de soporte son una sola cifra: total de minutos / 60.
+                "horas_aprobadas_wo": round(s["minutos"] / 60, 2) if s else 0.0,
             }
         )
     return filas
@@ -312,7 +313,7 @@ async def entregas_mes_wo_no_facturadas(
                 "assigned_to": datos.get("Assigned To"),
                 "status_wo": datos.get("Status WO"),
                 "fecha_fin_real": fecha.isoformat(),
-                "horas_reales": round(_minutos_reales(datos) / 60, 2),
+                "horas_aprobadas": round(_minutos_aprobados(datos) / 60, 2),
             }
         )
     salida.sort(key=lambda r: r["fecha_fin_real"])

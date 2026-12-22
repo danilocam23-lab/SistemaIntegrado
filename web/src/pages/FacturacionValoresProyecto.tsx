@@ -560,7 +560,7 @@ export default function FacturacionValoresProyecto() {
                 <th className="text-center">Cantidad Work Order ID</th>
                 <th className="text-center">OC sin WO</th>
                 <th className="text-center">WO no facturadas</th>
-                <th className="text-center">Horas reales</th>
+                <th className="text-center">Horas aprobadas WO</th>
               </tr>
             </thead>
             <tbody>
@@ -612,7 +612,7 @@ export default function FacturacionValoresProyecto() {
                         )}
                       </td>
                     ))}
-                    <td>{fila.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                    <td>{fila.horas_aprobadas_wo.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                   </tr>
                 ))
               )}
@@ -628,7 +628,7 @@ export default function FacturacionValoresProyecto() {
                   <td>{totalesEntregasMesWo.cantidad_wo}</td>
                   <td>{totalesEntregasMesWo.cantidad_no_encontradas}</td>
                   <td>{totalesEntregasMesWo.cantidad_wo_no_facturadas}</td>
-                  <td>{totalesEntregasMesWo.horas_reales.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
+                  <td>{totalesEntregasMesWo.horas_aprobadas_wo.toLocaleString('es-CO', { maximumFractionDigits: 1 })}</td>
                 </tr>
               </tfoot>
             )}

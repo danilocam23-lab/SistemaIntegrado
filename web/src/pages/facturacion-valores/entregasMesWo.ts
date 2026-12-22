@@ -10,7 +10,7 @@ export interface EntregaMesWo {
   cantidad_oc_suin: number
   horas_aprobadas: number
   cantidad_wo: number
-  horas_reales: number
+  horas_aprobadas_wo: number
   /** OC SUIN del mes que no existen como Work Order ID en Solicitudes Fábrica. */
   cantidad_no_encontradas: number
   /** WO de Solicitudes Fábrica del mes que no aparecen como OC SUIN en WO facturadas. */
@@ -29,7 +29,7 @@ export interface TotalesEntregaMesWo {
   horas_aprobadas: number
   valorTotal: number
   cantidad_wo: number
-  horas_reales: number
+  horas_aprobadas_wo: number
   cantidad_no_encontradas: number
   cantidad_wo_no_facturadas: number
 }
@@ -59,10 +59,10 @@ export function totalesEntregaMesWo(filas: FilaEntregaMesWo[]): TotalesEntregaMe
       horas_aprobadas: total.horas_aprobadas + f.horas_aprobadas,
       valorTotal: total.valorTotal + (f.valorTotal ?? 0),
       cantidad_wo: total.cantidad_wo + f.cantidad_wo,
-      horas_reales: total.horas_reales + f.horas_reales,
+      horas_aprobadas_wo: total.horas_aprobadas_wo + f.horas_aprobadas_wo,
       cantidad_no_encontradas: total.cantidad_no_encontradas + f.cantidad_no_encontradas,
       cantidad_wo_no_facturadas: total.cantidad_wo_no_facturadas + f.cantidad_wo_no_facturadas,
     }),
-    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_reales: 0, cantidad_no_encontradas: 0, cantidad_wo_no_facturadas: 0 },
+    { cantidad_oc_suin: 0, horas_aprobadas: 0, valorTotal: 0, cantidad_wo: 0, horas_aprobadas_wo: 0, cantidad_no_encontradas: 0, cantidad_wo_no_facturadas: 0 },
   )
 }
