@@ -18,6 +18,7 @@ import {
 } from '../components/ui/graficas'
 import { GraficaTendenciaAns } from './dashboard-requerimientos/GraficaTendenciaAns'
 import { ModalDetalleAnsHitss } from './dashboard-requerimientos/ModalDetalleAnsHitss'
+import { ModalDetalleWorkOrders } from './dashboard-requerimientos/ModalDetalleWorkOrders'
 import {
   NOTA_ATRIBUCION_EPM,
   filasDetalleEntrega,
@@ -75,6 +76,8 @@ export default function DashboardRequerimientos() {
   // ─── Detalle de las gráficas ANS (Hitss): mismo universo que los KPI "(Hitss)" ───
   const [detalleAns, setDetalleAns] = useState<'entregas' | 'estimacion' | null>(null)
   const cerrarDetalleAns = useCallback(() => setDetalleAns(null), [])
+  const [detalleWo, setDetalleWo] = useState(false)
+  const cerrarDetalleWo = useCallback(() => setDetalleWo(false), [])
   const filasDetalleAns = useMemo(() => {
     if (!detalleAns) return []
     const nombrePersona = (id: string | null): string =>
@@ -318,7 +321,8 @@ export default function DashboardRequerimientos() {
             </div>
 
             {/* Gráfica: WO por mes */}
-            <ContenedorGrafica titulo="Work Orders por mes" icono={<Icono nombre="grafico-barras" />} alto={240} vacio={woPorMesFiltrado.length === 0}>
+            <ContenedorGrafica titulo="Work Orders por mes" icono={<Icono nombre="grafico-barras" />} alto={240} vacio={woPorMesFiltrado.length === 0}
+              acciones={<Boton tamano="sm" onClick={() => setDetalleWo(true)}>Detalle</Boton>}>
               <BarChart data={woPorMesFiltrado} margin={{ left: 0, right: 8, top: 8, bottom: 4 }}>
                 <CartesianGrid {...rejilla('horizontal')} />
                 <XAxis dataKey="mes" {...ejeCategoria(10)} />
@@ -329,6 +333,7 @@ export default function DashboardRequerimientos() {
                 </Bar>
               </BarChart>
             </ContenedorGrafica>
+            <ModalDetalleWorkOrders abierto={detalleWo} onCerrar={cerrarDetalleWo} registros={registrosSoporte} filtro={filtroSop} />
 
             {/* Gráfica: ANS Oportunidad */}
             <GraficaTendenciaAns titulo="ANS Oportunidad" icono={<Icono nombre="objetivo" />} datos={ansTendenciaFiltrada} claveCumple="oportunidadPct" claveNoCumple="oportunidadNoCumplePct" />

@@ -20,6 +20,11 @@ export interface RegistroSoporte {
   Estado_ANS_Oportunidad?: string
   Estado_ANS_Cumplimiento?: string
   Estado_ANS_inicio_trabajo?: string
+  squad?: string
+  Assigned_To?: string
+  Status_WO?: string
+  Horas_Aprobadas?: string | number | null
+  Minutos_Aprobados?: string | number | null
 }
 
 /** Solo el reloj se convierte a Bogotá; nunca se desplaza el calendario escrito en un registro. */
@@ -109,7 +114,7 @@ export function derivarRequerimientos(reqs: Requerimiento[], filtro: FiltroTempo
   }
 }
 
-function contarAns(registros: RegistroSoporte[], campo: keyof RegistroSoporte) {
+function contarAns(registros: RegistroSoporte[], campo: 'Estado_ANS_Oportunidad' | 'Estado_ANS_Cumplimiento' | 'Estado_ANS_inicio_trabajo') {
   const conAns = registros.filter((r) => r[campo])
   const total = conAns.length
   const cumple = conAns.filter((r) => r[campo]!.toUpperCase() === 'CUMPLE').length
