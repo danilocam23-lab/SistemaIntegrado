@@ -39,6 +39,7 @@ from app.api import (
     tarifas,
     usuarios,
     wo_facturadas,
+    wo_reemplazos,
 )
 from app.middleware.aplicacion import contexto_aplicacion, contexto_escritura
 from app.security.deps import calls_de_ruta, sincronizar_permisos_openapi
@@ -71,6 +72,7 @@ _SUBROUTERS = (
     soporte.router,
     garantias_wo.router,
     wo_facturadas.router,
+    wo_reemplazos.router,
     facturacion.router,
     control_horas.router,
     bitacora.router,
@@ -141,6 +143,7 @@ api_router.include_router(soporte.router)
 api_router.include_router(soporte.router_alias)
 api_router.include_router(garantias_wo.router)
 api_router.include_router(wo_facturadas.router)
+api_router.include_router(wo_reemplazos.router)
 api_router.include_router(facturacion.router)
 api_router.include_router(control_horas.router)
 # Transversal

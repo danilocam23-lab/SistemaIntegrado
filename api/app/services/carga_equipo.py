@@ -117,6 +117,13 @@ def parsear_horas(valor: object) -> float | None:
         return None
 
 
+def minutos_aprobados(datos: dict) -> float:
+    """Minutos aprobados de la WO: ``Horas_Aprobadas`` * 60 + ``Minutos_Aprobados`` (el resto)."""
+    horas = parsear_horas(datos.get("Horas_Aprobadas")) or 0.0
+    minutos = parsear_horas(datos.get("Minutos_Aprobados")) or 0.0
+    return horas * 60 + minutos
+
+
 def horas_wo_en_mes(
     horas: float, ini: date, fin: date, primero: date, ultimo: date, festivos: set[date]
 ) -> float:

@@ -32,8 +32,14 @@ MIGRACION_PERMISOS: dict[str, tuple[str, ...]] = {
         "requerimientos.horas_siguiente_anio.ver",
         "requerimientos.horas_siguiente_anio.editar",
         "dashboard.desarrolladores.ver",
+        "soporte.wo_reemplazos.ver",
+        "soporte.wo_reemplazos.editar",
     ),
-    "viewer": ("personas.ver_valores", "dashboard.desarrolladores.ver"),
+    "viewer": (
+        "personas.ver_valores",
+        "dashboard.desarrolladores.ver",
+        "soporte.wo_reemplazos.ver",
+    ),
 }
 
 # Migración de UNA SOLA VEZ (con marcador persistente) de los permisos que se separaron de otros

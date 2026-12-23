@@ -44,6 +44,7 @@ from app.documents.tarifa import Tarifa
 from app.documents.usuario import Usuario
 from app.documents.vacacion import Vacacion
 from app.documents.wo_facturada import WoFacturada
+from app.documents.wo_reemplazo import WoReemplazo
 
 ALL_DOCUMENTS = [
     # Plataforma
@@ -77,6 +78,7 @@ ALL_DOCUMENTS = [
     AzdoConfig,
     GarantiaWO,
     WoFacturada,
+    WoReemplazo,
     HomologacionAplicacion,
     ControlHoras,
     EndpointAdmin,
@@ -116,6 +118,7 @@ __all__ = [
     "AzdoConfig",
     "GarantiaWO",
     "WoFacturada",
+    "WoReemplazo",
     "HomologacionAplicacion",
     "ControlHoras",
     "EndpointAdmin",

@@ -22,7 +22,7 @@ PANTALLAS = frozenset({
     "estimaciones", "azure_devops", "configuracion", "admin_aplicaciones", "admin_usuarios",
     "admin_uso_personas", "admin_endpoints", "admin_esquema_azure", "admin_importacion",
     "facturacion_general", "facturacion_ans", "facturacion_valores", "soporte_solicitudes",
-    "soporte_ans", "soporte_garantias", "soporte_wo_facturadas",
+    "soporte_ans", "soporte_garantias", "soporte_wo_facturadas", "soporte_wo_reemplazos",
 })
 
 MODULOS = frozenset({

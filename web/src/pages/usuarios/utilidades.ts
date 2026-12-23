@@ -71,6 +71,8 @@ export const PERMISOS_INFO: Record<string, { modulo: string; nombre: string; des
   'soporte.solicitudes_fabrica.actualizar': { modulo: 'Soporte', nombre: 'Sincronizar soporte', descripcion: 'Permite cargar y sincronizar solicitudes fábrica.' },
   'soporte.wo_facturadas.ver': { modulo: 'Soporte', nombre: 'Ver WO facturadas', descripcion: 'Permite consultar la vista WO facturadas de Soporte.' },
   'soporte.wo_facturadas.editar': { modulo: 'Soporte', nombre: 'Editar WO facturadas', descripcion: 'Permite modificar la información de WO facturadas.' },
+  'soporte.wo_reemplazos.ver': { modulo: 'Soporte', nombre: 'Ver WO Reemplazo o inconsistencias', descripcion: 'Permite consultar la vista WO Reemplazo o inconsistencias de Soporte.' },
+  'soporte.wo_reemplazos.editar': { modulo: 'Soporte', nombre: 'Editar WO Reemplazo o inconsistencias', descripcion: 'Permite agregar, editar y eliminar WO de Reemplazo o inconsistencias.' },
   'soporte.detalle_ans.editar': { modulo: 'Soporte', nombre: 'Editar detalle ANS', descripcion: 'Permite modificar Se levantó ANS y Observaciones.' },
   'admin.acceso': { modulo: 'Administración', nombre: 'Acceso administrativo', descripcion: 'Habilita funciones administrativas avanzadas.' },
   'consolidado.ver': { modulo: 'Consolidado', nombre: 'Ver todos los squads', descripcion: 'Permite usar el selector Todos los squads.' },

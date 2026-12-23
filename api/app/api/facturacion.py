@@ -12,7 +12,7 @@ from app.documents.soporte_solicitud_fabrica import CAMPO_FECHA_WO, SoporteSolic
 from app.documents.wo_facturada import WoFacturada
 from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion
 from app.security.deps import permiso
-from app.services.carga_equipo import parsear_horas
+from app.services.carga_equipo import minutos_aprobados
 from app.services.homologacion_aplicacion import normalizar_texto as _normalizar_texto
 from app.services.soporte_solicitudes_fabrica_service import parsear_fecha_wo
 
@@ -132,13 +132,6 @@ async def _wos_unicas_soporte(ctx: ContextoAplicacion):
         yield doc, datos, fecha, wo, clave
 
 
-def _minutos_aprobados(datos: dict) -> float:
-    """Minutos aprobados de la WO: ``Horas_Aprobadas`` * 60 + ``Minutos_Aprobados`` (el resto)."""
-    horas = parsear_horas(datos.get("Horas_Aprobadas")) or 0.0
-    minutos = parsear_horas(datos.get("Minutos_Aprobados")) or 0.0
-    return horas * 60 + minutos
-
-
 async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dict]:
     """Agrega las WO de soporte por año/mes de ``End Assignment Task 30``
     (ver ``_wos_unicas_soporte``)."""
@@ -149,7 +142,7 @@ async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dic
         )
         if wo:
             fila["wos"].add(clave)
-        fila["minutos"] += _minutos_aprobados(datos)
+        fila["minutos"] += minutos_aprobados(datos)
     return salida
 
 
@@ -315,7 +308,7 @@ async def entregas_mes_wo_no_facturadas(
                 "assigned_to": datos.get("Assigned To"),
                 "status_wo": datos.get("Status WO"),
                 "end_assignment_task_30": fecha.isoformat(),
-                "horas_aprobadas": round(_minutos_aprobados(datos) / 60, 2),
+                "horas_aprobadas": round(minutos_aprobados(datos) / 60, 2),
             }
         )
     salida.sort(key=lambda r: r["end_assignment_task_30"])
