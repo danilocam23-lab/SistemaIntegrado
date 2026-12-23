@@ -33,7 +33,7 @@ import ModalDetalleEntregaMes, { type TipoDetalleEntregaMes } from './facturacio
 
 interface RegistroSoporte {
   Work_Order_ID: string
-  Fecha_Fin_Real: string
+  End_Assignment_Task_30: string
   Horas_Estimadas: string
 }
 
@@ -78,7 +78,7 @@ export default function FacturacionValoresProyecto() {
       const workOrder = registro.Work_Order_ID?.trim()
       if (!workOrder) return
 
-      const fecha = registro.Fecha_Fin_Real?.trim() ?? ''
+      const fecha = registro.End_Assignment_Task_30?.trim() ?? ''
       const tieneAno = /^\d{4}/.test(fecha)
       const ano = tieneAno ? fecha.slice(0, 4) : 'Sin fecha'
       const fila = agrupadas.get(ano) ?? {

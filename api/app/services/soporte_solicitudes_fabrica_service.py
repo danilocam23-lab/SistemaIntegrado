@@ -22,6 +22,7 @@ from app.documents.aplicacion import Aplicacion
 from app.documents.configuracion import Configuracion
 from app.documents.persona import Persona
 from app.documents.soporte_solicitud_fabrica import (
+    CAMPO_FECHA_WO,
     ErrorValidacionSoporte,
     SoporteSolicitudFabrica,
     SoporteSolicitudFabricaSyncLog,
@@ -235,7 +236,7 @@ _RESUMEN_PROJECTION = {
     "lider": 1,
     "squad": 1,
     "datos.Work Order ID": 1,
-    "datos.Fecha_Fin_Real": 1,
+    f"datos.{CAMPO_FECHA_WO}": 1,
     "datos.Horas_Estimadas": 1,
     "datos.Horas_Aprobadas": 1,
     "datos.Minutos_Aprobados": 1,
@@ -516,7 +517,7 @@ class SoporteSolicitudesFabricaService:
                 "lider": doc.get("lider"),
                 "squad": doc.get("squad"),
                 "Work_Order_ID": datos.get("Work Order ID", ""),
-                "Fecha_Fin_Real": datos.get("Fecha_Fin_Real", ""),
+                "End_Assignment_Task_30": datos.get(CAMPO_FECHA_WO, ""),
                 "Horas_Estimadas": datos.get("Horas_Estimadas", ""),
                 "Horas_Aprobadas": datos.get("Horas_Aprobadas", ""),
                 "Minutos_Aprobados": datos.get("Minutos_Aprobados", ""),
@@ -556,16 +557,16 @@ class SoporteSolicitudesFabricaService:
             query["datos.Assigned To"] = {"$regex": f"^{_re.escape(filtro_assigned)}$", "$options": "i"}
         if filtro_ano and filtro_mes:
             mes_pad = filtro_mes.zfill(2)
-            query["datos.Fecha_Fin_Real"] = {"$regex": f"^{_re.escape(filtro_ano)}-{mes_pad}"}
+            query[f"datos.{CAMPO_FECHA_WO}"] = {"$regex": f"^{_re.escape(filtro_ano)}-{mes_pad}"}
         elif filtro_ano:
-            query["datos.Fecha_Fin_Real"] = {"$regex": f"^{_re.escape(filtro_ano)}"}
+            query[f"datos.{CAMPO_FECHA_WO}"] = {"$regex": f"^{_re.escape(filtro_ano)}"}
         elif filtro_mes:
             mes_pad = filtro_mes.zfill(2)
-            query["datos.Fecha_Fin_Real"] = {"$regex": f"^\\d{{4}}-{mes_pad}"}
+            query[f"datos.{CAMPO_FECHA_WO}"] = {"$regex": f"^\\d{{4}}-{mes_pad}"}
 
         projection = {
             "_id": 1, "lider": 1, "squad": 1,
-            "datos.Work Order ID": 1, "datos.Fecha_Fin_Real": 1,
+            "datos.Work Order ID": 1, f"datos.{CAMPO_FECHA_WO}": 1,
             "datos.Assigned To": 1, "datos.Status WO": 1,
             "datos.Estado_ANS_Oportunidad": 1, "datos.Estado_ANS_Cumplimiento": 1,
             "datos.Estado_ANS_inicio_trabajo": 1,
@@ -589,7 +590,7 @@ class SoporteSolicitudesFabricaService:
                 "squad": doc.get("squad", ""),
                 "datos": {
                     "Work Order ID": datos.get("Work Order ID", ""),
-                    "Fecha_Fin_Real": datos.get("Fecha_Fin_Real", ""),
+                    CAMPO_FECHA_WO: datos.get(CAMPO_FECHA_WO, ""),
                     "Assigned To": datos.get("Assigned To", ""),
                     "Status WO": datos.get("Status WO", ""),
                     "Estado_ANS_Oportunidad": datos.get("Estado_ANS_Oportunidad", ""),
@@ -625,7 +626,7 @@ class SoporteSolicitudesFabricaService:
                 "lider_dat": txt("$datos.Lider"),
                 "status": txt("$datos.Status WO"),
                 "t": [txt(f"$datos.Task Name {n}") for n in (10, 20, 30)],
-                "fecha": {"$substrCP": [txt("$datos.Fecha_Fin_Real"), 0, 10]},
+                "fecha": {"$substrCP": [txt(f"$datos.{CAMPO_FECHA_WO}"), 0, 10]},
             }},
             {"$match": {"wo": {"$ne": ""}}},
             {"$sort": {"fila_origen": 1, "_id": 1}},
@@ -671,7 +672,7 @@ class SoporteSolicitudesFabricaService:
         """Etapas ``$match`` sobre las WO únicas (se aplican antes de agrupar).
 
         ``(Sin dato)``/``(Sin task)`` coinciden con vacíos. El rango de
-        ``Fecha_Fin_Real`` (ISO ``YYYY-MM-DD``, inclusivo) excluye WO sin fecha."""
+        ``End Assignment Task 30`` (ISO ``YYYY-MM-DD``, inclusivo) excluye WO sin fecha."""
         cond: dict = {}
         for campo, valores in (("lider", lider), ("ci", ci), ("asgrp", asgrp)):
             if valores:

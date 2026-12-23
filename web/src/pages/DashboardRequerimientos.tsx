@@ -121,7 +121,7 @@ export default function DashboardRequerimientos() {
   }, [reqs, hoy])
 
   const anosDisponiblesSop = useMemo(() => {
-    return anosDisponibles(registrosSoporte.map((r) => r.Fecha_Fin_Real), hoy)
+    return anosDisponibles(registrosSoporte.map((r) => r.End_Assignment_Task_30), hoy)
   }, [registrosSoporte, hoy])
 
   const MESES_LABELS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
@@ -279,7 +279,7 @@ export default function DashboardRequerimientos() {
             </div>
 
             {/* Filtro */}
-            <BarraFiltros titulo="Filtro por Fecha Fin Real">
+            <BarraFiltros titulo="Filtro por End Assignment Task 30">
                 <FiltroDesplegable
                   label="Año" icono={<Icono nombre="calendario" />}
                   opciones={anosDisponiblesSop}

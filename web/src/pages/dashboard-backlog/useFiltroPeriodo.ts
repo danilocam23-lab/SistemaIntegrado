@@ -55,7 +55,7 @@ export function useFiltroPeriodo(
       if (capacidad.mes && capacidad.mes.length >= 4) set.add(capacidad.mes.slice(0, 4))
     }
     for (const registro of soporteResumen) {
-      const mes = mesDesdeFecha(registro.Fecha_Fin_Real)
+      const mes = mesDesdeFecha(registro.End_Assignment_Task_30)
       if (mes) set.add(mes.slice(0, 4))
     }
     for (const req of requerimientos) {

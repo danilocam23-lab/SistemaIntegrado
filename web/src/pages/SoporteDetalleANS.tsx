@@ -113,11 +113,11 @@ export default function SoporteDetalleANS() {
     void cargarANS()
   }, [])
 
-  // ─── Años disponibles desde Fecha_Fin_Real ─────────────
+  // ─── Años disponibles desde End Assignment Task 30 ─────────────
   const anosDisponibles = useMemo(() => {
     const s = new Set<string>()
     registros.forEach((r) => {
-      const fecha = r.datos?.['Fecha_Fin_Real']
+      const fecha = r.datos?.['End Assignment Task 30']
       if (fecha && fecha.length >= 4) s.add(fecha.substring(0, 4))
     })
     return Array.from(s).sort()
@@ -136,7 +136,7 @@ export default function SoporteDetalleANS() {
   const registrosFiltrados = useMemo(() => {
     if (anosActivos.size === 0 && mesesActivos.size === 0) return registros
     return registros.filter((r) => {
-      const fecha = r.datos?.['Fecha_Fin_Real'] ?? ''
+      const fecha = r.datos?.['End Assignment Task 30'] ?? ''
       const ano = fecha.substring(0, 4)
       const mm = String(Number(fecha.substring(5, 7)))
       if (anosActivos.size > 0 && !anosActivos.has(ano)) return false
@@ -258,11 +258,11 @@ export default function SoporteDetalleANS() {
           </Selector>
         </div>
 
-        {/* Filtros Año / Mes por Fecha_Fin_Real */}
+        {/* Filtros Año / Mes por End Assignment Task 30 */}
         <div className="border-t border-slate-100 pt-3">
           <p className="etiqueta-sup">
             <Icono nombre="calendario" className="mr-1 inline-block h-3.5 w-3.5 align-text-bottom" />
-            Filtrar por Fecha Fin Real
+            Filtrar por End Assignment Task 30
           </p>
           <div className="flex flex-wrap items-start gap-3">
             <FiltroDesplegable
@@ -509,7 +509,7 @@ function DetalleTablaANS({
                 <th>Líder</th>
                 <th>Assigned To</th>
                 <th>Squad</th>
-                <th>Fecha Fin Real</th>
+                <th>Fecha End Assignment Task 30</th>
                 <th>{estadoLabel}</th>
               </tr>
             </thead>
@@ -564,7 +564,7 @@ function DetalleTablaANS({
                       <td>{r.lider || '—'}</td>
                       <td>{r.datos?.['Assigned To'] || '—'}</td>
                       <td>{r.squad || '—'}</td>
-                      <td>{r.datos?.['Fecha_Fin_Real'] || '—'}</td>
+                      <td>{r.datos?.['End Assignment Task 30'] || '—'}</td>
                       <td>{r.datos?.[estadoKey] || '—'}</td>
                     </tr>
                   )

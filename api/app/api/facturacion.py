@@ -8,7 +8,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Path
 
 from app.documents.homologacion_aplicacion import HomologacionAplicacion
-from app.documents.soporte_solicitud_fabrica import SoporteSolicitudFabrica
+from app.documents.soporte_solicitud_fabrica import CAMPO_FECHA_WO, SoporteSolicitudFabrica
 from app.documents.wo_facturada import WoFacturada
 from app.middleware.aplicacion import ContextoAplicacion, contexto_aplicacion
 from app.security.deps import permiso
@@ -92,7 +92,7 @@ async def _facturadas_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], 
 
 
 async def _wos_unicas_soporte(ctx: ContextoAplicacion):
-    """Itera las WO de soporte con ``Fecha_Fin_Real`` válida, sin repetidas.
+    """Itera las WO de soporte con ``End Assignment Task 30`` válida, sin repetidas.
 
     La fecha es texto con formatos variados, por eso se parsea en Python con el helper de WO.
     Una WO repetida en la misma aplicación (la sábana puede traer filas duplicadas) cuenta
@@ -103,11 +103,11 @@ async def _wos_unicas_soporte(ctx: ContextoAplicacion):
     cursor = (
         SoporteSolicitudFabrica.get_pymongo_collection()
         .find(
-            {**ctx.filtro(), "datos.Fecha_Fin_Real": {"$nin": [None, ""]}},
+            {**ctx.filtro(), f"datos.{CAMPO_FECHA_WO}": {"$nin": [None, ""]}},
             {
                 "aplicacion_id": 1,
                 "datos.Work Order ID": 1,
-                "datos.Fecha_Fin_Real": 1,
+                f"datos.{CAMPO_FECHA_WO}": 1,
                 "datos.Horas_Aprobadas": 1,
                 "datos.Minutos_Aprobados": 1,
                 "datos.Summary": 1,
@@ -120,7 +120,7 @@ async def _wos_unicas_soporte(ctx: ContextoAplicacion):
     vistas: set[tuple[str, str]] = set()
     async for doc in cursor:
         datos = doc.get("datos") or {}
-        fecha = parsear_fecha_wo(datos.get("Fecha_Fin_Real"))
+        fecha = parsear_fecha_wo(datos.get(CAMPO_FECHA_WO))
         if fecha is None:
             continue
         wo = str(datos.get("Work Order ID") or "").strip()
@@ -140,7 +140,8 @@ def _minutos_aprobados(datos: dict) -> float:
 
 
 async def _soporte_por_mes(ctx: ContextoAplicacion) -> dict[tuple[int, int], dict]:
-    """Agrega las WO de soporte por año/mes de ``Fecha_Fin_Real`` (ver ``_wos_unicas_soporte``)."""
+    """Agrega las WO de soporte por año/mes de ``End Assignment Task 30``
+    (ver ``_wos_unicas_soporte``)."""
     salida: dict[tuple[int, int], dict] = {}
     async for _doc, datos, fecha, wo, clave in _wos_unicas_soporte(ctx):
         fila = salida.setdefault(
@@ -293,11 +294,12 @@ async def entregas_mes_wo_no_facturadas(
     mes: int = Path(ge=1, le=12),
     ctx: ContextoAplicacion = Depends(contexto_aplicacion),
 ) -> list[dict]:
-    """WO de Solicitudes Fábrica cerradas en el mes (``Fecha_Fin_Real``) cuyo ``Work Order ID``
+    """WO de Solicitudes Fábrica cerradas en el mes (``End Assignment Task 30``)
+    cuyo ``Work Order ID``
     no figura como ``oc_suin`` en ninguna ``WoFacturada`` (conjunto global).
 
     Deduplicadas igual que ``/entregas-mes-wo`` para que el conteo cuadre con
-    ``cantidad_wo_no_facturadas``. Ordenadas por ``Fecha_Fin_Real``."""
+    ``cantidad_wo_no_facturadas``. Ordenadas por ``end_assignment_task_30``."""
     oc_facturadas = await _oc_facturadas_global()
     salida: list[dict] = []
     async for doc, datos, fecha, wo, _clave in _wos_unicas_soporte(ctx):
@@ -312,9 +314,9 @@ async def entregas_mes_wo_no_facturadas(
                 "summary": datos.get("Summary"),
                 "assigned_to": datos.get("Assigned To"),
                 "status_wo": datos.get("Status WO"),
-                "fecha_fin_real": fecha.isoformat(),
+                "end_assignment_task_30": fecha.isoformat(),
                 "horas_aprobadas": round(_minutos_aprobados(datos) / 60, 2),
             }
         )
-    salida.sort(key=lambda r: r["fecha_fin_real"])
+    salida.sort(key=lambda r: r["end_assignment_task_30"])
     return salida

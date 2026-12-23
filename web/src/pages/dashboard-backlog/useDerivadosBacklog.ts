@@ -444,7 +444,7 @@ export function useDerivadosBacklog({
 
     for (const registro of soporteResumen) {
       const workOrder = registro.Work_Order_ID?.trim()
-      const mes = mesDesdeFecha(registro.Fecha_Fin_Real)
+      const mes = mesDesdeFecha(registro.End_Assignment_Task_30)
       if (!workOrder || !mes) continue
 
       if (!periodos.has(mes)) continue
@@ -468,7 +468,7 @@ export function useDerivadosBacklog({
 
     for (const registro of soporteResumen) {
       const workOrder = registro.Work_Order_ID?.trim()
-      const mes = mesDesdeFecha(registro.Fecha_Fin_Real)
+      const mes = mesDesdeFecha(registro.End_Assignment_Task_30)
       if (!workOrder || !mes) continue
 
       if (!periodos.has(mes)) continue

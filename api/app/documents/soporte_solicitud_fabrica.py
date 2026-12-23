@@ -9,6 +9,10 @@ from pymongo import ASCENDING, DESCENDING, IndexModel
 
 from app.documents.base import DocumentoOperativo
 
+# Campo de ``datos`` que ubica una WO de soporte en su mes (ISO ``YYYY-MM-DDTHH:MM:SS``).
+# Sin respaldo: si está vacío, la WO queda sin fecha y fuera de los conteos por mes.
+CAMPO_FECHA_WO = "End Assignment Task 30"
+
 
 class ErrorValidacionSoporte(BaseModel):
     fila: int
@@ -33,7 +37,7 @@ class SoporteSolicitudFabrica(DocumentoOperativo):
             IndexModel([("aplicacion_id", ASCENDING), ("lider", ASCENDING)], name="ix_app_lider"),
             IndexModel([("aplicacion_id", ASCENDING), ("squad", ASCENDING)], name="ix_app_squad"),
             IndexModel([("aplicacion_id", ASCENDING), ("datos.Work Order ID", ASCENDING)], name="ix_app_wo_id"),
-            IndexModel([("aplicacion_id", ASCENDING), ("datos.Fecha_Fin_Real", ASCENDING)], name="ix_app_fecha_fin_real"),
+            IndexModel([("aplicacion_id", ASCENDING), (f"datos.{CAMPO_FECHA_WO}", ASCENDING)], name="ix_app_end_task30"),
         ]
 
 

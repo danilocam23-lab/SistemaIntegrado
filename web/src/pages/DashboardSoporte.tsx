@@ -294,7 +294,7 @@ export default function DashboardSoporte() {
           <Campo
             type="date"
             compacto
-            etiqueta="Fecha Fin Real desde"
+            etiqueta="End Assignment Task 30 desde"
             value={fechaDesde}
             max={fechaHasta || undefined}
             onChange={(e) => setFechaDesde(e.target.value)}
@@ -302,7 +302,7 @@ export default function DashboardSoporte() {
           <Campo
             type="date"
             compacto
-            etiqueta="Fecha Fin Real hasta"
+            etiqueta="End Assignment Task 30 hasta"
             value={fechaHasta}
             min={fechaDesde || undefined}
             onChange={(e) => setFechaHasta(e.target.value)}

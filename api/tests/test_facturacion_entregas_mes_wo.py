@@ -33,7 +33,7 @@ def _sop(app, fila, wo, fecha, horas="", minutos=""):
         squad="S",
         datos={
             "Work Order ID": wo,
-            "Fecha_Fin_Real": fecha,
+            "End Assignment Task 30": fecha,
             "Horas_Aprobadas": horas,
             "Minutos_Aprobados": minutos,
         },
@@ -297,11 +297,11 @@ async def test_wo_no_facturadas_detalle_y_cuenta(cliente, fabrica_usuario, fabri
     filas = resp.json()
     assert [f["work_order_id"] for f in filas] == ["WO-ANTES", "WO-SIN-OC"]
     assert filas[1]["horas_aprobadas"] == 1.5
-    assert filas[0]["fecha_fin_real"] == "2100-05-10"
+    assert filas[0]["end_assignment_task_30"] == "2100-05-10"
     assert filas[0]["aplicacion_id"] == ap
     assert set(filas[0]) == {
         "work_order_id", "aplicacion_id", "summary", "assigned_to", "status_wo",
-        "fecha_fin_real", "horas_aprobadas",
+        "end_assignment_task_30", "horas_aprobadas",
     }
 
     meses = _del_anio(await cliente.get(URL, headers=h), 2100)

@@ -16,7 +16,7 @@ export interface FiltroTemporal {
 export interface RegistroSoporte {
   lider?: string
   Work_Order_ID?: string
-  Fecha_Fin_Real?: string
+  End_Assignment_Task_30?: string
   Estado_ANS_Oportunidad?: string
   Estado_ANS_Cumplimiento?: string
   Estado_ANS_inicio_trabajo?: string
@@ -125,12 +125,12 @@ function contarAns(registros: RegistroSoporte[], campo: 'Estado_ANS_Oportunidad'
 
 /** Primero fecha/filtros, después todos los agregados; ANS conserva su conteo por fila. */
 export function derivarSoporte(registros: RegistroSoporte[], filtro: FiltroTemporal) {
-  const filtrados = registros.filter((r) => pasaFecha(r.Fecha_Fin_Real, filtro))
+  const filtrados = registros.filter((r) => pasaFecha(r.End_Assignment_Task_30, filtro))
   const ids = new Set<string>()
   const porLt = new Map<string, Set<string>>()
   const porMes = new Map<string, RegistroSoporte[]>()
   for (const r of filtrados) {
-    const mes = r.Fecha_Fin_Real!.slice(0, 7)
+    const mes = r.End_Assignment_Task_30!.slice(0, 7)
     const lista = porMes.get(mes) ?? []
     lista.push(r)
     porMes.set(mes, lista)

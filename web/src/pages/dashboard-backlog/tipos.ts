@@ -25,7 +25,7 @@ export interface RegistroSoporteResumen {
   Work_Order_ID: string
   /** Nombre del squad al que pertenece la WO (puede faltar). */
   squad?: string | null
-  Fecha_Fin_Real: string
+  End_Assignment_Task_30: string
   Horas_Estimadas: string
   Horas_Aprobadas: string
   /** Minutos sueltos aprobados; se suman a las horas (minutos / 60). */

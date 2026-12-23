@@ -35,7 +35,7 @@ export function resumenWoPorSquad(
   const porWo = new Map<string, { squad: string; horas: number; mes: string; workOrder: string }>()
   for (const registro of registros) {
     const workOrder = registro.Work_Order_ID?.trim()
-    const mes = mesDesdeFecha(registro.Fecha_Fin_Real)
+    const mes = mesDesdeFecha(registro.End_Assignment_Task_30)
     if (!workOrder || !mes || !periodos.has(mes)) continue
     const clave = `${mes}|${workOrder}`
     const horas = horasAprobadasRegistro(registro)

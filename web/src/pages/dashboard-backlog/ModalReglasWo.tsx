@@ -12,7 +12,7 @@ interface Props {
 const REGLAS = [
   'Fuente: registros de soporte (solicitudes de fábrica) de la aplicación activa. Requiere el permiso de ver solicitudes de fábrica; el servidor no aplica otros filtros (estado, líder, etc.).',
   'El registro debe tener un Work Order ID no vacío.',
-  'Debe tener una Fecha Fin Real válida y su mes (AAAA-MM) debe estar entre los periodos seleccionados en el filtro.',
+  'Debe tener una fecha End Assignment Task 30 válida y su mes (AAAA-MM) debe estar entre los periodos seleccionados en el filtro.',
   'Una WO cuenta una sola vez por mes y WO: sus horas son el máximo de (horas aprobadas + minutos aprobados / 60) entre sus registros; los duplicados no se suman.',
   'Se asigna al squad según el campo squad del registro. Las WO sin squad resoluble no aparecen en las filas de squad, pero sí cuentan en el KPI global «Horas aprobadas WO».',
 ]

@@ -32,11 +32,11 @@ const formato = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maxim
 function construirFilas(registros: RegistroSoporte[], filtro: FiltroTemporal): FilaWo[] {
   const vistos = new Map<string, FilaWo>()
   for (const r of registros) {
-    if (!pasaFecha(r.Fecha_Fin_Real, filtro) || !r.Work_Order_ID || vistos.has(r.Work_Order_ID)) continue
+    if (!pasaFecha(r.End_Assignment_Task_30, filtro) || !r.Work_Order_ID || vistos.has(r.Work_Order_ID)) continue
     vistos.set(r.Work_Order_ID, {
       wo: r.Work_Order_ID,
-      mes: r.Fecha_Fin_Real!.slice(0, 7),
-      fecha: r.Fecha_Fin_Real!.slice(0, 10),
+      mes: r.End_Assignment_Task_30!.slice(0, 7),
+      fecha: r.End_Assignment_Task_30!.slice(0, 10),
       squad: r.squad ?? '',
       lider: r.lider ?? '',
       asignado: r.Assigned_To ?? '',
@@ -79,7 +79,7 @@ export function ModalDetalleWorkOrders({ abierto, onCerrar, registros, filtro }:
               <tr>
                 <th>Mes</th>
                 <th>Work Order ID</th>
-                <th>Fecha fin real</th>
+                <th>Fecha fin Task 30</th>
                 <th>Squad</th>
                 <th>Líder</th>
                 <th>Asignado a</th>

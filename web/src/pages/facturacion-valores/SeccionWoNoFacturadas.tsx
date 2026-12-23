@@ -12,7 +12,7 @@ export interface WoNoFacturada {
   summary: string
   assigned_to: string
   status_wo: string
-  fecha_fin_real: string | null
+  end_assignment_task_30: string | null
   horas_aprobadas: number
 }
 
@@ -23,7 +23,7 @@ export function filasExcelWoNoFacturadas(datos: WoNoFacturada[]) {
     'Resumen': d.summary,
     'Asignado a': d.assigned_to,
     'Estado': d.status_wo,
-    'Fecha fin real': formatoFecha(d.fecha_fin_real),
+    'Fecha End Assignment Task 30': formatoFecha(d.end_assignment_task_30),
     'Horas aprobadas': d.horas_aprobadas,
   }))
 }
@@ -73,7 +73,7 @@ export default function SeccionWoNoFacturadas({ datos, cargando, error, ano, mes
                 <th>Resumen</th>
                 <th>Asignado a</th>
                 <th>Estado</th>
-                <th className="text-center">Fecha fin real</th>
+                <th className="text-center">Fecha End Assignment Task 30</th>
                 <th className="text-center">Horas aprobadas</th>
               </tr>
             </thead>
@@ -90,7 +90,7 @@ export default function SeccionWoNoFacturadas({ datos, cargando, error, ano, mes
                     <td>{d.summary || '—'}</td>
                     <td>{d.assigned_to || '—'}</td>
                     <td>{d.status_wo || '—'}</td>
-                    <td className="text-center">{formatoFecha(d.fecha_fin_real)}</td>
+                    <td className="text-center">{formatoFecha(d.end_assignment_task_30)}</td>
                     <td className="text-center">{formatoHoras(d.horas_aprobadas)}</td>
                   </tr>
                 ))
