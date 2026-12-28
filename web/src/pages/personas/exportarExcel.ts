@@ -24,7 +24,8 @@ function unir(nombres: Array<string | null | undefined>): string {
 
 /**
  * Exporta a Excel el listado filtrado con: código de empleado, líder de práctica (activos con ese rol que
- * comparten squad), LT_HITSS de cada squad, persona, rol y estado.
+ * comparten squad), LT_HITSS de cada squad, persona, número de cédula, correo electrónico alternativo,
+ * rol y estado.
  */
 export function exportarPersonasExcel(filtradas: Persona[], todas: Persona[], squads: Squad[]): void {
   const lideres = todas.filter((x) => x.activo && REGEX_LIDER_PRACTICA.test(normalizarRol(x.rol_operativo)))
@@ -56,6 +57,8 @@ export function exportarPersonasExcel(filtradas: Persona[], todas: Persona[], sq
       LT_HITSS: nombres(lt),
       'Código de empleado (Persona)': p.codigo_empleado ?? '',
       Persona: p.nombre,
+      'Número de cédula': p.cedula ?? '',
+      'Correo electrónico alternativo': p.email_alternativo ?? '',
       Rol: p.rol_operativo ?? '',
       Squad: susSquads.join(', '),
       Activa: p.activo ? 'Sí' : 'No',
@@ -63,7 +66,7 @@ export function exportarPersonasExcel(filtradas: Persona[], todas: Persona[], sq
   })
   const hoja = XLSX.utils.json_to_sheet(filas)
   hoja['!cols'] = [
-    { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 16 }, { wch: 28 }, { wch: 8 },
+    { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 24 }, { wch: 32 }, { wch: 18 }, { wch: 32 }, { wch: 16 }, { wch: 28 }, { wch: 8 },
   ]
   const libro = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(libro, hoja, 'Personas')
