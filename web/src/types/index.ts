@@ -213,6 +213,8 @@ export interface Persona {
   id: string
   nombre: string
   email: string | null
+  email_alternativo?: string | null
+  cedula?: string | null
   codigo_empleado?: string | null
   rol_operativo: string
   tipo_contratacion?: string | null

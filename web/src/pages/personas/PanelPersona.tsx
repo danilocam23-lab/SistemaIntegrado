@@ -139,6 +139,23 @@ export function PanelPersona(props: Props) {
               <span role="alert">{f.errorCorreo}</span>
             </Aviso>
           )}
+          <Campo data-analytics-id="personas.email_alternativo"
+            etiqueta="Correo electrónico alternativo"
+            type="email"
+            value={f.emailAlternativo}
+            onChange={(e) => f.setEmailAlternativo(e.target.value)}
+            disabled={!puedeGuardar}
+            className="w-full"
+          />
+          <Campo data-analytics-id="personas.cedula"
+            etiqueta="Número de cédula"
+            type="text"
+            inputMode="numeric"
+            value={f.cedula}
+            onChange={(e) => f.setCedula(e.target.value)}
+            disabled={!puedeGuardar}
+            className="w-full"
+          />
           <Campo data-analytics-id="personas.codigo_empleado"
             etiqueta="Código de empleado"
             type="text"

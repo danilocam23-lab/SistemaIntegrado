@@ -279,6 +279,8 @@ export const CONTROLES = {
   'asignaciones.ajustar_porcentaje': ['ajustar_porcentaje', 'boton'],
   'personas.nombre': ['editar_nombre', 'filtro'],
   'personas.correo': ['editar_correo', 'filtro'],
+  'personas.email_alternativo': ['editar_email_alternativo', 'filtro'],
+  'personas.cedula': ['editar_cedula', 'filtro'],
   'personas.codigo_empleado': ['editar_codigo_empleado', 'filtro'],
   'personas.rol': ['seleccionar_rol', 'filtro'],
   'personas.tipo_contratacion': ['seleccionar_tipo_contratacion', 'filtro'],

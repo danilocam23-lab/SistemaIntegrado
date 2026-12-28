@@ -54,6 +54,8 @@ TIPOS_CONTRATACION_DEFAULT = ["TERMINO INDEFINIDO", "TERMINO FIJO", "PRESTACION 
 class PersonaIn(BaseModel):
     nombre: str
     email: str | None = None
+    email_alternativo: str | None = None
+    cedula: str | None = None
     codigo_empleado: str | None = None
     rol_operativo: str = "DEV"
     tipo_contratacion: str | None = None
@@ -70,7 +72,7 @@ class PersonaIn(BaseModel):
     fecha_efecto_desactivacion: datetime | None = None
     aplicacion_id: str | None = None  # requerido en modo consolidado; derivado del squad si no se indica
 
-    @field_validator("codigo_empleado", mode="before")
+    @field_validator("codigo_empleado", "email_alternativo", "cedula", mode="before")
     @classmethod
     def _normalizar_codigo_empleado(cls, valor: object) -> object:
         """Recorta espacios; un valor vacío se guarda como ``None``."""
@@ -101,6 +103,8 @@ def _persona_resumen(p: Persona) -> dict:
         "id": str(p.id),
         "nombre": p.nombre,
         "email": p.email,
+        "email_alternativo": p.email_alternativo,
+        "cedula": p.cedula,
         "codigo_empleado": p.codigo_empleado,
         "squads": p.squads or [],
         "activo": p.activo,
@@ -386,6 +390,10 @@ async def _fusionar_personas(
                     squads_union.append(app_doc.nombre)
             if not ganador.email and perdedor.email:
                 ganador.email = perdedor.email
+            if not ganador.email_alternativo and perdedor.email_alternativo:
+                ganador.email_alternativo = perdedor.email_alternativo
+            if not ganador.cedula and perdedor.cedula:
+                ganador.cedula = perdedor.cedula
             if not ganador.codigo_empleado and perdedor.codigo_empleado:
                 ganador.codigo_empleado = perdedor.codigo_empleado
             if not ganador.usuario_id and perdedor.usuario_id:

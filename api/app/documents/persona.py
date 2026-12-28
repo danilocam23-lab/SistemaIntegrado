@@ -17,6 +17,8 @@ class Persona(DocumentoOperativo):
 
     nombre: str
     email: str | None = None
+    email_alternativo: str | None = None
+    cedula: str | None = None
     codigo_empleado: str | None = None
     rol_operativo: str = "DEV"
     tipo_contratacion: str | None = None
