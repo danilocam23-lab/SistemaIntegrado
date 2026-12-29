@@ -35,7 +35,8 @@ export interface OpcionesExportarPersonas {
 
 /**
  * Exporta a Excel el listado filtrado con: código de empleado, líder de práctica (solo activos con ese rol
- * que comparten squad), LT_HITSS de cada squad (solo activos), persona, número de cédula, correo
+ * que comparten squad), LT_HITSS (unión, sin duplicados, de los `lt_hitss_id` de sus squads y de las personas
+ * activas con rol LT_HITSS que comparten squad; solo activos y sin la propia persona), persona, número de cédula, correo
  * electrónico alternativo, rol y estado. Con `incluirEpm: false` se omiten las personas LT_EPM.
  */
 export function exportarPersonasExcel(
@@ -46,7 +47,8 @@ export function exportarPersonasExcel(
 ): void {
   const aExportar = opciones.incluirEpm ? filtradas : filtradas.filter((p) => !esPersonaEpm(p))
   const lideres = todas.filter((x) => x.activo && REGEX_LIDER_PRACTICA.test(normalizarRol(x.rol_operativo)))
-  const personaPorId = new Map(todas.map((x) => [x.id, x]))
+  const ltHitss = todas.filter((x) => x.activo && normalizarRol(x.rol_operativo) === 'lt hitss')
+  const personaPorId =new Map(todas.map((x) => [x.id, x]))
   const squadPorNombre = new Map(squads.map((s) => [s.nombre, s]))
 
   /** Personas únicas (por id), conservando el orden. */
@@ -63,13 +65,15 @@ export function exportarPersonasExcel(
     const lider = unicas(
       lideres.filter((l) => l.id !== p.id && (l.squads ?? []).some((s) => susSquads.includes(s))),
     )
-    const lt = unicas(
-      susSquads.map((s) => {
-        const id = squadPorNombre.get(s)?.lt_hitss_id
-        const lt = id ? personaPorId.get(id) : undefined
-        return lt?.activo ? lt : undefined
-      }),
-    )
+    // a) LT_HITSS asignado en cada squad (si existe y está activo)
+    const ltDeSquad = susSquads.map((s) => {
+      const id = squadPorNombre.get(s)?.lt_hitss_id
+      const lt = id ? personaPorId.get(id) : undefined
+      return lt?.activo ? lt : undefined
+    })
+    // b) personas activas con rol LT_HITSS que comparten squad con la fila
+    const ltPorRol = ltHitss.filter((l) => (l.squads ?? []).some((s) => susSquads.includes(s)))
+    const lt = unicas([...ltDeSquad, ...ltPorRol]).filter((l) => l.id !== p.id)
     return {
       'Código de empleado (Líder de práctica)': codigos(lider),
       'Líder de práctica': nombres(lider),
