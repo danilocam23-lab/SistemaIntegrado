@@ -15,7 +15,8 @@ import { BannerDuplicados, ModalDuplicados } from './personas/ModalDuplicados'
 import { ModalEliminar } from './personas/ModalEliminar'
 import { PanelPersona } from './personas/PanelPersona'
 import { TarjetasRol } from './personas/TarjetasRol'
-import { exportarPersonasExcel } from './personas/exportarExcel'
+import { ModalExportarExcel } from './personas/ModalExportarExcel'
+import { esPersonaEpm, exportarPersonasExcel } from './personas/exportarExcel'
 import { useDatosPersonas } from './personas/useDatosPersonas'
 import { useFiltrosPersonas } from './personas/useFiltrosPersonas'
 
@@ -61,6 +62,7 @@ function ContenidoPersonas() {
   const [idOcupada, setIdOcupada] = useState('')
   const [mensaje, setMensaje] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null)
 
+  const [modalExportar, setModalExportar] = useState(false)
   const [modalDuplicados, setModalDuplicados] = useState(false)
   const [fusionando, setFusionando] = useState(false)
   const [errorFusion, setErrorFusion] = useState('')
@@ -169,7 +171,7 @@ function ContenidoPersonas() {
           <>
             <Boton
               variante="exito"
-              onClick={() => exportarPersonasExcel(filtros.filtradas, personas, datos.squads)}
+              onClick={() => setModalExportar(true)}
               disabled={filtros.filtradas.length === 0}
               title="Exporta a Excel el listado de personas actualmente filtrado"
             >
@@ -314,6 +316,17 @@ function ContenidoPersonas() {
         error={errorEliminar}
         onConfirmar={() => void confirmarEliminar()}
         onCerrar={() => setPorEliminar(null)}
+      />
+
+      <ModalExportarExcel
+        abierto={modalExportar}
+        total={filtros.filtradas.length}
+        totalEpm={filtros.filtradas.filter(esPersonaEpm).length}
+        onElegir={(incluirEpm) => {
+          setModalExportar(false)
+          exportarPersonasExcel(filtros.filtradas, personas, datos.squads, { incluirEpm })
+        }}
+        onCerrar={() => setModalExportar(false)}
       />
 
       <ModalDuplicados
